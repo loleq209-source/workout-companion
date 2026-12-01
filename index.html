@@ -1559,7 +1559,7 @@ body {
       <!-- Auto Sync Info & Timer Preferences Card -->
       <div class="card-surface stack-2">
         <div class="row-between">
-          <span style="font-size: 12.5px; font-weight: 700; color: var(--text-soft);">🔔 타이머 완료 알림음</span>
+          <span style="font-size: 12.5px; font-weight: 700; color: var(--text-soft);">🔔 효과음 · 타이머 알림음</span>
           <button id="soundToggleBtn" type="button" class="btn-tap badge badge-lime" style="padding: 5px 12px; font-size: 11.5px;">켜짐 (ON)</button>
         </div>
         <div class="row-between">
@@ -4289,8 +4289,58 @@ body {
 
   __mods["js/bridge.mjs"] = function(__req, __exp) {
     /**
-     * Native AndroidBridge (v2.1 + v3.0 compatible), Web Audio completion chime, and Haptics.
+     * Native AndroidBridge (v3.2 sound-unified) & shared Web Audio feedback (zero vibration).
      */
+    
+    let sharedAudioCtx = null;
+    
+    function getAudioContext() {
+      if (typeof window === "undefined") return null;
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      try {
+        if (!sharedAudioCtx || sharedAudioCtx.state === "closed") {
+          sharedAudioCtx = new Ctx();
+        }
+        if (sharedAudioCtx.state === "suspended" && typeof sharedAudioCtx.resume === "function") {
+          sharedAudioCtx.resume().catch(() => {});
+        }
+        return sharedAudioCtx;
+      } catch (e) {
+        return null;
+      }
+    }
+    
+    function playWebToneSequence(notes, peakGain = 0.16) {
+      const ctx = getAudioContext();
+      if (!ctx) return false;
+      try {
+        const baseTime = ctx.currentTime;
+        for (const note of notes) {
+          const freqStart = note.freqStart;
+          const freqEnd = note.freqEnd !== undefined ? note.freqEnd : note.freqStart;
+          const offset = note.offset || 0;
+          const dur = note.dur || 0.1;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = note.type || "sine";
+          osc.frequency.setValueAtTime(freqStart, baseTime + offset);
+          if (freqEnd !== freqStart) {
+            osc.frequency.exponentialRampToValueAtTime(freqEnd, baseTime + offset + dur);
+          }
+          gain.gain.setValueAtTime(0.001, baseTime + offset);
+          gain.gain.exponentialRampToValueAtTime(peakGain, baseTime + offset + Math.min(0.015, dur * 0.25));
+          gain.gain.exponentialRampToValueAtTime(0.001, baseTime + offset + dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(baseTime + offset);
+          osc.stop(baseTime + offset + dur + 0.02);
+        }
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
     
     function hasAndroidBridge() {
       return typeof window !== "undefined" && typeof window.AndroidBridge === "object" && window.AndroidBridge !== null;
@@ -4304,6 +4354,16 @@ body {
         window.google.script &&
         typeof window.google.script.run === "object"
       );
+    }
+    
+    function syncNativeSoundEnabled(soundEnabled = true) {
+      if (!hasAndroidBridge()) return;
+      const b = window.AndroidBridge;
+      try {
+        if (typeof b.setSoundEnabled === "function") {
+          b.setSoundEnabled(Boolean(soundEnabled));
+        }
+      } catch (e) {}
     }
     
     function triggerNativeTimer(seconds, label, kind = "rest") {
@@ -4333,104 +4393,74 @@ body {
       } catch (e) {}
     }
     
-    function triggerNativeHaptic() {
-      if (hasAndroidBridge()) {
+    function playTapSound(soundEnabled = true) {
+      if (!soundEnabled) return;
+      const played = playWebToneSequence(
+        [{ freqStart: 660, freqEnd: 990, offset: 0, dur: 0.042 }],
+        0.12
+      );
+      if (!played && hasAndroidBridge()) {
         const b = window.AndroidBridge;
         try {
-          if (typeof b.vibrateClick === "function") {
-            b.vibrateClick();
-            return;
-          }
-          if (typeof b.vibrateShort === "function") {
-            b.vibrateShort();
-            return;
+          if (typeof b.playClickSound === "function") {
+            b.playClickSound();
           }
         } catch (e) {}
       }
-      if (typeof navigator !== "undefined" && "vibrate" in navigator) {
-        try {
-          navigator.vibrate(25);
-        } catch (e) {}
-      }
+    }
+    
+    /**
+     * Legacy alias retained for callers expecting triggerNativeHaptic — strictly sound-only (zero vibration).
+     */
+    function triggerNativeHaptic(soundEnabled = true) {
+      playTapSound(soundEnabled);
     }
     
     function playCountdownBeep(soundEnabled = true, isGo = false) {
-      if (!soundEnabled || typeof window === "undefined") return;
-      try {
-        const Ctx = window.AudioContext || window.webkitAudioContext;
-        if (!Ctx) return;
-        const ctx = new Ctx();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(isGo ? 1046.5 : 660, ctx.currentTime);
-        const dur = isGo ? 0.16 : 0.08;
-        gain.gain.setValueAtTime(0.001, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.16, ctx.currentTime + 0.01);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(ctx.currentTime);
-        osc.stop(ctx.currentTime + dur + 0.02);
-        setTimeout(() => {
-          try { ctx.close(); } catch (e) {}
-        }, 300);
-      } catch (e) {}
+      if (!soundEnabled) return;
+      const freq = isGo ? 1046.5 : 660;
+      const dur = isGo ? 0.16 : 0.08;
+      const played = playWebToneSequence([{ freqStart: freq, offset: 0, dur }], 0.16);
+      if (!played && hasAndroidBridge()) {
+        const b = window.AndroidBridge;
+        try {
+          if (typeof b.playCountdownSound === "function") {
+            b.playCountdownSound(Boolean(isGo));
+          }
+        } catch (e) {}
+      }
     }
     
     function playCompletionChime(soundEnabled = true) {
-      if (!soundEnabled || typeof window === "undefined") return;
-      try {
-        const Ctx = window.AudioContext || window.webkitAudioContext;
-        if (!Ctx) return;
-        const ctx = new Ctx();
-        const playTone = (freq, startOffset, dur) => {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = "sine";
-          osc.frequency.setValueAtTime(freq, ctx.currentTime + startOffset);
-          gain.gain.setValueAtTime(0.001, ctx.currentTime + startOffset);
-          gain.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + startOffset + 0.02);
-          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + startOffset + dur);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(ctx.currentTime + startOffset);
-          osc.stop(ctx.currentTime + startOffset + dur + 0.02);
-        };
-        playTone(880, 0, 0.22);
-        playTone(1174.66, 0.18, 0.34);
-        setTimeout(() => {
-          try { ctx.close(); } catch (e) {}
-        }, 800);
-      } catch (e) {}
+      if (!soundEnabled) return;
+      const played = playWebToneSequence(
+        [
+          { freqStart: 880, offset: 0, dur: 0.18 },
+          { freqStart: 1174.66, offset: 0.15, dur: 0.22 },
+          { freqStart: 1318.51, offset: 0.31, dur: 0.30 }
+        ],
+        0.18
+      );
+      if (!played && hasAndroidBridge()) {
+        const b = window.AndroidBridge;
+        try {
+          if (typeof b.playCompletionSound === "function") {
+            b.playCompletionSound();
+          }
+        } catch (e) {}
+      }
     }
     
     function triggerCompletionFeedback(soundEnabled = true) {
       playCompletionChime(soundEnabled);
-      if (hasAndroidBridge()) {
-        const b = window.AndroidBridge;
-        try {
-          if (typeof b.vibrateCompletion === "function") {
-            b.vibrateCompletion();
-            return;
-          }
-          if (typeof b.vibrateShort === "function") {
-            b.vibrateShort();
-            return;
-          }
-        } catch (e) {}
-      }
-      if (typeof navigator !== "undefined" && "vibrate" in navigator) {
-        try {
-          navigator.vibrate([120, 60, 120, 60, 200]);
-        } catch (e) {}
-      }
     }
     
     __exp.hasAndroidBridge = hasAndroidBridge;
     __exp.hasGasBridge = hasGasBridge;
+    __exp.syncNativeSoundEnabled = syncNativeSoundEnabled;
     __exp.triggerNativeTimer = triggerNativeTimer;
     __exp.cancelNativeTimer = cancelNativeTimer;
+    __exp.playTapSound = playTapSound;
     __exp.triggerNativeHaptic = triggerNativeHaptic;
     __exp.playCountdownBeep = playCountdownBeep;
     __exp.playCompletionChime = playCompletionChime;
@@ -6093,7 +6123,7 @@ body {
     /**
      * Wall-clock accurate rest timer (drift-free across background / screen lock).
      */
-    const { triggerNativeTimer, cancelNativeTimer, triggerCompletionFeedback, triggerNativeHaptic, playCountdownBeep } = __req("js/bridge.mjs");
+    const { triggerNativeTimer, cancelNativeTimer, triggerCompletionFeedback, playCountdownBeep } = __req("js/bridge.mjs");
     
     function createTimerController(store, callbacks = {}) {
       const timer = {
@@ -6308,7 +6338,6 @@ body {
         if (workTimer.phase === "prep") {
           if (rem <= 0) {
             playCountdownBeep(store.state.soundEnabled, true);
-            triggerNativeHaptic();
             enterRunningSide(1);
             emitTick();
             return false;
@@ -6317,7 +6346,6 @@ body {
           if (rem !== workTimer.lastPrepAnnounced) {
             workTimer.lastPrepAnnounced = rem;
             playCountdownBeep(store.state.soundEnabled, false);
-            triggerNativeHaptic();
           }
           emitTick();
           return false;
@@ -6326,7 +6354,6 @@ body {
         if (workTimer.phase === "switch_prep") {
           if (rem <= 0) {
             playCountdownBeep(store.state.soundEnabled, true);
-            triggerNativeHaptic();
             enterRunningSide(2);
             emitTick();
             return false;
@@ -6335,7 +6362,6 @@ body {
           if (rem <= 3 && rem !== workTimer.lastPrepAnnounced) {
             workTimer.lastPrepAnnounced = rem;
             playCountdownBeep(store.state.soundEnabled, false);
-            triggerNativeHaptic();
           }
           emitTick();
           return false;
@@ -6347,7 +6373,6 @@ body {
           // If bilateral Side 1 just finished -> automatically begin 5s transition to Side 2
           if (workTimer.totalSides === 2 && workTimer.sideIndex === 1) {
             playCountdownBeep(store.state.soundEnabled, true);
-            triggerNativeHaptic();
             workTimer.phase = "switch_prep";
             workTimer.prepRemaining = workTimer.switchDuration;
             workTimer.lastPrepAnnounced = 0;
@@ -6393,7 +6418,6 @@ body {
         workTimer.endTimestamp = Date.now() + 3000;
     
         playCountdownBeep(store.state.soundEnabled, false);
-        triggerNativeHaptic();
         emitTick();
     
         workTimer.intervalId = setInterval(() => {
@@ -6406,7 +6430,6 @@ body {
         if (workTimer.phase !== "running" && workTimer.phase !== "switch_prep" && workTimer.phase !== "prep") return false;
         if (workTimer.sideIndex >= 2 && workTimer.phase === "running") return false;
         playCountdownBeep(store.state.soundEnabled, true);
-        triggerNativeHaptic();
         enterRunningSide(2);
         emitTick();
         return true;
@@ -8628,7 +8651,7 @@ body {
      */
     const { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, parseTimedSeconds, isBilateralTimedExercise, findPainAlertAlternative } = __req("js/data.mjs");
     const { getTodayStr, getWorkoutDateStr } = __req("js/date.mjs");
-    const { triggerNativeHaptic } = __req("js/bridge.mjs");
+    const { playTapSound } = __req("js/bridge.mjs");
     
     function stepRepsText(repsStr, delta) {
       const s = String(repsStr || "10회").trim();
@@ -9164,7 +9187,7 @@ body {
           if (nextSetIdx !== -1) {
             targetRec.sets[nextSetIdx].done = true;
             targetRec.lastUpdatedDate = getTodayStr();
-            triggerNativeHaptic();
+            playTapSound(store.state.soundEnabled);
             targetRec.isCompleted = targetRec.sets.every(s => s.done);
     
             if (sync && typeof sync.commitTodayHistory === "function") {
@@ -10090,7 +10113,7 @@ body {
     const { createTimerController, createWorkTimerController } = __req("js/timer.mjs");
     const { createSyncService } = __req("js/sync.mjs");
     const { createUiHistory } = __req("js/uiHistory.mjs");
-    const { hasGasBridge } = __req("js/bridge.mjs");
+    const { hasGasBridge, syncNativeSoundEnabled, playTapSound } = __req("js/bridge.mjs");
     const { showToast, updateSyncBadge, setSyncStatusMsg } = __req("js/ui/toast.mjs");
     const { createModalController } = __req("js/ui/modals.mjs");
     const { renderDashboard } = __req("js/ui/dashboard.mjs");
@@ -10413,8 +10436,10 @@ body {
       document.getElementById("soundToggleBtn")?.addEventListener("click", () => {
         store.state.soundEnabled = !store.state.soundEnabled;
         store.persistState();
+        syncNativeSoundEnabled(store.state.soundEnabled);
+        if (store.state.soundEnabled) playTapSound(true);
         renderSyncTab(store);
-        showToast(store.state.soundEnabled ? "🔔 타이머 완료 알림음 켜짐" : "🔕 타이머 완료 알림음 꺼짐");
+        showToast(store.state.soundEnabled ? "🔔 효과음 · 타이머 알림음 켜짐" : "🔕 효과음 · 타이머 알림음 꺼짐");
       });
     
       document.getElementById("autoCompleteWorkToggleBtn")?.addEventListener("click", () => {
@@ -10476,6 +10501,7 @@ body {
               });
             }
             if (typeof data.soundEnabled === "boolean") store.state.soundEnabled = data.soundEnabled;
+            syncNativeSoundEnabled(store.state.soundEnabled);
             if (typeof data.weightStepKg === "number") store.state.weightStepKg = data.weightStepKg;
             if (typeof data.autoCompleteWorkTimer === "boolean") store.state.autoCompleteWorkTimer = data.autoCompleteWorkTimer;
             if (typeof data.bilateralWorkTimer === "boolean") store.state.bilateralWorkTimer = data.bilateralWorkTimer;
@@ -10497,6 +10523,7 @@ body {
       if (store.state.lastSyncAt) {
         updateSyncBadge(`자동 동기화 ${store.state.lastSyncAt}`);
       }
+      syncNativeSoundEnabled(store.state.soundEnabled);
       renderAll();
     
       if (hasGasBridge() || store.state.gasUrl) {

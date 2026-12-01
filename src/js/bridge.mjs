@@ -1,6 +1,56 @@
 /**
- * Native AndroidBridge (v2.1 + v3.0 compatible), Web Audio completion chime, and Haptics.
+ * Native AndroidBridge (v3.2 sound-unified) & shared Web Audio feedback (zero vibration).
  */
+
+let sharedAudioCtx = null;
+
+function getAudioContext() {
+  if (typeof window === "undefined") return null;
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return null;
+  try {
+    if (!sharedAudioCtx || sharedAudioCtx.state === "closed") {
+      sharedAudioCtx = new Ctx();
+    }
+    if (sharedAudioCtx.state === "suspended" && typeof sharedAudioCtx.resume === "function") {
+      sharedAudioCtx.resume().catch(() => {});
+    }
+    return sharedAudioCtx;
+  } catch (e) {
+    return null;
+  }
+}
+
+function playWebToneSequence(notes, peakGain = 0.16) {
+  const ctx = getAudioContext();
+  if (!ctx) return false;
+  try {
+    const baseTime = ctx.currentTime;
+    for (const note of notes) {
+      const freqStart = note.freqStart;
+      const freqEnd = note.freqEnd !== undefined ? note.freqEnd : note.freqStart;
+      const offset = note.offset || 0;
+      const dur = note.dur || 0.1;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = note.type || "sine";
+      osc.frequency.setValueAtTime(freqStart, baseTime + offset);
+      if (freqEnd !== freqStart) {
+        osc.frequency.exponentialRampToValueAtTime(freqEnd, baseTime + offset + dur);
+      }
+      gain.gain.setValueAtTime(0.001, baseTime + offset);
+      gain.gain.exponentialRampToValueAtTime(peakGain, baseTime + offset + Math.min(0.015, dur * 0.25));
+      gain.gain.exponentialRampToValueAtTime(0.001, baseTime + offset + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(baseTime + offset);
+      osc.stop(baseTime + offset + dur + 0.02);
+    }
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
 
 export function hasAndroidBridge() {
   return typeof window !== "undefined" && typeof window.AndroidBridge === "object" && window.AndroidBridge !== null;
@@ -14,6 +64,16 @@ export function hasGasBridge() {
     window.google.script &&
     typeof window.google.script.run === "object"
   );
+}
+
+export function syncNativeSoundEnabled(soundEnabled = true) {
+  if (!hasAndroidBridge()) return;
+  const b = window.AndroidBridge;
+  try {
+    if (typeof b.setSoundEnabled === "function") {
+      b.setSoundEnabled(Boolean(soundEnabled));
+    }
+  } catch (e) {}
 }
 
 export function triggerNativeTimer(seconds, label, kind = "rest") {
@@ -43,96 +103,64 @@ export function cancelNativeTimer() {
   } catch (e) {}
 }
 
-export function triggerNativeHaptic() {
-  if (hasAndroidBridge()) {
+export function playTapSound(soundEnabled = true) {
+  if (!soundEnabled) return;
+  const played = playWebToneSequence(
+    [{ freqStart: 660, freqEnd: 990, offset: 0, dur: 0.042 }],
+    0.12
+  );
+  if (!played && hasAndroidBridge()) {
     const b = window.AndroidBridge;
     try {
-      if (typeof b.vibrateClick === "function") {
-        b.vibrateClick();
-        return;
-      }
-      if (typeof b.vibrateShort === "function") {
-        b.vibrateShort();
-        return;
+      if (typeof b.playClickSound === "function") {
+        b.playClickSound();
       }
     } catch (e) {}
   }
-  if (typeof navigator !== "undefined" && "vibrate" in navigator) {
-    try {
-      navigator.vibrate(25);
-    } catch (e) {}
-  }
+}
+
+/**
+ * Legacy alias retained for callers expecting triggerNativeHaptic — strictly sound-only (zero vibration).
+ */
+export function triggerNativeHaptic(soundEnabled = true) {
+  playTapSound(soundEnabled);
 }
 
 export function playCountdownBeep(soundEnabled = true, isGo = false) {
-  if (!soundEnabled || typeof window === "undefined") return;
-  try {
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return;
-    const ctx = new Ctx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(isGo ? 1046.5 : 660, ctx.currentTime);
-    const dur = isGo ? 0.16 : 0.08;
-    gain.gain.setValueAtTime(0.001, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.16, ctx.currentTime + 0.01);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(ctx.currentTime);
-    osc.stop(ctx.currentTime + dur + 0.02);
-    setTimeout(() => {
-      try { ctx.close(); } catch (e) {}
-    }, 300);
-  } catch (e) {}
+  if (!soundEnabled) return;
+  const freq = isGo ? 1046.5 : 660;
+  const dur = isGo ? 0.16 : 0.08;
+  const played = playWebToneSequence([{ freqStart: freq, offset: 0, dur }], 0.16);
+  if (!played && hasAndroidBridge()) {
+    const b = window.AndroidBridge;
+    try {
+      if (typeof b.playCountdownSound === "function") {
+        b.playCountdownSound(Boolean(isGo));
+      }
+    } catch (e) {}
+  }
 }
 
 export function playCompletionChime(soundEnabled = true) {
-  if (!soundEnabled || typeof window === "undefined") return;
-  try {
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return;
-    const ctx = new Ctx();
-    const playTone = (freq, startOffset, dur) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(freq, ctx.currentTime + startOffset);
-      gain.gain.setValueAtTime(0.001, ctx.currentTime + startOffset);
-      gain.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + startOffset + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + startOffset + dur);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(ctx.currentTime + startOffset);
-      osc.stop(ctx.currentTime + startOffset + dur + 0.02);
-    };
-    playTone(880, 0, 0.22);
-    playTone(1174.66, 0.18, 0.34);
-    setTimeout(() => {
-      try { ctx.close(); } catch (e) {}
-    }, 800);
-  } catch (e) {}
+  if (!soundEnabled) return;
+  const played = playWebToneSequence(
+    [
+      { freqStart: 880, offset: 0, dur: 0.18 },
+      { freqStart: 1174.66, offset: 0.15, dur: 0.22 },
+      { freqStart: 1318.51, offset: 0.31, dur: 0.30 }
+    ],
+    0.18
+  );
+  if (!played && hasAndroidBridge()) {
+    const b = window.AndroidBridge;
+    try {
+      if (typeof b.playCompletionSound === "function") {
+        b.playCompletionSound();
+      }
+    } catch (e) {}
+  }
 }
 
 export function triggerCompletionFeedback(soundEnabled = true) {
   playCompletionChime(soundEnabled);
-  if (hasAndroidBridge()) {
-    const b = window.AndroidBridge;
-    try {
-      if (typeof b.vibrateCompletion === "function") {
-        b.vibrateCompletion();
-        return;
-      }
-      if (typeof b.vibrateShort === "function") {
-        b.vibrateShort();
-        return;
-      }
-    } catch (e) {}
-  }
-  if (typeof navigator !== "undefined" && "vibrate" in navigator) {
-    try {
-      navigator.vibrate([120, 60, 120, 60, 200]);
-    } catch (e) {}
-  }
 }

@@ -6,7 +6,7 @@ import { EXERCISES } from "./data.mjs";
 import { createTimerController, createWorkTimerController } from "./timer.mjs";
 import { createSyncService } from "./sync.mjs";
 import { createUiHistory } from "./uiHistory.mjs";
-import { hasGasBridge } from "./bridge.mjs";
+import { hasGasBridge, syncNativeSoundEnabled, playTapSound } from "./bridge.mjs";
 import { showToast, updateSyncBadge, setSyncStatusMsg } from "./ui/toast.mjs";
 import { createModalController } from "./ui/modals.mjs";
 import { renderDashboard } from "./ui/dashboard.mjs";
@@ -329,8 +329,10 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("soundToggleBtn")?.addEventListener("click", () => {
     store.state.soundEnabled = !store.state.soundEnabled;
     store.persistState();
+    syncNativeSoundEnabled(store.state.soundEnabled);
+    if (store.state.soundEnabled) playTapSound(true);
     renderSyncTab(store);
-    showToast(store.state.soundEnabled ? "🔔 타이머 완료 알림음 켜짐" : "🔕 타이머 완료 알림음 꺼짐");
+    showToast(store.state.soundEnabled ? "🔔 효과음 · 타이머 알림음 켜짐" : "🔕 효과음 · 타이머 알림음 꺼짐");
   });
 
   document.getElementById("autoCompleteWorkToggleBtn")?.addEventListener("click", () => {
@@ -392,6 +394,7 @@ document.addEventListener("DOMContentLoaded", () => {
           });
         }
         if (typeof data.soundEnabled === "boolean") store.state.soundEnabled = data.soundEnabled;
+        syncNativeSoundEnabled(store.state.soundEnabled);
         if (typeof data.weightStepKg === "number") store.state.weightStepKg = data.weightStepKg;
         if (typeof data.autoCompleteWorkTimer === "boolean") store.state.autoCompleteWorkTimer = data.autoCompleteWorkTimer;
         if (typeof data.bilateralWorkTimer === "boolean") store.state.bilateralWorkTimer = data.bilateralWorkTimer;
@@ -413,6 +416,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if (store.state.lastSyncAt) {
     updateSyncBadge(`자동 동기화 ${store.state.lastSyncAt}`);
   }
+  syncNativeSoundEnabled(store.state.soundEnabled);
   renderAll();
 
   if (hasGasBridge() || store.state.gasUrl) {

@@ -18,6 +18,7 @@ import { mapExerciseToMuscleRegions, buildTodayReportData } from "../src/js/musc
 import { getSwapCandidates, HOME_TO_GYM_MAP, GYM_TO_HOME_MAP } from "../src/js/swapEngine.mjs";
 import { getVolumePresetsForExercise, recommendExtraExercises } from "../src/js/recommendEngine.mjs";
 import { createUiHistory } from "../src/js/uiHistory.mjs";
+import { playTapSound, triggerNativeHaptic, playCountdownBeep, triggerCompletionFeedback, syncNativeSoundEnabled } from "../src/js/bridge.mjs";
 
 function makeMemoryStorage(initial = null) {
   const map = new Map();
@@ -908,4 +909,137 @@ test("Bilateral 2-stage work timer, per-set preservation, skip/reorder, bonus ap
   assert.ok(swingPr);
   assert.equal(swingPr.maxWeightKg, 16);
   assert.equal(swingPr.weightDelta, 2); // 16kg today vs 14kg yesterday
+});
+
+test("All feedback routes strictly through sound instead of vibration when soundEnabled=true/false", () => {
+  const events = [];
+  const prevWindow = globalThis.window;
+  const prevNavigator = globalThis.navigator;
+  try {
+    globalThis.window = {
+      AndroidBridge: {
+        setSoundEnabled: v => events.push(["setSoundEnabled", v]),
+        playClickSound: () => events.push(["playClickSound"]),
+        playCountdownSound: go => events.push(["playCountdownSound", go]),
+        playCompletionSound: () => events.push(["playCompletionSound"]),
+        vibrateClick: () => events.push(["FORBIDDEN_vibrateClick"]),
+        vibrateShort: () => events.push(["FORBIDDEN_vibrateShort"]),
+        vibrateCompletion: () => events.push(["FORBIDDEN_vibrateCompletion"])
+      }
+    };
+    Object.defineProperty(globalThis, "navigator", {
+      configurable: true,
+      value: {
+        vibrate: pattern => {
+          events.push(["FORBIDDEN_navigator_vibrate", pattern]);
+          return true;
+        }
+      }
+    });
+
+    syncNativeSoundEnabled(true);
+    playTapSound(true);
+    triggerNativeHaptic(true);
+    playCountdownBeep(true, false);
+    playCountdownBeep(true, true);
+    triggerCompletionFeedback(true);
+
+    // Muted mode must remain quiet and STILL never vibrate
+    syncNativeSoundEnabled(false);
+    playTapSound(false);
+    triggerNativeHaptic(false);
+    playCountdownBeep(false, true);
+    triggerCompletionFeedback(false);
+
+    assert.deepEqual(events, [
+      ["setSoundEnabled", true],
+      ["playClickSound"],
+      ["playClickSound"],
+      ["playCountdownSound", false],
+      ["playCountdownSound", true],
+      ["playCompletionSound"],
+      ["setSoundEnabled", false]
+    ]);
+
+    // Also verify Web Audio API path uses singleton AudioContext, schedules exact frequencies,
+    // avoids double native fallback when Web Audio plays, and still never calls navigator.vibrate
+    const oscLog = [];
+    let ctxCreateCount = 0;
+    let resumeCount = 0;
+    globalThis.window.AudioContext = class MockAudioContext {
+      constructor() {
+        ctxCreateCount++;
+        this.currentTime = 1.0;
+        this.state = "suspended";
+        this.destination = {};
+      }
+      resume() {
+        resumeCount++;
+        this.state = "running";
+        return Promise.resolve();
+      }
+      createOscillator() {
+        const rec = { type: "sine", freqStart: null, freqEnd: null, started: false };
+        return {
+          set type(v) { rec.type = v; },
+          frequency: {
+            setValueAtTime: (f) => { rec.freqStart = f; },
+            exponentialRampToValueAtTime: (f) => { rec.freqEnd = f; }
+          },
+          connect: () => {},
+          start: () => { rec.started = true; oscLog.push(rec); },
+          stop: () => {}
+        };
+      }
+      createGain() {
+        return {
+          gain: { setValueAtTime: () => {}, exponentialRampToValueAtTime: () => {} },
+          connect: () => {}
+        };
+      }
+    };
+
+    events.length = 0;
+    playTapSound(true);
+    playCountdownBeep(true, false);
+    playCountdownBeep(true, true);
+    triggerCompletionFeedback(true);
+
+    assert.equal(ctxCreateCount, 1);
+    assert.ok(resumeCount >= 1);
+    assert.equal(events.length, 0); // Web Audio succeeded -> no duplicate native fallback or vibrate
+    assert.deepEqual(
+      oscLog.map(o => [o.freqStart, o.freqEnd]),
+      [
+        [660, 990],
+        [660, null],
+        [1046.5, null],
+        [880, null],
+        [1174.66, null],
+        [1318.51, null]
+      ]
+    );
+
+    // Muted mode schedules zero oscillators
+    oscLog.length = 0;
+    playTapSound(false);
+    playCountdownBeep(false, true);
+    triggerCompletionFeedback(false);
+    assert.equal(oscLog.length, 0);
+
+    // Verify zero runtime vibration API calls remain in source modules
+    const bridgeCode = fs.readFileSync(path.resolve(__dirname, "../src/js/bridge.mjs"), "utf8");
+    const timerCode = fs.readFileSync(path.resolve(__dirname, "../src/js/timer.mjs"), "utf8");
+    const cardCode = fs.readFileSync(path.resolve(__dirname, "../src/js/ui/card.mjs"), "utf8");
+    for (const code of [bridgeCode, timerCode, cardCode]) {
+      assert.equal(/navigator\.vibrate|vibrateClick|vibrateShort|vibrateCompletion/.test(code), false);
+    }
+  } finally {
+    globalThis.window = prevWindow;
+    if (prevNavigator === undefined) {
+      delete globalThis.navigator;
+    } else {
+      Object.defineProperty(globalThis, "navigator", { configurable: true, value: prevNavigator });
+    }
+  }
 });

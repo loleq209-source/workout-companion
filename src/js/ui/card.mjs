@@ -4,7 +4,7 @@
  */
 import { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, parseTimedSeconds, isBilateralTimedExercise, findPainAlertAlternative } from "../data.mjs";
 import { getTodayStr, getWorkoutDateStr } from "../date.mjs";
-import { triggerNativeHaptic } from "../bridge.mjs";
+import { playTapSound } from "../bridge.mjs";
 
 function stepRepsText(repsStr, delta) {
   const s = String(repsStr || "10회").trim();
@@ -540,7 +540,7 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
       if (nextSetIdx !== -1) {
         targetRec.sets[nextSetIdx].done = true;
         targetRec.lastUpdatedDate = getTodayStr();
-        triggerNativeHaptic();
+        playTapSound(store.state.soundEnabled);
         targetRec.isCompleted = targetRec.sets.every(s => s.done);
 
         if (sync && typeof sync.commitTodayHistory === "function") {

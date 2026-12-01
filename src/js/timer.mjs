@@ -1,7 +1,7 @@
 /**
  * Wall-clock accurate rest timer (drift-free across background / screen lock).
  */
-import { triggerNativeTimer, cancelNativeTimer, triggerCompletionFeedback, triggerNativeHaptic, playCountdownBeep } from "./bridge.mjs";
+import { triggerNativeTimer, cancelNativeTimer, triggerCompletionFeedback, playCountdownBeep } from "./bridge.mjs";
 
 export function createTimerController(store, callbacks = {}) {
   const timer = {
@@ -216,7 +216,6 @@ export function createWorkTimerController(store, callbacks = {}) {
     if (workTimer.phase === "prep") {
       if (rem <= 0) {
         playCountdownBeep(store.state.soundEnabled, true);
-        triggerNativeHaptic();
         enterRunningSide(1);
         emitTick();
         return false;
@@ -225,7 +224,6 @@ export function createWorkTimerController(store, callbacks = {}) {
       if (rem !== workTimer.lastPrepAnnounced) {
         workTimer.lastPrepAnnounced = rem;
         playCountdownBeep(store.state.soundEnabled, false);
-        triggerNativeHaptic();
       }
       emitTick();
       return false;
@@ -234,7 +232,6 @@ export function createWorkTimerController(store, callbacks = {}) {
     if (workTimer.phase === "switch_prep") {
       if (rem <= 0) {
         playCountdownBeep(store.state.soundEnabled, true);
-        triggerNativeHaptic();
         enterRunningSide(2);
         emitTick();
         return false;
@@ -243,7 +240,6 @@ export function createWorkTimerController(store, callbacks = {}) {
       if (rem <= 3 && rem !== workTimer.lastPrepAnnounced) {
         workTimer.lastPrepAnnounced = rem;
         playCountdownBeep(store.state.soundEnabled, false);
-        triggerNativeHaptic();
       }
       emitTick();
       return false;
@@ -255,7 +251,6 @@ export function createWorkTimerController(store, callbacks = {}) {
       // If bilateral Side 1 just finished -> automatically begin 5s transition to Side 2
       if (workTimer.totalSides === 2 && workTimer.sideIndex === 1) {
         playCountdownBeep(store.state.soundEnabled, true);
-        triggerNativeHaptic();
         workTimer.phase = "switch_prep";
         workTimer.prepRemaining = workTimer.switchDuration;
         workTimer.lastPrepAnnounced = 0;
@@ -301,7 +296,6 @@ export function createWorkTimerController(store, callbacks = {}) {
     workTimer.endTimestamp = Date.now() + 3000;
 
     playCountdownBeep(store.state.soundEnabled, false);
-    triggerNativeHaptic();
     emitTick();
 
     workTimer.intervalId = setInterval(() => {
@@ -314,7 +308,6 @@ export function createWorkTimerController(store, callbacks = {}) {
     if (workTimer.phase !== "running" && workTimer.phase !== "switch_prep" && workTimer.phase !== "prep") return false;
     if (workTimer.sideIndex >= 2 && workTimer.phase === "running") return false;
     playCountdownBeep(store.state.soundEnabled, true);
-    triggerNativeHaptic();
     enterRunningSide(2);
     emitTick();
     return true;
