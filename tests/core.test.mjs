@@ -170,7 +170,7 @@ test("Metrics calculation preserves cycling wellness & includes today sTSS in lo
 });
 
 test("Midnight rollover & Drive sync never leak yesterday done flags into today", () => {
-  const today = formatLocalDate(new Date());
+  const today = getWorkoutDateStr();
   const yesterday = addDaysLocal(today, -1);
 
   const store = createStore(
@@ -290,7 +290,7 @@ test("Muscle heatmap maps all 48 exercises & builds today completion report accu
     assert.ok(total > 0, `Expected muscle mapping for ${ex.id}`);
   }
 
-  const today = formatLocalDate(new Date());
+  const today = getWorkoutDateStr();
   const store = createStore(makeMemoryStorage({
     sessionDate: today,
     todayRoutine: {
