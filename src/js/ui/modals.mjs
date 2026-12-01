@@ -1,7 +1,7 @@
 /**
  * Modals controller: RPE Bottom Sheet, Rich 3-Step Guide & Frame Player Modal, and Custom Exercise Modal.
  */
-import { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, getAllExercises, findPainAlertAlternative } from "../data.mjs";
+import { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, getAllExercises, findPainAlertAlternative, getExerciseTags, getExerciseEffect, renderTagBadgesHtml } from "../data.mjs";
 import { getTodayStr, getWorkoutDateStr } from "../date.mjs";
 import { getSwapCandidates } from "../swapEngine.mjs";
 import { EXTRA_MODES, getVolumePresetsForExercise, recommendExtraExercises } from "../recommendEngine.mjs";
@@ -91,6 +91,11 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
       `
           : ""
       }
+
+      <div class="modal-tag-summary">
+        <div class="cat-tag-row" style="margin-top:0;">${renderTagBadgesHtml(getExerciseTags(ex), "card-tag-pill")}</div>
+        <div class="card-effect-pill" style="margin-top:0;">💡 <span>${getExerciseEffect(ex)}</span></div>
+      </div>
 
       <div class="row-between" style="flex-wrap:wrap; gap:6px;">
         <div class="row-gap" style="flex-wrap:wrap; gap:5px;">

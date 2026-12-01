@@ -5,7 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { formatLocalDate, addDaysLocal, parseLocalDateNoon, getWorkoutDateStr } from "../src/js/date.mjs";
-import { EXERCISES, ENRICHED_DB, getMuscleGroup, isWarmupOrStretch, resolveAssetBase, parseTimedSeconds, isBilateralTimedExercise } from "../src/js/data.mjs";
+import { EXERCISES, ENRICHED_DB, getMuscleGroup, isWarmupOrStretch, resolveAssetBase, parseTimedSeconds, isBilateralTimedExercise, getExerciseTags, getExerciseEffect, getTagTone, renderTagBadgesHtml, matchesTagFilter } from "../src/js/data.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const enrichedJson = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../data/exercises_enriched_34.json"), "utf8"));
@@ -1042,4 +1042,118 @@ test("All feedback routes strictly through sound instead of vibration when sound
       Object.defineProperty(globalThis, "navigator", { configurable: true, value: prevNavigator });
     }
   }
+});
+
+
+test("All 58 exercises carry 3-axis tags, concise 1-line effect, tight home cues, and catalog tag filtering", () => {
+  const validTypes = new Set(["SMR이완", "스트레칭", "가동성", "등척성", "컴파운드", "고립", "밸런스", "탄성파워"]);
+  const validSafety = new Set([
+    "🔇 무소음",
+    "🛡️ 관절친화",
+    "⚠️ 어깨주의",
+    "⚠️ 무릎주의",
+    "⚠️ 허리주의",
+    "⚠️ 손목주의",
+    "⚠️ 팔꿈치주의"
+  ]);
+
+  assert.equal(EXERCISES.length, 58);
+  for (const ex of EXERCISES) {
+    const entry = ENRICHED_DB[ex.id];
+    assert.ok(entry, `Missing ENRICHED_DB entry for ${ex.id}`);
+    const tags = getExerciseTags(ex);
+    const effect = getExerciseEffect(ex);
+
+    assert.equal(tags.length, 3, `${ex.id} should have exactly 3 tags`);
+    assert.ok(tags[0].startsWith("#"), `${ex.id} tag[0] must start with #`);
+    assert.ok(validTypes.has(tags[1]), `${ex.id} tag[1] unexpected movement type: ${tags[1]}`);
+    assert.ok(validSafety.has(tags[2]), `${ex.id} tag[2] unexpected env/safety tag: ${tags[2]}`);
+    assert.ok(effect.length >= 20 && effect.length <= 34, `${ex.id} effect length ${effect.length} out of range`);
+
+    assert.equal(getTagTone(tags[0]), "focus");
+    assert.equal(getTagTone(tags[1]), "type");
+    assert.equal(getTagTone(tags[2]), tags[2].startsWith("⚠️") ? "caution" : "safe");
+
+    if (ex.mode === "home") {
+      for (const p of entry.phases || []) {
+        assert.ok((p.cue || "").length <= 39, `${ex.id} cue exceeds 39 chars: ${p.cue}`);
+      }
+    }
+  }
+
+  // Legacy alias & custom fallback support
+  const legacyTags = getExerciseTags("home_pullup");
+  assert.deepEqual(legacyTags, ENRICHED_DB.home_band_pullup.tags);
+  assert.equal(getExerciseEffect("home_pullup"), ENRICHED_DB.home_band_pullup.effect);
+
+  const customEx = { id: "custom_wall_angel", mode: "home", category: "상체 스트레칭", targetMuscle: "견갑골 주변" };
+  assert.deepEqual(getExerciseTags(customEx), ["#상체스트레칭", "스트레칭", "🔇 무소음"]);
+  assert.ok(getExerciseEffect(customEx).includes("견갑골 주변"));
+  assert.ok(renderTagBadgesHtml(legacyTags).includes("tone-caution"));
+
+  // Quick tag filter chips & search query matching tags/effect
+  const store = createStore(makeMemoryStorage());
+  store.state.mode = "all";
+
+  for (const presetId of ["tag_quiet", "tag_riding", "tag_posture", "tag_joint_safe"]) {
+    store.state.preset = presetId;
+    const filtered = store.getFilteredCatalogExercises();
+    assert.ok(filtered.length >= 10, `${presetId} should return useful subset (>=10), got ${filtered.length}`);
+    assert.ok(filtered.every(x => matchesTagFilter(x, presetId)));
+  }
+
+  store.state.preset = "tag_quiet";
+  const quiet = store.getFilteredCatalogExercises();
+  assert.ok(quiet.every(x => getExerciseTags(x).includes("🔇 무소음")));
+
+  store.state.preset = "tag_joint_safe";
+  const jointSafe = store.getFilteredCatalogExercises();
+  assert.ok(jointSafe.every(x => !getExerciseTags(x).some(t => t.startsWith("⚠️"))));
+
+  // Search matches tag keywords & effect text
+  store.state.preset = "all_catalog";
+  store.state.searchQuery = "거북목";
+  const turtleSearch = store.getFilteredCatalogExercises();
+  assert.ok(turtleSearch.some(x => x.id === "home_smr_suboccipital"));
+  assert.ok(turtleSearch.some(x => x.id === "home_smr_thoracic"));
+
+  store.state.searchQuery = "페달링";
+  const pedalSearch = store.getFilteredCatalogExercises();
+  assert.ok(pedalSearch.some(x => x.id === "home_goblet_squat"));
+  assert.ok(pedalSearch.some(x => x.id === "gym_leg_press"));
+});
+
+test("Drive sync preserves newer built-in tags, effect, and cues when remote enriched payload is stale", () => {
+  const today = getWorkoutDateStr();
+  const store = createStore(makeMemoryStorage({ sessionDate: today }));
+  const origForearm = { ...ENRICHED_DB.home_forearm_plank };
+
+  applyLoadedDriveData(
+    store,
+    {
+      ok: true,
+      enrichedExercises: {
+        version: "8.1",
+        exercises: {
+          home_forearm_plank: {
+            doCue: "old remote cue",
+            phases: [{ step: 1, title: "old", cue: "legacy cue" }]
+          },
+          custom_remote_future: {
+            tags: ["#테스트", "고립", "🔇 무소음"],
+            effect: "원격 신규 운동 설명 보존 테스트"
+          }
+        }
+      }
+    },
+    { silent: true, today }
+  );
+
+  // Built-in tags, effect, and cues remain intact despite stale remote payload
+  assert.deepEqual(getExerciseTags("home_forearm_plank"), origForearm.tags);
+  assert.equal(getExerciseEffect("home_forearm_plank"), origForearm.effect);
+  assert.equal(ENRICHED_DB.home_forearm_plank.doCue, origForearm.doCue);
+  // Unknown/future remote exercise entry is still imported
+  assert.deepEqual(getExerciseTags("custom_remote_future"), ["#테스트", "고립", "🔇 무소음"]);
+  delete ENRICHED_DB.custom_remote_future;
 });

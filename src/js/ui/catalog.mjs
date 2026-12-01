@@ -2,7 +2,7 @@
  * Tab 2: Interactive Exercise Catalog, Working Presets, Preference Toggles,
  * Custom Delete, Last Record Hints, and +Add to Today Mission.
  */
-import { PRESETS, getAllExercises } from "../data.mjs";
+import { PRESETS, getAllExercises, getExerciseTags, getExerciseEffect, renderTagBadgesHtml } from "../data.mjs";
 
 export function renderCatalog({ store, sync, modals, uiHistory = null, onRenderAll, showToast }) {
   const state = store.state;
@@ -86,6 +86,8 @@ export function renderCatalog({ store, sync, modals, uiHistory = null, onRenderA
             <div style="min-width:0; flex:1;">
               <div style="font-size:15px; font-weight:800; color:#fff; word-break:keep-all;">${ex.name}</div>
               <div style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">${ex.targetMuscle} · ${ex.defaultSets}세트 × ${ex.defaultReps}</div>
+              <div class="cat-tag-row">${renderTagBadgesHtml(getExerciseTags(ex), "card-tag-pill")}</div>
+              <div class="cat-effect-line">💡 ${getExerciseEffect(ex)}</div>
             </div>
             <button type="button" class="btn-tap badge ${isInToday ? (isDone ? "badge-lime" : "badge-amber") : "badge-lime"}" data-cat-act="add-jump" data-ex-id="${ex.id}" style="padding:5px 10px; flex-shrink:0;">
               ${isInToday ? (isDone ? "✓ 완료·이동" : "미션 이동 ➔") : "+ 오늘 루틴에 추가"}

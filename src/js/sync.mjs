@@ -271,7 +271,20 @@ export function applyLoadedDriveData(store, data, options = {}) {
   }
   if (typeof store.syncDislikedList === "function") store.syncDislikedList();
   if (data.enrichedExercises && data.enrichedExercises.exercises && typeof data.enrichedExercises.exercises === "object") {
-    Object.assign(ENRICHED_DB, data.enrichedExercises.exercises);
+    Object.entries(data.enrichedExercises.exercises).forEach(([id, remoteEx]) => {
+      if (!remoteEx || typeof remoteEx !== "object") return;
+      const localEx = ENRICHED_DB[id];
+      if (!localEx) {
+        ENRICHED_DB[id] = remoteEx;
+      } else {
+        ENRICHED_DB[id] = {
+          ...remoteEx,
+          ...localEx,
+          tags: Array.isArray(localEx.tags) && localEx.tags.length > 0 ? localEx.tags : remoteEx.tags,
+          effect: localEx.effect || remoteEx.effect
+        };
+      }
+    });
   }
 
   // Always compute crisp metrics locally from reconciled history + preserved cycling wellness

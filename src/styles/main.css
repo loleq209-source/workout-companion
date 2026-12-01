@@ -1377,3 +1377,186 @@ body {
   justify-content: space-between;
   gap: 8px;
 }
+
+
+/* Practical 3-Axis Exercise Tags & 1-Line Effect Summary */
+.card-tag-strip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: nowrap;
+  overflow: hidden;
+  min-width: 0;
+}
+.cat-tag-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-top: 5px;
+}
+.card-tag-pill {
+  display: inline-flex;
+  align-items: center;
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1.25;
+  padding: 2px 6px;
+  border-radius: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.card-tag-pill.tone-focus {
+  background: rgba(163, 230, 53, 0.14);
+  border-color: rgba(163, 230, 53, 0.34);
+  color: #bef264;
+}
+.card-tag-pill.tone-type {
+  background: rgba(168, 85, 247, 0.15);
+  border-color: rgba(168, 85, 247, 0.32);
+  color: #e9d5ff;
+}
+.card-tag-pill.tone-safe {
+  background: rgba(45, 212, 191, 0.13);
+  border-color: rgba(45, 212, 191, 0.34);
+  color: #99f6e4;
+}
+.card-tag-pill.tone-caution {
+  background: rgba(250, 204, 21, 0.15);
+  border-color: rgba(250, 204, 21, 0.42);
+  color: #fde047;
+}
+.card-effect-pill {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #f4f4f5;
+  background: rgba(163, 230, 53, 0.08);
+  border: 1px solid rgba(163, 230, 53, 0.24);
+  border-radius: 8px;
+  padding: 3px 8px;
+  line-height: 1.3;
+  word-break: keep-all;
+}
+.card-effect-pill span {
+  min-width: 0;
+}
+.cat-effect-line {
+  font-size: 11px;
+  color: #d4d4d8;
+  margin-top: 4px;
+  line-height: 1.35;
+  word-break: keep-all;
+}
+.modal-tag-summary {
+  background: var(--card-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* 1-Screen No-Scroll Adaptive Compression on Phone Portrait */
+.card-viewport-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+@media (max-width: 679px) {
+  .card-viewport-shell .unified-hero-media {
+    aspect-ratio: auto;
+    height: 184px;
+    max-height: 184px;
+    background: #0d0d0f;
+  }
+  .card-viewport-shell .unified-hero-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .card-viewport-shell .unified-coach-body {
+    padding: 8px 11px;
+    gap: 5px;
+  }
+  .card-viewport-shell.is-compact-viewport {
+    gap: 4px;
+  }
+  .card-viewport-shell.is-compact-viewport .unified-hero-media {
+    height: 152px;
+    max-height: 152px;
+  }
+  .card-viewport-shell.is-compact-viewport .unified-coach-body {
+    padding: 6px 10px;
+    gap: 4px;
+  }
+  .card-viewport-shell.is-compact-viewport .card-coach-title {
+    font-size: 15.5px;
+    line-height: 1.18;
+  }
+  .card-viewport-shell.is-compact-viewport .card-tag-pill {
+    font-size: 9px;
+    padding: 1.5px 5.5px;
+  }
+  .card-viewport-shell.is-compact-viewport .card-effect-pill {
+    font-size: 10.5px;
+    padding: 2.5px 7px;
+  }
+  .card-viewport-shell.is-compact-viewport .card-reason-pill {
+    font-size: 10px;
+    padding: 2px 7px;
+  }
+  .card-viewport-shell.is-compact-viewport .card-coach-list {
+    gap: 2.5px;
+    padding: 4px 7px;
+  }
+  .card-viewport-shell.is-compact-viewport .card-coach-step {
+    font-size: 11px;
+    line-height: 1.26;
+    padding: 1.5px 0;
+  }
+  .card-viewport-shell.is-compact-viewport .card-coach-ox {
+    padding: 4px 7px;
+    font-size: 10.5px;
+    line-height: 1.24;
+    gap: 2px;
+  }
+  .card-viewport-shell.is-compact-viewport .slim-control-box {
+    padding: 6px 9px;
+    gap: 8px;
+  }
+  .card-viewport-shell.is-compact-viewport .card-timer-ring-wrap,
+  .card-viewport-shell.is-compact-viewport .card-timer-svg {
+    width: 50px;
+    height: 50px;
+  }
+  .card-viewport-shell.is-compact-viewport .card-stepper-box {
+    padding: 2px 7px;
+  }
+  .card-viewport-shell.is-compact-viewport .card-stepper-btn {
+    width: 24px;
+    height: 24px;
+    font-size: 13px;
+  }
+  .card-viewport-shell.is-compact-viewport .card-main-cta {
+    height: 39px;
+    font-size: 13.5px;
+    border-radius: 12px;
+  }
+}
+@media (max-width: 679px) {
+  body:has(#viewCard:not(.hidden)) {
+    padding-bottom: calc(var(--nav-height) + 10px + env(safe-area-inset-bottom, 0px));
+  }
+  body:has(#viewCard:not(.hidden)) .app-container {
+    padding-bottom: 4px;
+  }
+  .card-viewport-shell.is-compact-viewport .unified-hero-media {
+    height: 146px;
+    max-height: 146px;
+  }
+}

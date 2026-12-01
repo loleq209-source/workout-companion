@@ -3,7 +3,7 @@
  * midnight rollover protection, and planned-sets reconciliation.
  */
 import { getTodayStr, getWorkoutDateStr } from "./date.mjs";
-import { EXERCISES, getAllExercises, isWarmupOrStretch, resolveExerciseId, getLegacyAliasForNewId, findPainAlertAlternative } from "./data.mjs";
+import { EXERCISES, getAllExercises, isWarmupOrStretch, resolveExerciseId, getLegacyAliasForNewId, findPainAlertAlternative, getExerciseTags, getExerciseEffect, matchesTagFilter } from "./data.mjs";
 import { pickModeConversionTarget } from "./swapEngine.mjs";
 import { calculateWorkoutMetrics } from "./metrics.mjs";
 
@@ -883,6 +883,8 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
       );
     } else if (preset === "riding_recovery") {
       list = list.filter(x => x.presets && x.presets.includes("riding_recovery"));
+    } else if (preset === "tag_quiet" || preset === "tag_riding" || preset === "tag_posture" || preset === "tag_joint_safe") {
+      list = list.filter(x => matchesTagFilter(x, preset));
     } else if (preset === "custom") {
       list = list.filter(x => String(x.id).startsWith("custom_"));
     }
@@ -904,7 +906,9 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
           (x.name || "").toLowerCase().includes(q) ||
           (x.targetMuscle || "").toLowerCase().includes(q) ||
           (x.equipment || "").toLowerCase().includes(q) ||
-          (x.category || "").toLowerCase().includes(q)
+          (x.category || "").toLowerCase().includes(q) ||
+          getExerciseTags(x).some(t => t.toLowerCase().includes(q)) ||
+          getExerciseEffect(x).toLowerCase().includes(q)
       );
     }
 

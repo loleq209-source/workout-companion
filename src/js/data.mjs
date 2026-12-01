@@ -16,6 +16,10 @@ export const PRESETS = [
   { id: "upper_core", name: "💪 상체·코어" },
   { id: "lower_core", name: "🦵 하체·코어" },
   { id: "riding_recovery", name: "🚴 라이딩 회복" },
+  { id: "tag_quiet", name: "🔇 무소음" },
+  { id: "tag_riding", name: "⚡ 라이딩보강" },
+  { id: "tag_posture", name: "🧘 체형교정" },
+  { id: "tag_joint_safe", name: "🛡️ 관절안전" },
   { id: "custom", name: "✨ 내 종목" }
 ];
 
@@ -204,4 +208,70 @@ export function findPainAlertAlternative(ex, painAreas = []) {
     if (matched) return { ...alt, matchedArea: matched };
   }
   return null;
+}
+
+export function getExerciseTags(ex) {
+  const rawId = typeof ex === "string" ? ex : ex && ex.id;
+  const canonicalId = rawId ? resolveExerciseId(rawId) : null;
+  const enriched = (rawId && ENRICHED_DB[rawId]) || (canonicalId && ENRICHED_DB[canonicalId]) || null;
+  if (enriched && Array.isArray(enriched.tags) && enriched.tags.length > 0) {
+    return [...enriched.tags];
+  }
+  const obj = typeof ex === "object" && ex ? ex : null;
+  const isStretch = obj ? isWarmupOrStretch(obj) : false;
+  const catTag = obj && obj.category ? "#" + obj.category.replace(/[·\s]+/g, "") : "#맞춤운동";
+  const typeTag = isStretch ? "스트레칭" : obj && obj.mode === "gym" ? "머신·보강" : "자유운동";
+  const safeTag = (obj && obj.mode === "home") || isStretch ? "🔇 무소음" : "🛡️ 관절친화";
+  return [catTag, typeTag, safeTag];
+}
+
+export function getExerciseEffect(ex) {
+  const rawId = typeof ex === "string" ? ex : ex && ex.id;
+  const canonicalId = rawId ? resolveExerciseId(rawId) : null;
+  const enriched = (rawId && ENRICHED_DB[rawId]) || (canonicalId && ENRICHED_DB[canonicalId]) || null;
+  if (enriched && enriched.effect) {
+    return enriched.effect;
+  }
+  const obj = typeof ex === "object" && ex ? ex : null;
+  const muscle = (obj && obj.targetMuscle) || "전신 근력";
+  return `${muscle} 집중 자극 및 체력·컨디션 보강`;
+}
+
+export function getTagTone(tag) {
+  const text = String(tag || "");
+  if (text.startsWith("#")) return "focus";
+  if (text.startsWith("⚠️")) return "caution";
+  if (text.includes("무소음") || text.includes("관절친화")) return "safe";
+  return "type";
+}
+
+export function renderTagBadgesHtml(tags, className = "card-tag-pill") {
+  return (tags || [])
+    .map(tag => `<span class="${className} tone-${getTagTone(tag)}">${tag}</span>`)
+    .join("");
+}
+
+export function matchesTagFilter(ex, filterId) {
+  const tags = getExerciseTags(ex);
+  const effect = getExerciseEffect(ex);
+  if (filterId === "tag_quiet") {
+    return tags.includes("🔇 무소음");
+  }
+  if (filterId === "tag_riding") {
+    return Boolean(
+      (ex && Array.isArray(ex.presets) && ex.presets.includes("riding_recovery")) ||
+        tags.some(t => t.includes("라이딩")) ||
+        effect.includes("라이딩")
+    );
+  }
+  if (filterId === "tag_posture") {
+    return Boolean(
+      tags.some(t => /자세|교정|거북목|라운드|흉추|척추|견갑|코어|요추|외복사근|측면코어/.test(t)) ||
+        /자세|거북목|라운드숄더|흉추|척추|견갑/.test(effect)
+    );
+  }
+  if (filterId === "tag_joint_safe") {
+    return !tags.some(t => t.startsWith("⚠️")) && tags.some(t => t.includes("무소음") || t.includes("관절친화"));
+  }
+  return true;
 }

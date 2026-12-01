@@ -2,7 +2,7 @@
  * Tab 1 — Screen 2: Ultra-Compact 1-Screen Sequential Workout Card,
  * Interactive Set Undo Dots, Swipe Navigation, and Step Bar.
  */
-import { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, parseTimedSeconds, isBilateralTimedExercise, findPainAlertAlternative } from "../data.mjs";
+import { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, parseTimedSeconds, isBilateralTimedExercise, findPainAlertAlternative, getExerciseTags, getExerciseEffect, renderTagBadgesHtml } from "../data.mjs";
 import { getTodayStr, getWorkoutDateStr } from "../date.mjs";
 import { playTapSound } from "../bridge.mjs";
 
@@ -401,7 +401,13 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
     const cardContainer = document.getElementById("cardMainContent");
     if (!cardContainer) return;
 
+    const cardTags = getExerciseTags(ex);
+    const cardEffect = getExerciseEffect(ex);
+    const hasWorkTimerBox = typeof middleControlsHtml === "string" && middleControlsHtml.includes("cardWorkTimer");
+    const isDenseCard = hasWorkTimerBox || Boolean(ex.reason && rec.sets.length >= 3);
+
     cardContainer.innerHTML = `
+      <div class="card-viewport-shell ${isDenseCard ? "is-compact-viewport" : ""}">
       <!-- Scheme 1: Unified Coaching Card (#141416) -->
       <div class="unified-coach-card">
         <!-- 1. Full-Width 16:9 3-Cut Illustration (cover for home_*, contain for gym_*) -->
@@ -434,6 +440,9 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
             <span class="badge badge-muted" style="font-size:10px; padding:1.5px 7px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:54%; flex-shrink:0;">${ex.equipment}</span>
             <span style="font-size:11px; font-weight:800; color:var(--accent); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:right; min-width:0; flex:1;">${ex.targetMuscle}</span>
           </div>
+          <!-- 3.5 Practical Tag Strip + 1-Line Effect Summary -->
+          <div class="card-tag-strip">${renderTagBadgesHtml(cardTags, "card-tag-pill")}</div>
+          <div class="card-effect-pill">💡 <span>${cardEffect}</span></div>
           ${
             ex.reason
               ? `<div class="card-reason-pill">🎯 오늘 포인트: ${ex.reason}</div>`
@@ -514,6 +523,7 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
       <div class="stack-2" style="margin-top:2px;">
         ${middleControlsHtml}
         ${ctaButtonHtml}
+      </div>
       </div>
     `;
 
