@@ -1,8 +1,13 @@
 /**
- * Tab 3: RideMate Integrated Condition & Fatigue Cards, Sound Setting, & Expandable History.
+ * Tab 3: RideMate Integrated Condition & Fatigue Cards, Streak/Calendar/PR Analytics,
+ * Sound & Timer Settings, and Expandable Session History.
  */
-import { calculateWorkoutMetrics, computeSessionStss } from "../metrics.mjs";
+import { calculateWorkoutMetrics, computeSessionStss, computeHistoryAnalytics } from "../metrics.mjs";
+import { getAllExercises } from "../data.mjs";
 import { formatLocalTimeHHMM } from "../date.mjs";
+
+const expandedDates = new Set();
+let selectedPrExerciseId = "";
 
 export function renderMetricsCards(store) {
   const container1 = document.getElementById("cardIntegratedCondition");
@@ -109,7 +114,129 @@ export function renderMetricsCards(store) {
   `;
 }
 
-const expandedDates = new Set();
+export function renderProgressAnalyticsCard(store) {
+  const container = document.getElementById("cardProgressAnalytics");
+  if (!container) return;
+
+  const analytics = computeHistoryAnalytics(store.state.history, getAllExercises(store.state.customExercises));
+  const prs = analytics.exercisePrs || [];
+  if (prs.length > 0 && (!selectedPrExerciseId || !prs.some(p => p.id === selectedPrExerciseId))) {
+    selectedPrExerciseId = prs[0].id;
+  }
+  const topPrs = prs.filter(p => p.maxWeightKg > 0).slice(0, 3);
+  const pickedPr = prs.find(p => p.id === selectedPrExerciseId) || null;
+
+  container.innerHTML = `
+    <div class="row-between">
+      <div style="display:flex; align-items:center; gap:6px;">
+        <span style="font-size:15px;">🏆</span>
+        <strong style="color:#ffffff; font-size:13.5px; font-weight:800;">운동 스트릭 · 28일 캘린더 & PR</strong>
+      </div>
+      <span class="badge ${analytics.streakDays > 0 ? "badge-lime" : "badge-muted"}" style="font-size:10.5px;">🔥 연속 ${analytics.streakDays}일</span>
+    </div>
+
+    <div class="grid-3" style="gap:6px;">
+      <div class="metric-tile">
+        <div style="font-size:10px; color:var(--text-muted); font-weight:600;">연속 스트릭</div>
+        <div class="tabular-nums" style="font-size:16px; font-weight:900; color:var(--accent); margin-top:2px;">${analytics.streakDays}일</div>
+      </div>
+      <div class="metric-tile">
+        <div style="font-size:10px; color:var(--text-muted); font-weight:600;">최근 7일 운동</div>
+        <div class="tabular-nums" style="font-size:16px; font-weight:900; color:#ffffff; margin-top:2px;">${analytics.activeLast7Days}일</div>
+      </div>
+      <div class="metric-tile">
+        <div style="font-size:10px; color:var(--text-muted); font-weight:600;">누적 운동일</div>
+        <div class="tabular-nums" style="font-size:16px; font-weight:900; color:#ffffff; margin-top:2px;">${analytics.totalActiveDays}일</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="row-between" style="font-size:10.5px; color:var(--text-muted); margin-bottom:5px;">
+        <span>최근 28일 활동 히트맵 (탭=기록 펼치기)</span>
+        <span>${analytics.calendarDays[0]?.date.slice(5)} ~ 오늘</span>
+      </div>
+      <div class="cal-grid-7">
+        ${analytics.calendarDays
+          .map(d => {
+            const cls = d.level > 0 ? `lvl-${d.level}` : "";
+            const todayCls = d.isToday ? "is-today" : "";
+            const dayNum = Number(d.date.slice(8));
+            return `
+              <button type="button" class="btn-tap cal-day-cell ${cls} ${todayCls}" data-cal-date="${d.date}" title="${d.date} · sTSS ${d.stss}">
+                <span>${dayNum}</span>
+              </button>
+            `;
+          })
+          .join("")}
+      </div>
+    </div>
+
+    ${
+      prs.length > 0
+        ? `
+      <div style="border-top:1px solid var(--border); padding-top:8px;" class="stack-2">
+        <div class="row-between" style="gap:6px;">
+          <strong style="font-size:12px; color:#ffffff;">종목별 최고 기록(PR)</strong>
+          <select id="analyticsPrSelect" class="input-dark" style="width:auto; max-width:58%; height:28px; font-size:11px; padding:0 8px;">
+            ${prs.map(p => `<option value="${p.id}" ${p.id === selectedPrExerciseId ? "selected" : ""}>${p.name} (${p.sessionsCount}회)</option>`).join("")}
+          </select>
+        </div>
+        ${
+          pickedPr
+            ? `
+          <div class="pr-row-card">
+            <div style="min-width:0; flex:1;">
+              <div style="font-size:12px; font-weight:800; color:#ffffff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${pickedPr.name}</div>
+              <div style="font-size:10px; color:var(--text-muted); margin-top:2px;">최근 ${pickedPr.lastDate.slice(5)} · 누적 ${pickedPr.sessionsCount}세션${pickedPr.bestEst1Rm > pickedPr.maxWeightKg ? ` · 추정1RM ${pickedPr.bestEst1Rm}kg` : ""}</div>
+            </div>
+            <div style="text-align:right; flex-shrink:0;">
+              <div class="tabular-nums" style="font-size:13px; font-weight:900; color:var(--accent);">
+                ${pickedPr.maxWeightKg > 0 ? `PR ${pickedPr.maxWeightKg}kg` : `최고 ${pickedPr.bestReps || pickedPr.lastReps || "-"}`}
+              </div>
+              ${
+                pickedPr.weightDelta != null && pickedPr.weightDelta !== 0
+                  ? `<div style="font-size:10px; font-weight:800; color:${pickedPr.weightDelta > 0 ? "var(--accent)" : "var(--amber)"};">${pickedPr.weightDelta > 0 ? `+${pickedPr.weightDelta}kg ↑` : `${pickedPr.weightDelta}kg ↓`}</div>`
+                  : `<div style="font-size:10px; color:var(--text-muted);">${pickedPr.lastReps}</div>`
+              }
+            </div>
+          </div>
+        `
+            : ""
+        }
+        ${
+          topPrs.length > 1
+            ? `<div style="font-size:10.5px; color:var(--text-muted); line-height:1.4;">🏅 주요 중량 PR: ${topPrs.map(p => `${p.name.replace(/^[0-9]+kg\s*/, "")} ${p.maxWeightKg}kg`).join(" · ")}</div>`
+            : ""
+        }
+      </div>
+    `
+        : ""
+    }
+  `;
+
+  container.querySelectorAll("[data-cal-date]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const d = btn.dataset.calDate;
+      const histCard = document.querySelector(`.hist-card[data-hist-date="${d}"]`);
+      if (histCard) {
+        expandedDates.add(d);
+        renderHistoryList(store);
+        const refreshed = document.querySelector(`.hist-card[data-hist-date="${d}"]`);
+        if (refreshed && refreshed.scrollIntoView) {
+          refreshed.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+      }
+    });
+  });
+
+  const prSel = document.getElementById("analyticsPrSelect");
+  if (prSel) {
+    prSel.addEventListener("change", () => {
+      selectedPrExerciseId = prSel.value;
+      renderProgressAnalyticsCard(store);
+    });
+  }
+}
 
 export function renderHistoryList(store) {
   const container = document.getElementById("historyListWrap");
@@ -174,6 +301,7 @@ export function renderHistoryList(store) {
 
 export function renderSyncTab(store) {
   renderMetricsCards(store);
+  renderProgressAnalyticsCard(store);
   renderHistoryList(store);
   const urlInput = document.getElementById("gasUrlInput");
   if (urlInput) urlInput.value = store.state.gasUrl || "";
@@ -183,6 +311,13 @@ export function renderSyncTab(store) {
     const on = !!store.state.soundEnabled;
     soundBtn.textContent = on ? "켜짐 (ON)" : "꺼짐 (OFF)";
     soundBtn.className = `btn-tap badge ${on ? "badge-lime" : "badge-muted"}`;
+  }
+
+  const autoBtn = document.getElementById("autoCompleteWorkToggleBtn");
+  if (autoBtn) {
+    const autoOn = !!store.state.autoCompleteWorkTimer;
+    autoBtn.textContent = autoOn ? "켜짐 (ON)" : "꺼짐 (OFF)";
+    autoBtn.className = `btn-tap badge ${autoOn ? "badge-lime" : "badge-muted"}`;
   }
 
   const syncBox = document.getElementById("syncStatusBox");

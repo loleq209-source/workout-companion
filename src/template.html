@@ -86,15 +86,16 @@
 
         <!-- Today Routine Items List -->
         <div class="stack-2" style="margin-top: 4px;">
-          <div class="row-between" style="padding: 0 4px; gap: 6px; flex-wrap: wrap;">
+          <div class="row-between" style="padding: 0 4px;">
             <span style="font-size: 13px; font-weight: 900; color: var(--text-soft);">루틴 종목</span>
-            <div class="row-gap" style="gap: 5px; flex-wrap: wrap;">
-              <button id="dashQuickModeBtn" type="button" class="btn-tap badge badge-muted" style="font-size: 10.5px;">⚡ 2세트 퀵</button>
-              <button id="dashModeSwapBtn" type="button" class="btn-tap badge badge-muted" style="font-size: 10.5px;">🔄 헬스 기구로 변환</button>
-              <button id="dashReportBtn" type="button" class="btn-tap badge badge-lime hidden" style="font-size: 10.5px;">📊 완료 리포트 보기</button>
-              <button id="dashQuickAddBtn" type="button" class="btn-tap badge badge-muted" style="font-size: 10.5px;">+ 종목 추가</button>
-              <span id="dashStatusSummary" class="badge badge-lime tabular-nums" style="font-size: 10.5px;">0 / 7 완료</span>
-            </div>
+            <span id="dashStatusSummary" class="badge badge-lime tabular-nums" style="font-size: 10.5px;">0 / 7 완료</span>
+          </div>
+          <div class="dash-toolbar-row">
+            <button id="dashQuickModeBtn" type="button" class="btn-tap badge badge-muted dash-tool-chip">⚡ 2세트 퀵</button>
+            <button id="dashModeSwapBtn" type="button" class="btn-tap badge badge-muted dash-tool-chip">🔄 헬스 기구 변환</button>
+            <button id="dashEditOrderBtn" type="button" class="btn-tap badge badge-muted dash-tool-chip">↕ 순서·관리</button>
+            <button id="dashQuickAddBtn" type="button" class="btn-tap badge badge-muted dash-tool-chip">+ 종목 탐색</button>
+            <button id="dashReportBtn" type="button" class="btn-tap badge badge-lime dash-tool-chip hidden">📊 리포트</button>
           </div>
           <div id="dashRoutineList" class="stack-2"></div>
           <button id="dashBottomAddBtn" type="button" class="btn-tap btn-secondary" style="height: 40px; width: 100%; border-style: dashed; border-color: rgba(163,230,53,0.42); color: var(--accent); font-size: 12.5px;">
@@ -133,9 +134,9 @@
 
       <!-- Mode Filters -->
       <div class="grid-3" style="gap: 6px;">
-        <button type="button" class="btn-tap mode-btn active" data-mode="home">🏠 홈트 (31)</button>
+        <button type="button" class="btn-tap mode-btn active" data-mode="home">🏠 홈트 (46)</button>
         <button type="button" class="btn-tap mode-btn" data-mode="gym">🏋️ 헬스장 (12)</button>
-        <button type="button" class="btn-tap mode-btn" data-mode="all">🌟 전체 (43)</button>
+        <button type="button" class="btn-tap mode-btn" data-mode="all">🌟 전체 (58)</button>
       </div>
 
       <!-- Presets + Search + Preference Filter -->
@@ -173,11 +174,18 @@
       <!-- Card 2: [부위별 회복도 & 주간 볼륨] -->
       <div id="cardMuscleFreshness" class="card-surface stack-2"></div>
 
-      <!-- Auto Sync Info & Sound Preference Card (Manual Push/Pull Removed) -->
+      <!-- Card 3: [연속 스트릭 · 28일 캘린더 & 종목별 PR] -->
+      <div id="cardProgressAnalytics" class="card-surface stack-2"></div>
+
+      <!-- Auto Sync Info & Timer Preferences Card -->
       <div class="card-surface stack-2">
         <div class="row-between">
-          <span style="font-size: 12.5px; font-weight: 700; color: var(--text-soft);">🔔 휴식 타이머 완료 알림음</span>
+          <span style="font-size: 12.5px; font-weight: 700; color: var(--text-soft);">🔔 타이머 완료 알림음</span>
           <button id="soundToggleBtn" type="button" class="btn-tap badge badge-lime" style="padding: 5px 12px; font-size: 11.5px;">켜짐 (ON)</button>
+        </div>
+        <div class="row-between">
+          <span style="font-size: 12.5px; font-weight: 700; color: var(--text-soft);">⚡ 시간제 수행 완료 시 자동 세트 체크</span>
+          <button id="autoCompleteWorkToggleBtn" type="button" class="btn-tap badge badge-muted" style="padding: 5px 12px; font-size: 11.5px;">꺼짐 (OFF)</button>
         </div>
         <div style="font-size: 11.5px; color: var(--text-muted); line-height: 1.45;">
           앱 실행, 복귀 및 세트·RPE 기록 시 Google Drive와 자동으로 동기화됩니다.
@@ -448,6 +456,23 @@
 
       <!-- Ranked Candidate Cards -->
       <div id="swapCandidateList" class="stack-2" style="max-height: 46dvh; overflow-y: auto;"></div>
+    </div>
+  </div>
+
+  <!-- Quick Direct Number / Reps Edit Modal -->
+  <div id="quickNumEditModal" class="modal-backdrop hidden">
+    <div style="width: 100%; max-width: 360px; background: #141416; border: 1px solid var(--border); border-radius: 20px; padding: 16px;" class="stack-3">
+      <div class="row-between">
+        <div>
+          <span class="badge badge-lime" id="quickNumEditBadge">직접 입력</span>
+          <div id="quickNumEditTitle" style="font-size: 15px; font-weight: 900; color: #fff; margin-top: 4px;">수치 변경</div>
+        </div>
+        <button id="quickNumEditCloseBtn" type="button" class="btn-tap badge badge-muted">✕ 닫기</button>
+      </div>
+      <div id="quickNumPresetRow" class="condition-chips-row" style="flex-wrap: wrap; justify-content: center;"></div>
+      <input id="quickNumEditInput" type="text" class="input-dark" style="height: 42px; font-size: 16px; font-weight: 900; text-align: center;">
+      <div style="font-size: 11px; color: var(--text-muted); text-align: center;" id="quickNumEditHint">이미 완료된 세트 기록은 그대로 보존되며 남은 세트에 적용됩니다.</div>
+      <button id="quickNumEditApplyBtn" type="button" class="btn-tap btn-primary" style="height: 42px;">적용하기</button>
     </div>
   </div>
 

@@ -21,6 +21,7 @@ export function computeSessionStss(session) {
   const exList = session.exercises || session.items || [];
   let sum = 0;
   for (const ex of exList) {
+    if (!ex || ex.skipped) continue;
     if (!getMuscleGroup(ex)) continue;
     sum += computeExerciseLoad(ex.completedSets, ex.rpe);
   }
@@ -62,6 +63,7 @@ export function calculateWorkoutMetrics(history = [], wellness = null, options =
 
     const exList = session.exercises || session.items || [];
     for (const ex of exList) {
+      if (!ex || ex.skipped) continue;
       const grp = getMuscleGroup(ex);
       if (!grp) continue;
       const sets = Number(ex.completedSets) || 0;
@@ -121,5 +123,142 @@ export function calculateWorkoutMetrics(history = [], wellness = null, options =
       atl: cyclingAtl,
       tsb: cyclingTsb
     }
+  };
+}
+
+/**
+ * Computes workout streaks, 28-day activity calendar heatmap, weekly active count,
+ * and per-exercise PR / progressive-overload history across all stored sessions.
+ */
+export function computeHistoryAnalytics(history = [], allExercises = [], today = getTodayStr()) {
+  const historyArr = Array.isArray(history) ? history : [];
+  const activeDateMap = new Map();
+  const prMap = new Map();
+  const catalogById = new Map((Array.isArray(allExercises) ? allExercises : []).map(x => [x.id, x]));
+
+  const sortedSessions = historyArr
+    .filter(h => h && h.date && h.date <= today)
+    .slice()
+    .sort((a, b) => a.date.localeCompare(b.date));
+
+  for (const sess of sortedSessions) {
+    const exList = sess.exercises || sess.items || [];
+    let completedCount = 0;
+    let totalSetsDone = 0;
+    for (const ex of exList) {
+      if (!ex || ex.skipped) continue;
+      const setsDone = Number(ex.completedSets) || 0;
+      if (ex.isCompleted || setsDone > 0) {
+        completedCount++;
+        totalSetsDone += setsDone || Number(ex.plannedSets) || 1;
+      }
+      if (!ex.id || (!ex.isCompleted && setsDone <= 0)) continue;
+
+      // Aggregate per-exercise PRs across sessions
+      const setsLogs = Array.isArray(ex.setLogs) ? ex.setLogs.filter(s => !ex.setLogs.some(x => x.done) || s.done) : [];
+      let sessMaxW = Number(ex.actualWeightKg ?? ex.plannedWeightKg) || 0;
+      let sessBestReps = 0;
+      const parseRepsNum = str => {
+        const m = String(str || "").match(/(\d+)/);
+        return m ? parseInt(m[1], 10) : 0;
+      };
+      if (setsLogs.length > 0) {
+        for (const s of setsLogs) {
+          const sw = Number(s.weightKg) || 0;
+          const sr = String(s.reps || "").includes("초") ? 0 : parseRepsNum(s.reps);
+          if (sw > sessMaxW) sessMaxW = sw;
+          if (sr > sessBestReps) sessBestReps = sr;
+        }
+      } else {
+        const prStr = String(ex.plannedReps || "");
+        if (!prStr.includes("초")) sessBestReps = parseRepsNum(prStr);
+      }
+      const sessEst1Rm =
+        sessMaxW > 0 && sessBestReps > 1 ? Math.round(sessMaxW * (1 + sessBestReps / 30) * 10) / 10 : sessMaxW;
+
+      const meta = catalogById.get(ex.id);
+      const entry = prMap.get(ex.id) || {
+        id: ex.id,
+        name: (meta && meta.name) || ex.name || ex.id,
+        mode: (meta && meta.mode) || ex.mode || "home",
+        maxWeightKg: 0,
+        bestEst1Rm: 0,
+        bestReps: 0,
+        lastWeightKg: 0,
+        prevWeightKg: null,
+        lastReps: "",
+        lastDate: "",
+        sessionsCount: 0
+      };
+      entry.sessionsCount += 1;
+      entry.prevWeightKg = entry.sessionsCount > 1 ? entry.lastWeightKg : null;
+      entry.lastWeightKg = sessMaxW;
+      entry.lastReps = ex.plannedReps || "";
+      entry.lastDate = sess.date;
+      if (sessMaxW > entry.maxWeightKg) entry.maxWeightKg = sessMaxW;
+      if (sessBestReps > entry.bestReps) entry.bestReps = sessBestReps;
+      if (sessEst1Rm > entry.bestEst1Rm) entry.bestEst1Rm = sessEst1Rm;
+      prMap.set(ex.id, entry);
+    }
+
+    const stss = computeSessionStss(sess);
+    if (completedCount > 0 || totalSetsDone > 0) {
+      activeDateMap.set(sess.date, {
+        date: sess.date,
+        stss,
+        completedExercises: completedCount,
+        completedSets: totalSetsDone
+      });
+    }
+  }
+
+  // Consecutive day streak ending today or yesterday
+  let streakDays = 0;
+  let cursor = activeDateMap.has(today) ? today : addDaysLocal(today, -1);
+  if (activeDateMap.has(cursor)) {
+    for (let i = 0; i < 365; i++) {
+      if (!activeDateMap.has(cursor)) break;
+      streakDays++;
+      cursor = addDaysLocal(cursor, -1);
+    }
+  }
+
+  // Rolling 7-day active days & 28-day heatmap grid
+  let activeLast7Days = 0;
+  const calendarDays = [];
+  for (let offset = -27; offset <= 0; offset++) {
+    const dStr = addDaysLocal(today, offset);
+    const info = activeDateMap.get(dStr) || null;
+    if (info && offset >= -6) activeLast7Days++;
+    let level = 0;
+    if (info) {
+      if (info.stss >= 14 || info.completedSets >= 18) level = 3;
+      else if (info.stss >= 6 || info.completedSets >= 9) level = 2;
+      else level = 1;
+    }
+    calendarDays.push({
+      date: dStr,
+      isToday: dStr === today,
+      active: Boolean(info),
+      level,
+      stss: info ? info.stss : 0,
+      completedSets: info ? info.completedSets : 0,
+      completedExercises: info ? info.completedExercises : 0
+    });
+  }
+
+  const exercisePrs = [...prMap.values()]
+    .map(p => ({
+      ...p,
+      weightDelta: p.prevWeightKg != null && p.lastWeightKg > 0 && p.prevWeightKg > 0 ? Math.round((p.lastWeightKg - p.prevWeightKg) * 10) / 10 : null
+    }))
+    .sort((a, b) => b.lastDate.localeCompare(a.lastDate) || b.maxWeightKg - a.maxWeightKg || b.sessionsCount - a.sessionsCount);
+
+  return {
+    streakDays,
+    activeLast7Days,
+    totalActiveDays: activeDateMap.size,
+    calendarDays,
+    exercisePrs
   };
 }

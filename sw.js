@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v11.3";
+const CACHE_NAME = "workout-companion-v12.0";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
@@ -6,6 +6,7 @@ const STATIC_ASSETS = [
   "./favicon.png",
   "./assets/icon-192.png",
   "./assets/icon-512.png",
+  "./assets/muscle_map_base.webp",
   "./data/exercises_enriched_34.json"
 ];
 
@@ -14,6 +15,24 @@ self.addEventListener("install", (e) => {
     caches.open(CACHE_NAME).then((cache) => {
       return cache.addAll(STATIC_ASSETS);
     }).then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener("message", (e) => {
+  if (!e.data || e.data.type !== "PRECACHE_ASSETS" || !Array.isArray(e.data.urls)) return;
+  const urls = e.data.urls.slice(0, 80);
+  e.waitUntil(
+    caches.open(CACHE_NAME).then(async (cache) => {
+      for (const u of urls) {
+        try {
+          const hit = await cache.match(u);
+          if (!hit) {
+            const resp = await fetch(u);
+            if (resp && resp.status === 200) await cache.put(u, resp);
+          }
+        } catch (err) {}
+      }
+    })
   );
 });
 

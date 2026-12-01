@@ -185,9 +185,15 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
           const targetIdx = store.addExerciseToTodayRoutine(ex.id);
           closeGuideModal();
           if (targetIdx >= 0) {
+            const prevTab = store.state.activeTab;
+            const prevScreen = store.state.todayScreen;
             store.state.activeTab = "today";
             store.state.todayScreen = "card";
             store.state.todayCardIndex = targetIdx;
+            if (uiHistory) {
+              if (prevTab !== "today") uiHistory.clearTag("tab");
+              if (prevScreen !== "card" || prevTab !== "today") uiHistory.push("card");
+            }
             store.persistState();
             sync.scheduleAutoPush(600);
             onRenderAll();
@@ -215,6 +221,7 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
 
   function directFinishExercise(ex, rec) {
     store.markUserInteractedToday();
+    rec.skipped = false;
     rec.isCompleted = true;
     rec.lastUpdatedDate = getTodayStr();
     if (Array.isArray(rec.sets)) {
@@ -234,12 +241,16 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
   function moveToNextIncompleteExercise() {
     const state = store.state;
     const items = store.getTodayRoutineExercises();
-    const nextIdx = items.findIndex((item, i) => i > state.todayCardIndex && !store.getRecord(item).isCompleted);
+    const isPending = item => {
+      const r = store.getRecord(item);
+      return !r.isCompleted && !r.skipped;
+    };
+    const nextIdx = items.findIndex((item, i) => i > state.todayCardIndex && isPending(item));
     if (nextIdx !== -1) {
       state.todayCardIndex = nextIdx;
       onRenderAll();
     } else {
-      const firstIncomplete = items.findIndex(item => !store.getRecord(item).isCompleted);
+      const firstIncomplete = items.findIndex(isPending);
       if (firstIncomplete !== -1) {
         state.todayCardIndex = firstIncomplete;
         onRenderAll();
@@ -375,11 +386,18 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
       return [];
     }
 
+    const doneTodayIds = new Set(
+      store
+        .getTodayRoutineExercises()
+        .filter(x => store.getRecord(x).isCompleted)
+        .map(x => x.id)
+    );
     sel.innerHTML = sortedEx
       .map(ex => {
         const tag = ex.mode === "gym" ? "기구" : String(ex.id).startsWith("custom_") ? "내종목" : "홈트";
         const dislikeTag = dislikedSet.has(ex.id) ? " · 👎 비선호" : "";
-        return `<option value="${ex.id}">[${tag}] ${ex.name} (${ex.targetMuscle})${dislikeTag}</option>`;
+        const doneTag = doneTodayIds.has(ex.id) ? " · ✓ 완료(+보너스)" : "";
+        return `<option value="${ex.id}">[${tag}] ${ex.name} (${ex.targetMuscle})${doneTag}${dislikeTag}</option>`;
       })
       .join("");
 
@@ -645,11 +663,87 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
     }
   }
 
+  let quickNumEditCtx = null;
+
+  function closeQuickNumEditModal(fromPopState = false) {
+    quickNumEditCtx = null;
+    const modal = document.getElementById("quickNumEditModal");
+    const wasOpen = modal && !modal.classList.contains("hidden");
+    if (modal) modal.classList.add("hidden");
+    if (wasOpen && uiHistory) {
+      if (fromPopState) uiHistory.clearTag("quickNumEditModal");
+      else uiHistory.pop("quickNumEditModal");
+    }
+  }
+
+  function openQuickNumEditModal({ ex, field, currentVal, targetSetIdx = null }) {
+    if (!ex) return;
+    quickNumEditCtx = { ex, field, targetSetIdx };
+    const badge = document.getElementById("quickNumEditBadge");
+    const title = document.getElementById("quickNumEditTitle");
+    const input = document.getElementById("quickNumEditInput");
+    const presetsWrap = document.getElementById("quickNumPresetRow");
+
+    const isWeight = field === "weight";
+    if (badge) badge.textContent = isWeight ? "⚖️ 중량 직접 입력 (kg)" : "🔢 횟수 / 시간 직접 입력";
+    if (title) title.textContent = ex.name;
+    if (input) {
+      input.type = isWeight ? "number" : "text";
+      if (isWeight) {
+        input.step = "0.5";
+        input.min = "0";
+        input.value = String(Number(currentVal) || 0);
+      } else {
+        input.removeAttribute("step");
+        input.removeAttribute("min");
+        input.value = String(currentVal || "10회");
+      }
+    }
+
+    if (presetsWrap) {
+      if (isWeight) {
+        presetsWrap.innerHTML = [-10, -5, -2.5, 2.5, 5, 10]
+          .map(d => `<button type="button" class="btn-tap quick-preset-chip" data-qn-delta="${d}">${d > 0 ? `+${d}` : d}kg</button>`)
+          .join("");
+        presetsWrap.querySelectorAll("[data-qn-delta]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            if (!input) return;
+            const cur = Number(input.value) || 0;
+            const next = Math.max(0, Math.round((cur + Number(btn.dataset.qnDelta)) * 10) / 10);
+            input.value = String(next);
+          });
+        });
+      } else {
+        const isTimed = String(currentVal || "").includes("초");
+        const chips = isTimed ? ["20초", "30초", "40초", "45초", "60초"] : ["8회", "10회", "12회", "15회", "20회"];
+        presetsWrap.innerHTML = chips
+          .map(v => `<button type="button" class="btn-tap quick-preset-chip" data-qn-val="${v}">${v}</button>`)
+          .join("");
+        presetsWrap.querySelectorAll("[data-qn-val]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            if (input) input.value = btn.dataset.qnVal;
+          });
+        });
+      }
+    }
+
+    const modal = document.getElementById("quickNumEditModal");
+    if (modal) {
+      const alreadyOpen = !modal.classList.contains("hidden");
+      modal.classList.remove("hidden");
+      if (!alreadyOpen && uiHistory) uiHistory.push("quickNumEditModal");
+      setTimeout(() => {
+        if (input) input.focus();
+      }, 40);
+    }
+  }
+
   function closeTopModal(fromPopState = false) {
     const isVis = id => {
       const el = document.getElementById(id);
       return el && !el.classList.contains("hidden");
     };
+    if (isVis("quickNumEditModal")) { closeQuickNumEditModal(fromPopState); return true; }
     if (isVis("zoomModal")) { closeGuideModal(fromPopState); return true; }
     if (isVis("rpeBottomSheet")) { closeRpeBottomSheet(fromPopState); return true; }
     if (isVis("swapModal")) { closeSwapModal(fromPopState); return true; }
@@ -689,6 +783,7 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
     const rec = store.getRecord(ex);
 
     store.markUserInteractedToday();
+    rec.skipped = false;
     if (rpe !== null) rec.rpe = rpe;
     rec.isCompleted = true;
     rec.lastUpdatedDate = getTodayStr();
@@ -782,12 +877,14 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
       const weightVal = Number(document.getElementById("quickAddWeight")?.value);
       const weightKg = Number.isNaN(weightVal) || weightVal <= 0 ? 0 : weightVal;
       const reasonName = quickAddSelectedReason || "맞춤 추천";
+      const wasCompletedToday = store.getTodayRoutineExercises().some(x => x.id === exId && store.getRecord(x).isCompleted);
       const idx = store.addExerciseToTodayRoutine(exId, {
         sets,
         reps,
         weightKg,
         isExtra: true,
-        extraReason: reasonName
+        extraReason: reasonName,
+        appendBonus: wasCompletedToday
       });
       const wasCard = store.state.todayScreen === "card" && store.state.activeTab === "today";
       if (wasCard) {
@@ -874,6 +971,36 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
       showToast(`✅ [${newEx.name}] 추가 완료!`);
       onRenderAll();
     });
+
+    document.getElementById("quickNumEditCloseBtn")?.addEventListener("click", () => closeQuickNumEditModal());
+    document.getElementById("quickNumEditModal")?.addEventListener("click", e => {
+      if (e.target.id === "quickNumEditModal") closeQuickNumEditModal();
+    });
+    document.getElementById("quickNumEditApplyBtn")?.addEventListener("click", () => {
+      if (!quickNumEditCtx) return;
+      const { ex, field, targetSetIdx } = quickNumEditCtx;
+      const raw = (document.getElementById("quickNumEditInput")?.value || "").trim();
+      if (field === "weight") {
+        const w = Number(raw);
+        if (Number.isNaN(w) || w < 0) {
+          showToast("올바른 중량(kg)을 입력해 주세요.");
+          return;
+        }
+        store.updateSetsTarget(ex, { weightKg: Math.round(w * 10) / 10, targetSetIdx });
+        showToast(`⚖️ 중량이 ${Math.round(w * 10) / 10}kg으로 적용되었습니다.`);
+      } else {
+        if (!raw) {
+          showToast("목표 횟수/시간을 입력해 주세요.");
+          return;
+        }
+        store.updateSetsTarget(ex, { reps: raw, targetSetIdx });
+        showToast(`🔢 목표가 [${raw}]로 적용되었습니다.`);
+      }
+      if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
+      sync.scheduleAutoPush(600);
+      closeQuickNumEditModal();
+      onRenderAll();
+    });
   }
 
   return {
@@ -884,6 +1011,8 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
     closeQuickAddModal,
     openSwapModal,
     closeSwapModal,
+    openQuickNumEditModal,
+    closeQuickNumEditModal,
     closeTopModal,
     directFinishExercise,
     openRpeBottomSheet,

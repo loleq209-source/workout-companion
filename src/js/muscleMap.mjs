@@ -160,6 +160,7 @@ export function buildTodayReportData(store) {
   }
 
   let completedExercises = 0;
+  let skippedExercises = 0;
   let totalSetsDone = 0;
   let totalVolumeKg = 0;
   let rpeSum = 0;
@@ -168,6 +169,10 @@ export function buildTodayReportData(store) {
 
   for (const ex of items) {
     const rec = store.getRecord(ex);
+    if (rec.skipped) {
+      skippedExercises++;
+      continue;
+    }
     const setsArr = Array.isArray(rec.sets) ? rec.sets : [];
     const doneSets = setsArr.filter(s => s && s.done);
     const doneCount = doneSets.length;
@@ -286,7 +291,8 @@ export function buildTodayReportData(store) {
   }
 
   return {
-    totalExercises: items.length,
+    totalExercises: Math.max(0, items.length - skippedExercises),
+    skippedExercises,
     completedExercises,
     totalSetsDone,
     todayStss,

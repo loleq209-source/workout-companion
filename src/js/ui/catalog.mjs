@@ -4,7 +4,7 @@
  */
 import { PRESETS, getAllExercises } from "../data.mjs";
 
-export function renderCatalog({ store, sync, modals, onRenderAll, showToast }) {
+export function renderCatalog({ store, sync, modals, uiHistory = null, onRenderAll, showToast }) {
   const state = store.state;
   const allEx = getAllExercises(state.customExercises);
 
@@ -126,9 +126,15 @@ export function renderCatalog({ store, sync, modals, onRenderAll, showToast }) {
       } else if (act === "add-jump") {
         const existingIdx = store.getTodayRoutineExercises().findIndex(x => x.id === ex.id);
         if (existingIdx !== -1) {
+          const prevTab = store.state.activeTab;
+          const prevScreen = store.state.todayScreen;
           store.state.activeTab = "today";
           store.state.todayScreen = "card";
           store.state.todayCardIndex = existingIdx;
+          if (uiHistory) {
+            if (prevTab !== "today") uiHistory.clearTag("tab");
+            if (prevScreen !== "card" || prevTab !== "today") uiHistory.push("card");
+          }
           store.persistState();
           onRenderAll();
         } else if (modals && typeof modals.openQuickAddModal === "function") {

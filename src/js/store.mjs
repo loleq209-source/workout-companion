@@ -36,6 +36,9 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
     searchQuery: "",
     catalogFilter: (saved && saved.catalogFilter) || "all", // "all" | "like" | "dislike" | "completed"
     soundEnabled: saved && typeof saved.soundEnabled === "boolean" ? saved.soundEnabled : true,
+    weightStepKg: saved && typeof saved.weightStepKg === "number" ? saved.weightStepKg : 2,
+    autoCompleteWorkTimer: saved && typeof saved.autoCompleteWorkTimer === "boolean" ? saved.autoCompleteWorkTimer : false,
+    bilateralWorkTimer: saved && typeof saved.bilateralWorkTimer === "boolean" ? saved.bilateralWorkTimer : true,
     customExercises: Array.isArray(saved && saved.customExercises) ? saved.customExercises : [],
     todayRoutine: (saved && saved.todayRoutine) || null,
     extraTodayIds: Array.isArray(saved && saved.extraTodayIds) ? saved.extraTodayIds : [],
@@ -100,6 +103,9 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
           preset: state.preset,
           catalogFilter: state.catalogFilter,
           soundEnabled: state.soundEnabled,
+          weightStepKg: state.weightStepKg,
+          autoCompleteWorkTimer: state.autoCompleteWorkTimer,
+          bilateralWorkTimer: state.bilateralWorkTimer,
           gasUrl: state.gasUrl,
           lastSyncAt: state.lastSyncAt,
           pendingSync: state.pendingSync,
@@ -139,6 +145,7 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
       const r = state.records[k];
       if (r && typeof r === "object") {
         r.isCompleted = false;
+        r.skipped = false;
         r.rpe = null;
         if (Array.isArray(r.sets)) {
           r.sets.forEach(s => { s.done = false; });
@@ -415,7 +422,31 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
     if (hasOverrides) {
       const targetW = typeof nextWeight === "number" ? nextWeight : 0;
       const curRec = state.records[ex.id];
-      if (!curRec || (!curRec.isCompleted && (!curRec.sets || curRec.sets.every(s => !s.done)))) {
+      const shouldAppendBonus =
+        Boolean(overrides && overrides.appendBonus) ||
+        (curRec && (curRec.isCompleted || curRec.skipped) && Boolean(overrides && overrides.isExtra));
+
+      if (shouldAppendBonus && curRec && Array.isArray(curRec.sets)) {
+        const prevCompletedSets = curRec.sets.filter(s => s && s.done);
+        const bonusSets = [];
+        for (let i = 0; i < nextSets; i++) {
+          bonusSets.push({ weightKg: targetW, reps: nextReps, done: false });
+        }
+        curRec.sets = [...prevCompletedSets, ...bonusSets];
+        curRec.isCompleted = false;
+        curRec.skipped = false;
+        curRec.lastUpdatedDate = getWorkoutDateStr();
+        if (Array.isArray(state.todayRoutine.items)) {
+          const itemSlot = state.todayRoutine.items.find(it => resolveExerciseId(it && it.id) === ex.id);
+          if (itemSlot) {
+            itemSlot.sets = curRec.sets.length;
+            itemSlot.reps = nextReps;
+            if (typeof targetW === "number") itemSlot.weightKg = targetW;
+            itemSlot.isExtra = true;
+            itemSlot.extraReason = extraReason ? `${extraReason} (+${nextSets}세트 보너스)` : "보너스 세트 추가";
+          }
+        }
+      } else if (!curRec || (!curRec.isCompleted && (!curRec.sets || curRec.sets.every(s => !s.done)))) {
         const setsArr = [];
         for (let i = 0; i < nextSets; i++) {
           setsArr.push({ weightKg: targetW, reps: nextReps, done: false });
@@ -423,6 +454,7 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
         state.records[ex.id] = {
           sets: setsArr,
           isCompleted: false,
+          skipped: false,
           rpe: null,
           preference: (curRec && curRec.preference) || null,
           preferenceNote: (curRec && curRec.preferenceNote) || "",
@@ -636,7 +668,7 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
       let revertedCount = 0;
       for (let i = 0; i < current.length; i++) {
         const rec = getRecord(current[i], todayDate);
-        if (rec.isCompleted) continue;
+        if (rec.isCompleted || rec.skipped) continue;
         const spec = state.todayRoutine.items[i];
         if (spec && spec.swapReason === "gym_switch" && spec.undoItem) {
           undoRoutineSwap(i);
@@ -659,7 +691,7 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
     const usedIds = new Set();
     current.forEach(ex => {
       const rec = getRecord(ex, todayDate);
-      if (rec.isCompleted || isWarmupOrStretch(ex) || ex.mode === targetMode) {
+      if (rec.isCompleted || rec.skipped || isWarmupOrStretch(ex) || ex.mode === targetMode) {
         usedIds.add(ex.id);
       }
     });
@@ -668,7 +700,7 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
     for (let i = 0; i < current.length; i++) {
       const ex = current[i];
       const rec = getRecord(ex, todayDate);
-      if (rec.isCompleted || isWarmupOrStretch(ex) || ex.mode === targetMode) continue;
+      if (rec.isCompleted || rec.skipped || isWarmupOrStretch(ex) || ex.mode === targetMode) continue;
       const targetEx = pickModeConversionTarget(ex, targetMode, usedIds, state.customExercises);
       if (targetEx) {
         usedIds.add(targetEx.id);
@@ -693,7 +725,7 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
     for (let i = 0; i < current.length; i++) {
       const ex = current[i];
       const rec = getRecord(ex, todayDate);
-      if (rec.isCompleted) continue;
+      if (rec.isCompleted || rec.skipped) continue;
       const alt = findPainAlertAlternative(ex, painAreas);
       if (alt && replaceTodayRoutineExercise(i, alt.altId, "pain")) {
         count++;
@@ -718,7 +750,7 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
       for (let i = 0; i < current.length; i++) {
         const ex = current[i];
         const rec = getRecord(ex, todayDate);
-        if (rec.isCompleted) continue;
+        if (rec.isCompleted || rec.skipped) continue;
 
         const byIdx = backup.items[i];
         const origSpec =
@@ -783,7 +815,7 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
       const ex = current[i];
       const rec = getRecord(ex, todayDate);
       const doneCount = Array.isArray(rec.sets) ? rec.sets.filter(s => s && s.done).length : 0;
-      if (rec.isCompleted || isWarmupOrStretch(ex) || doneCount >= 2) continue;
+      if (rec.isCompleted || rec.skipped || isWarmupOrStretch(ex) || doneCount >= 2) continue;
 
       const curSets = Number(itemsArr[i].sets) || Number(ex.defaultSets) || 3;
       if (curSets <= 2) continue;
@@ -897,6 +929,94 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
     return null;
   }
 
+  function cycleWeightStep() {
+    const steps = [1, 2, 2.5, 5];
+    const idx = steps.indexOf(state.weightStepKg);
+    state.weightStepKg = steps[(idx + 1) % steps.length];
+    persistState();
+    return state.weightStepKg;
+  }
+
+  function updateSetsTarget(ex, { weightKg = undefined, reps = undefined, targetSetIdx = null } = {}) {
+    if (!ex || !ex.id) return false;
+    const rec = getRecord(ex);
+    if (!Array.isArray(rec.sets) || rec.sets.length === 0) return false;
+
+    markUserInteractedToday();
+    rec.lastUpdatedDate = getTodayStr();
+
+    if (targetSetIdx !== null && targetSetIdx >= 0 && targetSetIdx < rec.sets.length) {
+      const s = rec.sets[targetSetIdx];
+      if (weightKg !== undefined) s.weightKg = Math.max(0, Number(weightKg) || 0);
+      if (reps !== undefined) s.reps = String(reps);
+    } else {
+      const hasPending = rec.sets.some(s => !s.done);
+      rec.sets.forEach((s, idx) => {
+        if (hasPending) {
+          if (s.done) return; // Preserve already-completed sets verbatim
+        } else if (idx !== rec.sets.length - 1) {
+          return;
+        }
+        if (weightKg !== undefined) s.weightKg = Math.max(0, Number(weightKg) || 0);
+        if (reps !== undefined) s.reps = String(reps);
+      });
+    }
+
+    persistState();
+    return true;
+  }
+
+  function reorderTodayRoutineExercise(idx, direction) {
+    ensureMaterializedRoutine();
+    const itemsArr = state.todayRoutine && state.todayRoutine.items;
+    if (!Array.isArray(itemsArr) || idx < 0 || idx >= itemsArr.length) return -1;
+
+    const currentActiveId = itemsArr[state.todayCardIndex] ? resolveExerciseId(itemsArr[state.todayCardIndex].id) : null;
+    let targetIdx = idx;
+    if (direction === "bottom") {
+      if (idx >= itemsArr.length - 1) return idx;
+      const [moved] = itemsArr.splice(idx, 1);
+      itemsArr.push(moved);
+      targetIdx = itemsArr.length - 1;
+    } else {
+      const step = Number(direction) || 0;
+      const swapIdx = idx + step;
+      if (swapIdx < 0 || swapIdx >= itemsArr.length) return idx;
+      const tmp = itemsArr[swapIdx];
+      itemsArr[swapIdx] = itemsArr[idx];
+      itemsArr[idx] = tmp;
+      targetIdx = swapIdx;
+    }
+
+    if (currentActiveId) {
+      const nextActiveIdx = itemsArr.findIndex(it => resolveExerciseId(it && it.id) === currentActiveId);
+      if (nextActiveIdx !== -1) state.todayCardIndex = nextActiveIdx;
+    }
+
+    markUserInteractedToday();
+    persistState();
+    return targetIdx;
+  }
+
+  function toggleSkipTodayExercise(idx) {
+    const items = getTodayRoutineExercises();
+    if (idx < 0 || idx >= items.length) return null;
+    const ex = items[idx];
+    const rec = getRecord(ex);
+    const nextSkipped = !rec.skipped;
+    rec.skipped = nextSkipped;
+    rec.lastUpdatedDate = getTodayStr();
+    if (nextSkipped) {
+      rec.isCompleted = false;
+      rec.rpe = null;
+      if (Array.isArray(rec.sets)) rec.sets.forEach(s => { s.done = false; });
+    }
+    markUserInteractedToday();
+    refreshMetrics();
+    persistState();
+    return { ex, skipped: nextSkipped };
+  }
+
   function refreshMetrics() {
     state.metrics = calculateWorkoutMetrics(state.history, state.wellness);
     return state.metrics;
@@ -916,6 +1036,10 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
     setBodyCondition,
     syncDislikedList,
     setExercisePreference,
+    cycleWeightStep,
+    updateSetsTarget,
+    reorderTodayRoutineExercise,
+    toggleSkipTodayExercise,
     getRecord,
     getTodayRoutineExercises,
     addExerciseToTodayRoutine,

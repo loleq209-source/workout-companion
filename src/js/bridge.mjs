@@ -16,12 +16,14 @@ export function hasGasBridge() {
   );
 }
 
-export function triggerNativeTimer(seconds, label) {
+export function triggerNativeTimer(seconds, label, kind = "rest") {
   if (!hasAndroidBridge()) return;
   const b = window.AndroidBridge;
-  const safeLabel = label || "휴식";
+  const safeLabel = label || (kind === "work" ? "수행" : "휴식");
   try {
-    if (typeof b.startRestTimer === "function") {
+    if (typeof b.startTimerWithKind === "function") {
+      b.startTimerWithKind(seconds, safeLabel, kind);
+    } else if (typeof b.startRestTimer === "function") {
       b.startRestTimer(seconds, safeLabel);
     } else if (typeof b.startRestTimerNotification === "function") {
       b.startRestTimerNotification(seconds, safeLabel);

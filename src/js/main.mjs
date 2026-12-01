@@ -2,6 +2,7 @@
  * Workout Companion v3.0 Entry Point & Lifecycle Orchestrator.
  */
 import { createStore } from "./store.mjs";
+import { EXERCISES } from "./data.mjs";
 import { createTimerController, createWorkTimerController } from "./timer.mjs";
 import { createSyncService } from "./sync.mjs";
 import { createUiHistory } from "./uiHistory.mjs";
@@ -77,7 +78,7 @@ function renderAll() {
       cardCtrl.renderFocusedCard();
     }
   } else if (state.activeTab === "catalog") {
-    renderCatalog({ store, sync, modals, onRenderAll: renderAll, showToast });
+    renderCatalog({ store, sync, modals, uiHistory, onRenderAll: renderAll, showToast });
   } else if (state.activeTab === "sync") {
     renderSyncTab(store);
   }
@@ -106,7 +107,11 @@ workTimerCtrl = createWorkTimerController(store, {
   },
   onComplete: (label, wt) => {
     updateWorkTimerDom(wt);
-    showToast(`✅ [${label}] ${wt.duration}초 수행 완료! 완료 버튼을 눌러 체크하세요.`);
+    if (store.state.autoCompleteWorkTimer && cardCtrl && cardCtrl.completeActiveTimedSet(wt.exerciseId)) {
+      showToast(`⚡ [${label}] ${wt.totalSides === 2 ? `좌우 각 ${wt.duration}초` : `${wt.duration}초`} 완료 · 세트 자동 체크!`);
+    } else {
+      showToast(`✅ [${label}] ${wt.totalSides === 2 ? `좌우 각 ${wt.duration}초` : `${wt.duration}초`} 수행 완료! 완료 버튼을 눌러 체크하세요.`);
+    }
   }
 });
 
@@ -162,9 +167,20 @@ document.addEventListener("DOMContentLoaded", () => {
   modals.bindModalEvents();
   uiHistory.attach();
 
-  // Register Service Worker for true offline PWA support
+  // Register Service Worker for true offline PWA support + idle guide precaching
   if ("serviceWorker" in navigator && !hasGasBridge() && location.protocol.startsWith("http")) {
-    navigator.serviceWorker.register("./sw.js").catch(() => {});
+    navigator.serviceWorker
+      .register("./sw.js")
+      .then(reg => {
+        setTimeout(() => {
+          const sw = navigator.serviceWorker.controller || reg.active;
+          if (sw) {
+            const urls = ["./assets/muscle_map_base.webp", ...EXERCISES.map(ex => `./assets/guides/${ex.id}_full.webp`)];
+            sw.postMessage({ type: "PRECACHE_ASSETS", urls });
+          }
+        }, 2500);
+      })
+      .catch(() => {});
   }
 
   // Bottom Navigation
@@ -207,7 +223,10 @@ document.addEventListener("DOMContentLoaded", () => {
   // Dashboard CTA & Quick Add
   document.getElementById("dashCtaBtn")?.addEventListener("click", () => {
     const items = store.getTodayRoutineExercises();
-    const firstIncomplete = items.findIndex(e => !store.getRecord(e).isCompleted);
+    const firstIncomplete = items.findIndex(e => {
+      const r = store.getRecord(e);
+      return !r.isCompleted && !r.skipped;
+    });
     const prevScreen = store.state.todayScreen;
     store.state.todayScreen = "card";
     store.state.todayCardIndex = firstIncomplete !== -1 ? firstIncomplete : 0;
@@ -291,19 +310,19 @@ document.addEventListener("DOMContentLoaded", () => {
     btn.addEventListener("click", () => {
       store.state.mode = btn.dataset.mode;
       store.persistState();
-      renderCatalog({ store, sync, modals, onRenderAll: renderAll, showToast });
+      renderCatalog({ store, sync, modals, uiHistory, onRenderAll: renderAll, showToast });
     });
   });
 
   document.getElementById("catalogSearchInput")?.addEventListener("input", e => {
     store.state.searchQuery = e.target.value;
-    renderCatalog({ store, sync, modals, onRenderAll: renderAll, showToast });
+    renderCatalog({ store, sync, modals, uiHistory, onRenderAll: renderAll, showToast });
   });
 
   document.getElementById("catalogPrefFilter")?.addEventListener("change", e => {
     store.state.catalogFilter = e.target.value;
     store.persistState();
-    renderCatalog({ store, sync, modals, onRenderAll: renderAll, showToast });
+    renderCatalog({ store, sync, modals, uiHistory, onRenderAll: renderAll, showToast });
   });
 
   // Sync Tab Controls
@@ -312,6 +331,13 @@ document.addEventListener("DOMContentLoaded", () => {
     store.persistState();
     renderSyncTab(store);
     showToast(store.state.soundEnabled ? "🔔 타이머 완료 알림음 켜짐" : "🔕 타이머 완료 알림음 꺼짐");
+  });
+
+  document.getElementById("autoCompleteWorkToggleBtn")?.addEventListener("click", () => {
+    store.state.autoCompleteWorkTimer = !store.state.autoCompleteWorkTimer;
+    store.persistState();
+    renderSyncTab(store);
+    showToast(store.state.autoCompleteWorkTimer ? "⚡ 시간제 수행 완료 시 세트 자동 체크 켜짐" : "수동 확인 후 세트 체크 모드");
   });
 
   document.getElementById("saveGasUrlBtn")?.addEventListener("click", () => {
@@ -328,6 +354,12 @@ document.addEventListener("DOMContentLoaded", () => {
       records: store.state.records,
       customExercises: store.state.customExercises,
       todayRoutine: store.state.todayRoutine,
+      bodyCondition: store.state.bodyCondition,
+      dislikedExercises: store.state.dislikedExercises,
+      soundEnabled: store.state.soundEnabled,
+      weightStepKg: store.state.weightStepKg,
+      autoCompleteWorkTimer: store.state.autoCompleteWorkTimer,
+      bilateralWorkTimer: store.state.bilateralWorkTimer,
       metrics: store.refreshMetrics()
     };
     const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(backup, null, 2));
@@ -347,8 +379,25 @@ document.addEventListener("DOMContentLoaded", () => {
         const data = JSON.parse(ev.target.result);
         if (data.records) store.state.records = data.records;
         if (data.history) store.state.history = data.history;
-        if (data.customExercises) store.state.customExercises = data.customExercises;
+        if (Array.isArray(data.customExercises)) store.state.customExercises = data.customExercises;
         if (data.todayRoutine) store.state.todayRoutine = data.todayRoutine;
+        if (data.bodyCondition) store.state.bodyCondition = data.bodyCondition;
+        if (Array.isArray(data.dislikedExercises)) {
+          data.dislikedExercises.forEach(eid => {
+            if (!store.state.records[eid]) {
+              store.state.records[eid] = { sets: [], isCompleted: false, rpe: null, preference: "dislike", preferenceNote: "", lastUpdatedDate: "" };
+            } else if (!store.state.records[eid].preference) {
+              store.state.records[eid].preference = "dislike";
+            }
+          });
+        }
+        if (typeof data.soundEnabled === "boolean") store.state.soundEnabled = data.soundEnabled;
+        if (typeof data.weightStepKg === "number") store.state.weightStepKg = data.weightStepKg;
+        if (typeof data.autoCompleteWorkTimer === "boolean") store.state.autoCompleteWorkTimer = data.autoCompleteWorkTimer;
+        if (typeof data.bilateralWorkTimer === "boolean") store.state.bilateralWorkTimer = data.bilateralWorkTimer;
+
+        store.syncDislikedList();
+        store.ensureCurrentSessionDate();
         store.refreshMetrics();
         store.persistState();
         sync.scheduleAutoPush(300);
@@ -380,4 +429,10 @@ document.addEventListener("visibilitychange", () => {
 
 window.addEventListener("pageshow", () => {
   triggerThrottledAutoSync();
+});
+
+window.addEventListener("online", () => {
+  if (store.state.pendingSync && (hasGasBridge() || store.state.gasUrl)) {
+    sync.runAutoSync();
+  }
 });

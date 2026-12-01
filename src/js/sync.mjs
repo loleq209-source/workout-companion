@@ -23,7 +23,8 @@ export function buildWorkoutLogPayload(store, targetDate = getWorkoutDateStr()) 
           ? ex.defaultWeightKg
           : null;
     const r = (setsArr[0] && setsArr[0].reps) ? setsArr[0].reps : (ex.defaultReps || "10회");
-    const isComp = !!rec.isCompleted || (doneSets >= totalSets && totalSets > 0);
+    const isComp = !rec.skipped && (!!rec.isCompleted || (doneSets >= totalSets && totalSets > 0));
+    const effectiveDoneSets = rec.skipped ? 0 : doneSets;
 
     return {
       id: ex.id,
@@ -35,10 +36,11 @@ export function buildWorkoutLogPayload(store, targetDate = getWorkoutDateStr()) 
       plannedSets: ex.defaultSets || totalSets,
       plannedReps: ex.defaultReps || r,
       plannedWeightKg: ex.defaultWeightKg != null ? ex.defaultWeightKg : null,
-      completedSets: doneSets,
+      completedSets: effectiveDoneSets,
       actualWeightKg: w,
-      rpe: rec.rpe != null ? rec.rpe : null,
+      rpe: rec.skipped ? null : (rec.rpe != null ? rec.rpe : null),
       isCompleted: isComp,
+      skipped: !!rec.skipped,
       preference: rec.preference || "neutral",
       preferenceNote: rec.preferenceNote || "",
       ...(ex.isExtra ? { isExtra: true, extraReason: ex.extraReason || "" } : {}),
@@ -47,12 +49,13 @@ export function buildWorkoutLogPayload(store, targetDate = getWorkoutDateStr()) 
         set: idx + 1,
         weightKg: s.weightKg != null ? s.weightKg : w,
         reps: s.reps || r,
-        done: !!s.done
+        done: rec.skipped ? false : !!s.done
       }))
     };
   });
 
   const routineDate = (state.todayRoutine && state.todayRoutine.date) || targetDate;
+  const activeItems = routineItems.filter(e => !e.skipped);
 
   return {
     savedAt: nowIso,
@@ -65,10 +68,11 @@ export function buildWorkoutLogPayload(store, targetDate = getWorkoutDateStr()) 
     bodyCondition: state.bodyCondition || { status: "ok", painAreas: [], updatedAt: "" },
     dislikedExercises: Array.isArray(state.dislikedExercises) ? state.dislikedExercises.slice() : [],
     summary: {
-      totalExercises: items.length,
-      completedExercises: routineItems.filter(e => e.isCompleted).length,
-      totalSets: routineItems.reduce((a, e) => a + (e.plannedSets || (e.setLogs && e.setLogs.length) || 0), 0),
-      completedSets: routineItems.reduce((a, e) => a + e.completedSets, 0)
+      totalExercises: activeItems.length,
+      completedExercises: activeItems.filter(e => e.isCompleted).length,
+      skippedExercises: routineItems.length - activeItems.length,
+      totalSets: activeItems.reduce((a, e) => a + (e.plannedSets || (e.setLogs && e.setLogs.length) || 0), 0),
+      completedSets: activeItems.reduce((a, e) => a + e.completedSets, 0)
     },
     exercises: routineItems,
     items: routineItems
@@ -164,7 +168,9 @@ export function applyLoadedDriveData(store, data, options = {}) {
     state.history = merged;
   }
 
-  if (Array.isArray(data.customExercises) && data.customExercises.length > 0) {
+  if (Array.isArray(data.customExercises) && !state.pendingSync) {
+    state.customExercises = data.customExercises;
+  } else if (Array.isArray(data.customExercises) && data.customExercises.length > 0 && state.customExercises.length === 0) {
     state.customExercises = data.customExercises;
   }
 
@@ -203,7 +209,7 @@ export function applyLoadedDriveData(store, data, options = {}) {
         Boolean(histEx && (histEx.isCompleted || (histEx.completedSets || 0) > 0));
 
       const localHasTodayProgress =
-        cur && cur.lastUpdatedDate === today && ((cur.sets && cur.sets.some(s => s.done)) || cur.isCompleted);
+        cur && cur.lastUpdatedDate === today && (((cur.sets && cur.sets.some(s => s.done)) || cur.isCompleted || cur.skipped));
 
       if (localHasTodayProgress && !driveBelongsToToday) {
         // Keep local today progress, just adopt preference metadata if missing
@@ -229,6 +235,7 @@ export function applyLoadedDriveData(store, data, options = {}) {
           state.records[exId] = {
             sets: nextSets.length > 0 ? nextSets : (cur && cur.sets) || [],
             isCompleted: false,
+            skipped: false,
             rpe: null,
             preference: inc.preference || (cur && cur.preference) || null,
             preferenceNote: inc.preferenceNote || (cur && cur.preferenceNote) || "",

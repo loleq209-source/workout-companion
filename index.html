@@ -1234,6 +1234,162 @@ body {
   }
 }
 
+/* Dashboard Action Toolbar, Reorder & Skip State */
+.dash-toolbar-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 0 2px 2px;
+}
+.dash-toolbar-row::-webkit-scrollbar { display: none; }
+.dash-tool-chip {
+  flex: 0 0 auto;
+  font-size: 10.5px;
+  padding: 4px 8px;
+}
+.dash-card-item.is-skipped {
+  opacity: 0.56;
+  border-style: dashed;
+}
+.dash-edit-actions {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+.dash-mini-ctrl-btn {
+  height: 24px;
+  min-width: 24px;
+  padding: 0 6px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--card-2);
+  color: var(--text-soft);
+  font-size: 11px;
+  font-weight: 800;
+}
+.dash-mini-ctrl-btn:disabled { opacity: 0.3; cursor: default; }
+
+/* Card Work Timer Options, Switch Phase, Weight Increment Step & Set Breakdown Strip */
+.work-timer-btn.is-switch {
+  border-color: var(--amber-bright);
+  background: rgba(250, 204, 21, 0.18);
+  color: #fde047;
+}
+.work-timer-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.work-timer-mini-pill {
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--card-2);
+  color: var(--text-muted);
+  font-size: 9.5px;
+  font-weight: 800;
+}
+.work-timer-mini-pill.is-on {
+  border-color: rgba(163, 230, 53, 0.45);
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+.weight-step-chip {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 4px;
+  padding: 0 5px;
+  height: 15px;
+  border-radius: 5px;
+  border: 1px solid rgba(163, 230, 53, 0.35);
+  background: var(--accent-bg);
+  color: var(--accent);
+  font-size: 8.5px;
+  font-weight: 900;
+}
+.card-tap-val-btn {
+  background: transparent;
+  border: none;
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+  font-family: inherit;
+  text-align: left;
+  padding: 0 1px;
+  cursor: pointer;
+}
+.card-set-strip {
+  font-size: 9.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.skipped-card-banner {
+  background: rgba(250, 204, 21, 0.1);
+  border: 1px dashed rgba(250, 204, 21, 0.45);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Sync Tab: Streak, 28-Day Calendar Heatmap & Exercise PR Cards */
+.cal-grid-7 {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.cal-day-cell {
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--card-2);
+  height: 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 9.5px;
+  font-weight: 800;
+  color: var(--text-muted);
+  padding: 0;
+}
+.cal-day-cell.lvl-1 {
+  background: rgba(163, 230, 53, 0.14);
+  border-color: rgba(163, 230, 53, 0.32);
+  color: var(--text-soft);
+}
+.cal-day-cell.lvl-2 {
+  background: rgba(163, 230, 53, 0.28);
+  border-color: rgba(163, 230, 53, 0.55);
+  color: #ffffff;
+}
+.cal-day-cell.lvl-3 {
+  background: rgba(163, 230, 53, 0.48);
+  border-color: #a3e635;
+  color: #050507;
+}
+.cal-day-cell.is-today {
+  box-shadow: 0 0 0 1.5px #ffffff inset;
+}
+.pr-row-card {
+  background: var(--card-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 7px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
   </style>
 </head>
 <body>
@@ -1309,15 +1465,16 @@ body {
 
         <!-- Today Routine Items List -->
         <div class="stack-2" style="margin-top: 4px;">
-          <div class="row-between" style="padding: 0 4px; gap: 6px; flex-wrap: wrap;">
+          <div class="row-between" style="padding: 0 4px;">
             <span style="font-size: 13px; font-weight: 900; color: var(--text-soft);">루틴 종목</span>
-            <div class="row-gap" style="gap: 5px; flex-wrap: wrap;">
-              <button id="dashQuickModeBtn" type="button" class="btn-tap badge badge-muted" style="font-size: 10.5px;">⚡ 2세트 퀵</button>
-              <button id="dashModeSwapBtn" type="button" class="btn-tap badge badge-muted" style="font-size: 10.5px;">🔄 헬스 기구로 변환</button>
-              <button id="dashReportBtn" type="button" class="btn-tap badge badge-lime hidden" style="font-size: 10.5px;">📊 완료 리포트 보기</button>
-              <button id="dashQuickAddBtn" type="button" class="btn-tap badge badge-muted" style="font-size: 10.5px;">+ 종목 추가</button>
-              <span id="dashStatusSummary" class="badge badge-lime tabular-nums" style="font-size: 10.5px;">0 / 7 완료</span>
-            </div>
+            <span id="dashStatusSummary" class="badge badge-lime tabular-nums" style="font-size: 10.5px;">0 / 7 완료</span>
+          </div>
+          <div class="dash-toolbar-row">
+            <button id="dashQuickModeBtn" type="button" class="btn-tap badge badge-muted dash-tool-chip">⚡ 2세트 퀵</button>
+            <button id="dashModeSwapBtn" type="button" class="btn-tap badge badge-muted dash-tool-chip">🔄 헬스 기구 변환</button>
+            <button id="dashEditOrderBtn" type="button" class="btn-tap badge badge-muted dash-tool-chip">↕ 순서·관리</button>
+            <button id="dashQuickAddBtn" type="button" class="btn-tap badge badge-muted dash-tool-chip">+ 종목 탐색</button>
+            <button id="dashReportBtn" type="button" class="btn-tap badge badge-lime dash-tool-chip hidden">📊 리포트</button>
           </div>
           <div id="dashRoutineList" class="stack-2"></div>
           <button id="dashBottomAddBtn" type="button" class="btn-tap btn-secondary" style="height: 40px; width: 100%; border-style: dashed; border-color: rgba(163,230,53,0.42); color: var(--accent); font-size: 12.5px;">
@@ -1356,9 +1513,9 @@ body {
 
       <!-- Mode Filters -->
       <div class="grid-3" style="gap: 6px;">
-        <button type="button" class="btn-tap mode-btn active" data-mode="home">🏠 홈트 (31)</button>
+        <button type="button" class="btn-tap mode-btn active" data-mode="home">🏠 홈트 (46)</button>
         <button type="button" class="btn-tap mode-btn" data-mode="gym">🏋️ 헬스장 (12)</button>
-        <button type="button" class="btn-tap mode-btn" data-mode="all">🌟 전체 (43)</button>
+        <button type="button" class="btn-tap mode-btn" data-mode="all">🌟 전체 (58)</button>
       </div>
 
       <!-- Presets + Search + Preference Filter -->
@@ -1396,11 +1553,18 @@ body {
       <!-- Card 2: [부위별 회복도 & 주간 볼륨] -->
       <div id="cardMuscleFreshness" class="card-surface stack-2"></div>
 
-      <!-- Auto Sync Info & Sound Preference Card (Manual Push/Pull Removed) -->
+      <!-- Card 3: [연속 스트릭 · 28일 캘린더 & 종목별 PR] -->
+      <div id="cardProgressAnalytics" class="card-surface stack-2"></div>
+
+      <!-- Auto Sync Info & Timer Preferences Card -->
       <div class="card-surface stack-2">
         <div class="row-between">
-          <span style="font-size: 12.5px; font-weight: 700; color: var(--text-soft);">🔔 휴식 타이머 완료 알림음</span>
+          <span style="font-size: 12.5px; font-weight: 700; color: var(--text-soft);">🔔 타이머 완료 알림음</span>
           <button id="soundToggleBtn" type="button" class="btn-tap badge badge-lime" style="padding: 5px 12px; font-size: 11.5px;">켜짐 (ON)</button>
+        </div>
+        <div class="row-between">
+          <span style="font-size: 12.5px; font-weight: 700; color: var(--text-soft);">⚡ 시간제 수행 완료 시 자동 세트 체크</span>
+          <button id="autoCompleteWorkToggleBtn" type="button" class="btn-tap badge badge-muted" style="padding: 5px 12px; font-size: 11.5px;">꺼짐 (OFF)</button>
         </div>
         <div style="font-size: 11.5px; color: var(--text-muted); line-height: 1.45;">
           앱 실행, 복귀 및 세트·RPE 기록 시 Google Drive와 자동으로 동기화됩니다.
@@ -1671,6 +1835,23 @@ body {
 
       <!-- Ranked Candidate Cards -->
       <div id="swapCandidateList" class="stack-2" style="max-height: 46dvh; overflow-y: auto;"></div>
+    </div>
+  </div>
+
+  <!-- Quick Direct Number / Reps Edit Modal -->
+  <div id="quickNumEditModal" class="modal-backdrop hidden">
+    <div style="width: 100%; max-width: 360px; background: #141416; border: 1px solid var(--border); border-radius: 20px; padding: 16px;" class="stack-3">
+      <div class="row-between">
+        <div>
+          <span class="badge badge-lime" id="quickNumEditBadge">직접 입력</span>
+          <div id="quickNumEditTitle" style="font-size: 15px; font-weight: 900; color: #fff; margin-top: 4px;">수치 변경</div>
+        </div>
+        <button id="quickNumEditCloseBtn" type="button" class="btn-tap badge badge-muted">✕ 닫기</button>
+      </div>
+      <div id="quickNumPresetRow" class="condition-chips-row" style="flex-wrap: wrap; justify-content: center;"></div>
+      <input id="quickNumEditInput" type="text" class="input-dark" style="height: 42px; font-size: 16px; font-weight: 900; text-align: center;">
+      <div style="font-size: 11px; color: var(--text-muted); text-align: center;" id="quickNumEditHint">이미 완료된 세트 기록은 그대로 보존되며 남은 세트에 적용됩니다.</div>
+      <button id="quickNumEditApplyBtn" type="button" class="btn-tap btn-primary" style="height: 42px;">적용하기</button>
     </div>
   </div>
 
@@ -3432,6 +3613,16 @@ body {
       return Math.max(5, parseInt(m[1], 10));
     }
     
+    function isBilateralTimedExercise(ex, repsStr = null) {
+      if (!ex) return false;
+      const effectiveReps = repsStr != null ? repsStr : ex.defaultReps || "";
+      if (parseTimedSeconds(effectiveReps) === null) return false;
+      const enriched = ENRICHED_DB[ex.id];
+      if (enriched && enriched.unilateral) return true;
+      const s = String(effectiveReps);
+      return s.includes("좌우") || s.includes("각");
+    }
+    
     function findPainAlertAlternative(ex, painAreas = []) {
       if (!ex || !Array.isArray(painAreas) || painAreas.length === 0) return null;
       const enriched = ENRICHED_DB[ex.id];
@@ -3452,6 +3643,7 @@ body {
     __exp.getMuscleGroup = getMuscleGroup;
     __exp.getAllExercises = getAllExercises;
     __exp.parseTimedSeconds = parseTimedSeconds;
+    __exp.isBilateralTimedExercise = isBilateralTimedExercise;
     __exp.findPainAlertAlternative = findPainAlertAlternative;
     __exp.ENRICHED_DB = ENRICHED_DB;
     __exp.PRESETS = PRESETS;
@@ -4114,12 +4306,14 @@ body {
       );
     }
     
-    function triggerNativeTimer(seconds, label) {
+    function triggerNativeTimer(seconds, label, kind = "rest") {
       if (!hasAndroidBridge()) return;
       const b = window.AndroidBridge;
-      const safeLabel = label || "휴식";
+      const safeLabel = label || (kind === "work" ? "수행" : "휴식");
       try {
-        if (typeof b.startRestTimer === "function") {
+        if (typeof b.startTimerWithKind === "function") {
+          b.startTimerWithKind(seconds, safeLabel, kind);
+        } else if (typeof b.startRestTimer === "function") {
           b.startRestTimer(seconds, safeLabel);
         } else if (typeof b.startRestTimerNotification === "function") {
           b.startRestTimerNotification(seconds, safeLabel);
@@ -4268,6 +4462,7 @@ body {
       const exList = session.exercises || session.items || [];
       let sum = 0;
       for (const ex of exList) {
+        if (!ex || ex.skipped) continue;
         if (!getMuscleGroup(ex)) continue;
         sum += computeExerciseLoad(ex.completedSets, ex.rpe);
       }
@@ -4309,6 +4504,7 @@ body {
     
         const exList = session.exercises || session.items || [];
         for (const ex of exList) {
+          if (!ex || ex.skipped) continue;
           const grp = getMuscleGroup(ex);
           if (!grp) continue;
           const sets = Number(ex.completedSets) || 0;
@@ -4371,9 +4567,147 @@ body {
       };
     }
     
+    /**
+     * Computes workout streaks, 28-day activity calendar heatmap, weekly active count,
+     * and per-exercise PR / progressive-overload history across all stored sessions.
+     */
+    function computeHistoryAnalytics(history = [], allExercises = [], today = getTodayStr()) {
+      const historyArr = Array.isArray(history) ? history : [];
+      const activeDateMap = new Map();
+      const prMap = new Map();
+      const catalogById = new Map((Array.isArray(allExercises) ? allExercises : []).map(x => [x.id, x]));
+    
+      const sortedSessions = historyArr
+        .filter(h => h && h.date && h.date <= today)
+        .slice()
+        .sort((a, b) => a.date.localeCompare(b.date));
+    
+      for (const sess of sortedSessions) {
+        const exList = sess.exercises || sess.items || [];
+        let completedCount = 0;
+        let totalSetsDone = 0;
+        for (const ex of exList) {
+          if (!ex || ex.skipped) continue;
+          const setsDone = Number(ex.completedSets) || 0;
+          if (ex.isCompleted || setsDone > 0) {
+            completedCount++;
+            totalSetsDone += setsDone || Number(ex.plannedSets) || 1;
+          }
+          if (!ex.id || (!ex.isCompleted && setsDone <= 0)) continue;
+    
+          // Aggregate per-exercise PRs across sessions
+          const setsLogs = Array.isArray(ex.setLogs) ? ex.setLogs.filter(s => !ex.setLogs.some(x => x.done) || s.done) : [];
+          let sessMaxW = Number(ex.actualWeightKg ?? ex.plannedWeightKg) || 0;
+          let sessBestReps = 0;
+          const parseRepsNum = str => {
+            const m = String(str || "").match(/(\d+)/);
+            return m ? parseInt(m[1], 10) : 0;
+          };
+          if (setsLogs.length > 0) {
+            for (const s of setsLogs) {
+              const sw = Number(s.weightKg) || 0;
+              const sr = String(s.reps || "").includes("초") ? 0 : parseRepsNum(s.reps);
+              if (sw > sessMaxW) sessMaxW = sw;
+              if (sr > sessBestReps) sessBestReps = sr;
+            }
+          } else {
+            const prStr = String(ex.plannedReps || "");
+            if (!prStr.includes("초")) sessBestReps = parseRepsNum(prStr);
+          }
+          const sessEst1Rm =
+            sessMaxW > 0 && sessBestReps > 1 ? Math.round(sessMaxW * (1 + sessBestReps / 30) * 10) / 10 : sessMaxW;
+    
+          const meta = catalogById.get(ex.id);
+          const entry = prMap.get(ex.id) || {
+            id: ex.id,
+            name: (meta && meta.name) || ex.name || ex.id,
+            mode: (meta && meta.mode) || ex.mode || "home",
+            maxWeightKg: 0,
+            bestEst1Rm: 0,
+            bestReps: 0,
+            lastWeightKg: 0,
+            prevWeightKg: null,
+            lastReps: "",
+            lastDate: "",
+            sessionsCount: 0
+          };
+          entry.sessionsCount += 1;
+          entry.prevWeightKg = entry.sessionsCount > 1 ? entry.lastWeightKg : null;
+          entry.lastWeightKg = sessMaxW;
+          entry.lastReps = ex.plannedReps || "";
+          entry.lastDate = sess.date;
+          if (sessMaxW > entry.maxWeightKg) entry.maxWeightKg = sessMaxW;
+          if (sessBestReps > entry.bestReps) entry.bestReps = sessBestReps;
+          if (sessEst1Rm > entry.bestEst1Rm) entry.bestEst1Rm = sessEst1Rm;
+          prMap.set(ex.id, entry);
+        }
+    
+        const stss = computeSessionStss(sess);
+        if (completedCount > 0 || totalSetsDone > 0) {
+          activeDateMap.set(sess.date, {
+            date: sess.date,
+            stss,
+            completedExercises: completedCount,
+            completedSets: totalSetsDone
+          });
+        }
+      }
+    
+      // Consecutive day streak ending today or yesterday
+      let streakDays = 0;
+      let cursor = activeDateMap.has(today) ? today : addDaysLocal(today, -1);
+      if (activeDateMap.has(cursor)) {
+        for (let i = 0; i < 365; i++) {
+          if (!activeDateMap.has(cursor)) break;
+          streakDays++;
+          cursor = addDaysLocal(cursor, -1);
+        }
+      }
+    
+      // Rolling 7-day active days & 28-day heatmap grid
+      let activeLast7Days = 0;
+      const calendarDays = [];
+      for (let offset = -27; offset <= 0; offset++) {
+        const dStr = addDaysLocal(today, offset);
+        const info = activeDateMap.get(dStr) || null;
+        if (info && offset >= -6) activeLast7Days++;
+        let level = 0;
+        if (info) {
+          if (info.stss >= 14 || info.completedSets >= 18) level = 3;
+          else if (info.stss >= 6 || info.completedSets >= 9) level = 2;
+          else level = 1;
+        }
+        calendarDays.push({
+          date: dStr,
+          isToday: dStr === today,
+          active: Boolean(info),
+          level,
+          stss: info ? info.stss : 0,
+          completedSets: info ? info.completedSets : 0,
+          completedExercises: info ? info.completedExercises : 0
+        });
+      }
+    
+      const exercisePrs = [...prMap.values()]
+        .map(p => ({
+          ...p,
+          weightDelta: p.prevWeightKg != null && p.lastWeightKg > 0 && p.prevWeightKg > 0 ? Math.round((p.lastWeightKg - p.prevWeightKg) * 10) / 10 : null
+        }))
+        .sort((a, b) => b.lastDate.localeCompare(a.lastDate) || b.maxWeightKg - a.maxWeightKg || b.sessionsCount - a.sessionsCount);
+    
+      return {
+        streakDays,
+        activeLast7Days,
+        totalActiveDays: activeDateMap.size,
+        calendarDays,
+        exercisePrs
+      };
+    }
+    
     __exp.computeExerciseLoad = computeExerciseLoad;
     __exp.computeSessionStss = computeSessionStss;
     __exp.calculateWorkoutMetrics = calculateWorkoutMetrics;
+    __exp.computeHistoryAnalytics = computeHistoryAnalytics;
     
   };
 
@@ -4540,6 +4874,7 @@ body {
       }
     
       let completedExercises = 0;
+      let skippedExercises = 0;
       let totalSetsDone = 0;
       let totalVolumeKg = 0;
       let rpeSum = 0;
@@ -4548,6 +4883,10 @@ body {
     
       for (const ex of items) {
         const rec = store.getRecord(ex);
+        if (rec.skipped) {
+          skippedExercises++;
+          continue;
+        }
         const setsArr = Array.isArray(rec.sets) ? rec.sets : [];
         const doneSets = setsArr.filter(s => s && s.done);
         const doneCount = doneSets.length;
@@ -4666,7 +5005,8 @@ body {
       }
     
       return {
-        totalExercises: items.length,
+        totalExercises: Math.max(0, items.length - skippedExercises),
+        skippedExercises,
         completedExercises,
         totalSetsDone,
         todayStss,
@@ -4724,6 +5064,9 @@ body {
         searchQuery: "",
         catalogFilter: (saved && saved.catalogFilter) || "all", // "all" | "like" | "dislike" | "completed"
         soundEnabled: saved && typeof saved.soundEnabled === "boolean" ? saved.soundEnabled : true,
+        weightStepKg: saved && typeof saved.weightStepKg === "number" ? saved.weightStepKg : 2,
+        autoCompleteWorkTimer: saved && typeof saved.autoCompleteWorkTimer === "boolean" ? saved.autoCompleteWorkTimer : false,
+        bilateralWorkTimer: saved && typeof saved.bilateralWorkTimer === "boolean" ? saved.bilateralWorkTimer : true,
         customExercises: Array.isArray(saved && saved.customExercises) ? saved.customExercises : [],
         todayRoutine: (saved && saved.todayRoutine) || null,
         extraTodayIds: Array.isArray(saved && saved.extraTodayIds) ? saved.extraTodayIds : [],
@@ -4788,6 +5131,9 @@ body {
               preset: state.preset,
               catalogFilter: state.catalogFilter,
               soundEnabled: state.soundEnabled,
+              weightStepKg: state.weightStepKg,
+              autoCompleteWorkTimer: state.autoCompleteWorkTimer,
+              bilateralWorkTimer: state.bilateralWorkTimer,
               gasUrl: state.gasUrl,
               lastSyncAt: state.lastSyncAt,
               pendingSync: state.pendingSync,
@@ -4827,6 +5173,7 @@ body {
           const r = state.records[k];
           if (r && typeof r === "object") {
             r.isCompleted = false;
+            r.skipped = false;
             r.rpe = null;
             if (Array.isArray(r.sets)) {
               r.sets.forEach(s => { s.done = false; });
@@ -5103,7 +5450,31 @@ body {
         if (hasOverrides) {
           const targetW = typeof nextWeight === "number" ? nextWeight : 0;
           const curRec = state.records[ex.id];
-          if (!curRec || (!curRec.isCompleted && (!curRec.sets || curRec.sets.every(s => !s.done)))) {
+          const shouldAppendBonus =
+            Boolean(overrides && overrides.appendBonus) ||
+            (curRec && (curRec.isCompleted || curRec.skipped) && Boolean(overrides && overrides.isExtra));
+    
+          if (shouldAppendBonus && curRec && Array.isArray(curRec.sets)) {
+            const prevCompletedSets = curRec.sets.filter(s => s && s.done);
+            const bonusSets = [];
+            for (let i = 0; i < nextSets; i++) {
+              bonusSets.push({ weightKg: targetW, reps: nextReps, done: false });
+            }
+            curRec.sets = [...prevCompletedSets, ...bonusSets];
+            curRec.isCompleted = false;
+            curRec.skipped = false;
+            curRec.lastUpdatedDate = getWorkoutDateStr();
+            if (Array.isArray(state.todayRoutine.items)) {
+              const itemSlot = state.todayRoutine.items.find(it => resolveExerciseId(it && it.id) === ex.id);
+              if (itemSlot) {
+                itemSlot.sets = curRec.sets.length;
+                itemSlot.reps = nextReps;
+                if (typeof targetW === "number") itemSlot.weightKg = targetW;
+                itemSlot.isExtra = true;
+                itemSlot.extraReason = extraReason ? `${extraReason} (+${nextSets}세트 보너스)` : "보너스 세트 추가";
+              }
+            }
+          } else if (!curRec || (!curRec.isCompleted && (!curRec.sets || curRec.sets.every(s => !s.done)))) {
             const setsArr = [];
             for (let i = 0; i < nextSets; i++) {
               setsArr.push({ weightKg: targetW, reps: nextReps, done: false });
@@ -5111,6 +5482,7 @@ body {
             state.records[ex.id] = {
               sets: setsArr,
               isCompleted: false,
+              skipped: false,
               rpe: null,
               preference: (curRec && curRec.preference) || null,
               preferenceNote: (curRec && curRec.preferenceNote) || "",
@@ -5324,7 +5696,7 @@ body {
           let revertedCount = 0;
           for (let i = 0; i < current.length; i++) {
             const rec = getRecord(current[i], todayDate);
-            if (rec.isCompleted) continue;
+            if (rec.isCompleted || rec.skipped) continue;
             const spec = state.todayRoutine.items[i];
             if (spec && spec.swapReason === "gym_switch" && spec.undoItem) {
               undoRoutineSwap(i);
@@ -5347,7 +5719,7 @@ body {
         const usedIds = new Set();
         current.forEach(ex => {
           const rec = getRecord(ex, todayDate);
-          if (rec.isCompleted || isWarmupOrStretch(ex) || ex.mode === targetMode) {
+          if (rec.isCompleted || rec.skipped || isWarmupOrStretch(ex) || ex.mode === targetMode) {
             usedIds.add(ex.id);
           }
         });
@@ -5356,7 +5728,7 @@ body {
         for (let i = 0; i < current.length; i++) {
           const ex = current[i];
           const rec = getRecord(ex, todayDate);
-          if (rec.isCompleted || isWarmupOrStretch(ex) || ex.mode === targetMode) continue;
+          if (rec.isCompleted || rec.skipped || isWarmupOrStretch(ex) || ex.mode === targetMode) continue;
           const targetEx = pickModeConversionTarget(ex, targetMode, usedIds, state.customExercises);
           if (targetEx) {
             usedIds.add(targetEx.id);
@@ -5381,7 +5753,7 @@ body {
         for (let i = 0; i < current.length; i++) {
           const ex = current[i];
           const rec = getRecord(ex, todayDate);
-          if (rec.isCompleted) continue;
+          if (rec.isCompleted || rec.skipped) continue;
           const alt = findPainAlertAlternative(ex, painAreas);
           if (alt && replaceTodayRoutineExercise(i, alt.altId, "pain")) {
             count++;
@@ -5406,7 +5778,7 @@ body {
           for (let i = 0; i < current.length; i++) {
             const ex = current[i];
             const rec = getRecord(ex, todayDate);
-            if (rec.isCompleted) continue;
+            if (rec.isCompleted || rec.skipped) continue;
     
             const byIdx = backup.items[i];
             const origSpec =
@@ -5471,7 +5843,7 @@ body {
           const ex = current[i];
           const rec = getRecord(ex, todayDate);
           const doneCount = Array.isArray(rec.sets) ? rec.sets.filter(s => s && s.done).length : 0;
-          if (rec.isCompleted || isWarmupOrStretch(ex) || doneCount >= 2) continue;
+          if (rec.isCompleted || rec.skipped || isWarmupOrStretch(ex) || doneCount >= 2) continue;
     
           const curSets = Number(itemsArr[i].sets) || Number(ex.defaultSets) || 3;
           if (curSets <= 2) continue;
@@ -5585,6 +5957,94 @@ body {
         return null;
       }
     
+      function cycleWeightStep() {
+        const steps = [1, 2, 2.5, 5];
+        const idx = steps.indexOf(state.weightStepKg);
+        state.weightStepKg = steps[(idx + 1) % steps.length];
+        persistState();
+        return state.weightStepKg;
+      }
+    
+      function updateSetsTarget(ex, { weightKg = undefined, reps = undefined, targetSetIdx = null } = {}) {
+        if (!ex || !ex.id) return false;
+        const rec = getRecord(ex);
+        if (!Array.isArray(rec.sets) || rec.sets.length === 0) return false;
+    
+        markUserInteractedToday();
+        rec.lastUpdatedDate = getTodayStr();
+    
+        if (targetSetIdx !== null && targetSetIdx >= 0 && targetSetIdx < rec.sets.length) {
+          const s = rec.sets[targetSetIdx];
+          if (weightKg !== undefined) s.weightKg = Math.max(0, Number(weightKg) || 0);
+          if (reps !== undefined) s.reps = String(reps);
+        } else {
+          const hasPending = rec.sets.some(s => !s.done);
+          rec.sets.forEach((s, idx) => {
+            if (hasPending) {
+              if (s.done) return; // Preserve already-completed sets verbatim
+            } else if (idx !== rec.sets.length - 1) {
+              return;
+            }
+            if (weightKg !== undefined) s.weightKg = Math.max(0, Number(weightKg) || 0);
+            if (reps !== undefined) s.reps = String(reps);
+          });
+        }
+    
+        persistState();
+        return true;
+      }
+    
+      function reorderTodayRoutineExercise(idx, direction) {
+        ensureMaterializedRoutine();
+        const itemsArr = state.todayRoutine && state.todayRoutine.items;
+        if (!Array.isArray(itemsArr) || idx < 0 || idx >= itemsArr.length) return -1;
+    
+        const currentActiveId = itemsArr[state.todayCardIndex] ? resolveExerciseId(itemsArr[state.todayCardIndex].id) : null;
+        let targetIdx = idx;
+        if (direction === "bottom") {
+          if (idx >= itemsArr.length - 1) return idx;
+          const [moved] = itemsArr.splice(idx, 1);
+          itemsArr.push(moved);
+          targetIdx = itemsArr.length - 1;
+        } else {
+          const step = Number(direction) || 0;
+          const swapIdx = idx + step;
+          if (swapIdx < 0 || swapIdx >= itemsArr.length) return idx;
+          const tmp = itemsArr[swapIdx];
+          itemsArr[swapIdx] = itemsArr[idx];
+          itemsArr[idx] = tmp;
+          targetIdx = swapIdx;
+        }
+    
+        if (currentActiveId) {
+          const nextActiveIdx = itemsArr.findIndex(it => resolveExerciseId(it && it.id) === currentActiveId);
+          if (nextActiveIdx !== -1) state.todayCardIndex = nextActiveIdx;
+        }
+    
+        markUserInteractedToday();
+        persistState();
+        return targetIdx;
+      }
+    
+      function toggleSkipTodayExercise(idx) {
+        const items = getTodayRoutineExercises();
+        if (idx < 0 || idx >= items.length) return null;
+        const ex = items[idx];
+        const rec = getRecord(ex);
+        const nextSkipped = !rec.skipped;
+        rec.skipped = nextSkipped;
+        rec.lastUpdatedDate = getTodayStr();
+        if (nextSkipped) {
+          rec.isCompleted = false;
+          rec.rpe = null;
+          if (Array.isArray(rec.sets)) rec.sets.forEach(s => { s.done = false; });
+        }
+        markUserInteractedToday();
+        refreshMetrics();
+        persistState();
+        return { ex, skipped: nextSkipped };
+      }
+    
       function refreshMetrics() {
         state.metrics = calculateWorkoutMetrics(state.history, state.wellness);
         return state.metrics;
@@ -5604,6 +6064,10 @@ body {
         setBodyCondition,
         syncDislikedList,
         setExercisePreference,
+        cycleWeightStep,
+        updateSetsTarget,
+        reorderTodayRoutineExercise,
+        toggleSkipTodayExercise,
         getRecord,
         getTodayRoutineExercises,
         addExerciseToTodayRoutine,
@@ -5760,6 +6224,12 @@ body {
         }
       }
     
+      function cancelIfExercise(exId) {
+        if (!exId || !timer.running || timer.exerciseId !== exId) return false;
+        skip(timer.duration);
+        return true;
+      }
+    
       return {
         timer,
         start,
@@ -5767,6 +6237,7 @@ body {
         addSeconds,
         reset,
         skip,
+        cancelIfExercise,
         syncWithClock,
         previewExerciseRest
       };
@@ -5774,12 +6245,17 @@ body {
     
     /**
      * Separate Work-Set Countdown Timer with 3 -> 2 -> 1 Preparation Countdown
-     * for time-based exercises (reps containing "초").
+     * and optional 2-stage Left -> 5s Switch -> Right progression for unilateral timed exercises.
      */
     function createWorkTimerController(store, callbacks = {}) {
       const workTimer = {
         exerciseId: null,
-        phase: "idle", // "idle" | "prep" | "running" | "paused" | "done"
+        phase: "idle", // "idle" | "prep" | "running" | "switch_prep" | "paused" | "done"
+        pausedFromPhase: "running",
+        bilateral: false,
+        sideIndex: 1,
+        totalSides: 1,
+        switchDuration: 5,
         prepRemaining: 0,
         duration: 45,
         remaining: 45,
@@ -5804,21 +6280,36 @@ body {
         }
       }
     
+      function armNativeWorkTimer(sec) {
+        if (sec >= 10) {
+          triggerNativeTimer(sec, `${workTimer.label || "수행"}`, "work");
+        }
+      }
+    
+      function enterRunningSide(sideNum) {
+        workTimer.phase = "running";
+        workTimer.sideIndex = sideNum;
+        workTimer.prepRemaining = 0;
+        workTimer.lastPrepAnnounced = 0;
+        workTimer.remaining = workTimer.duration;
+        workTimer.endTimestamp = Date.now() + workTimer.duration * 1000;
+        const totalRem =
+          sideNum === 1 && workTimer.totalSides === 2
+            ? workTimer.duration * 2 + workTimer.switchDuration
+            : workTimer.duration;
+        armNativeWorkTimer(totalRem);
+      }
+    
       function syncWithClock() {
-        if (workTimer.phase !== "prep" && workTimer.phase !== "running") return false;
+        if (workTimer.phase !== "prep" && workTimer.phase !== "running" && workTimer.phase !== "switch_prep") return false;
         if (!workTimer.endTimestamp) return false;
         const rem = Math.max(0, Math.ceil((workTimer.endTimestamp - Date.now()) / 1000));
     
         if (workTimer.phase === "prep") {
           if (rem <= 0) {
-            // Prep finished -> begin main work countdown
             playCountdownBeep(store.state.soundEnabled, true);
             triggerNativeHaptic();
-            workTimer.phase = "running";
-            workTimer.prepRemaining = 0;
-            workTimer.lastPrepAnnounced = 0;
-            workTimer.remaining = workTimer.duration;
-            workTimer.endTimestamp = Date.now() + workTimer.duration * 1000;
+            enterRunningSide(1);
             emitTick();
             return false;
           }
@@ -5832,13 +6323,45 @@ body {
           return false;
         }
     
+        if (workTimer.phase === "switch_prep") {
+          if (rem <= 0) {
+            playCountdownBeep(store.state.soundEnabled, true);
+            triggerNativeHaptic();
+            enterRunningSide(2);
+            emitTick();
+            return false;
+          }
+          workTimer.prepRemaining = rem;
+          if (rem <= 3 && rem !== workTimer.lastPrepAnnounced) {
+            workTimer.lastPrepAnnounced = rem;
+            playCountdownBeep(store.state.soundEnabled, false);
+            triggerNativeHaptic();
+          }
+          emitTick();
+          return false;
+        }
+    
         // phase === "running"
         workTimer.remaining = rem;
         if (rem <= 0) {
+          // If bilateral Side 1 just finished -> automatically begin 5s transition to Side 2
+          if (workTimer.totalSides === 2 && workTimer.sideIndex === 1) {
+            playCountdownBeep(store.state.soundEnabled, true);
+            triggerNativeHaptic();
+            workTimer.phase = "switch_prep";
+            workTimer.prepRemaining = workTimer.switchDuration;
+            workTimer.lastPrepAnnounced = 0;
+            workTimer.remaining = workTimer.duration;
+            workTimer.endTimestamp = Date.now() + workTimer.switchDuration * 1000;
+            emitTick();
+            return false;
+          }
+    
           clearTicker();
           workTimer.phase = "done";
           workTimer.endTimestamp = 0;
           workTimer.remaining = 0;
+          cancelNativeTimer();
           const doneLabel = workTimer.label;
           emitTick();
           triggerCompletionFeedback(store.state.soundEnabled);
@@ -5849,14 +6372,22 @@ body {
         return false;
       }
     
-      function startWithPrep(durationSec, label, exerciseId = null) {
+      function startWithPrep(durationSec, label, exerciseId = null, options = {}) {
         clearTicker();
         const sec = Math.max(5, Number(durationSec) || 30);
+        const bilateral = Boolean(options && options.bilateral);
+        const switchSec = Math.max(3, Number(options && options.switchSec) || 5);
+    
         workTimer.exerciseId = exerciseId;
         workTimer.label = label || "수행";
+        workTimer.bilateral = bilateral;
+        workTimer.totalSides = bilateral ? 2 : 1;
+        workTimer.sideIndex = 1;
+        workTimer.switchDuration = switchSec;
         workTimer.duration = sec;
         workTimer.remaining = sec;
         workTimer.phase = "prep";
+        workTimer.pausedFromPhase = "running";
         workTimer.prepRemaining = 3;
         workTimer.lastPrepAnnounced = 3;
         workTimer.endTimestamp = Date.now() + 3000;
@@ -5870,18 +6401,40 @@ body {
         }, 150);
       }
     
+      function skipToNextSide() {
+        if (workTimer.totalSides !== 2) return false;
+        if (workTimer.phase !== "running" && workTimer.phase !== "switch_prep" && workTimer.phase !== "prep") return false;
+        if (workTimer.sideIndex >= 2 && workTimer.phase === "running") return false;
+        playCountdownBeep(store.state.soundEnabled, true);
+        triggerNativeHaptic();
+        enterRunningSide(2);
+        emitTick();
+        return true;
+      }
+    
       function togglePause() {
-        if (workTimer.phase === "running") {
+        if (workTimer.phase === "running" || workTimer.phase === "switch_prep") {
           syncWithClock();
+          if (workTimer.phase !== "running" && workTimer.phase !== "switch_prep") return;
           clearTicker();
+          workTimer.pausedFromPhase = workTimer.phase;
           workTimer.phase = "paused";
           workTimer.endTimestamp = 0;
+          cancelNativeTimer();
           emitTick();
         } else if (workTimer.phase === "paused") {
           clearTicker();
-          const rem = Math.max(1, workTimer.remaining);
-          workTimer.phase = "running";
+          const targetPhase = workTimer.pausedFromPhase === "switch_prep" ? "switch_prep" : "running";
+          const rem = targetPhase === "switch_prep" ? Math.max(1, workTimer.prepRemaining) : Math.max(1, workTimer.remaining);
+          workTimer.phase = targetPhase;
           workTimer.endTimestamp = Date.now() + rem * 1000;
+          if (targetPhase === "running") {
+            const totalRem =
+              workTimer.sideIndex === 1 && workTimer.totalSides === 2
+                ? rem + workTimer.switchDuration + workTimer.duration
+                : rem;
+            armNativeWorkTimer(totalRem);
+          }
           emitTick();
           workTimer.intervalId = setInterval(() => {
             syncWithClock();
@@ -5892,31 +6445,43 @@ body {
           workTimer.prepRemaining = 0;
           workTimer.endTimestamp = 0;
           workTimer.remaining = workTimer.duration;
+          cancelNativeTimer();
           emitTick();
         }
       }
     
-      function reset(sec = null, exerciseId = null) {
+      function reset(sec = null, exerciseId = null, bilateral = null) {
         clearTicker();
         const s = Math.max(5, Number(sec || workTimer.duration) || 30);
         if (exerciseId !== null) workTimer.exerciseId = exerciseId;
+        if (typeof bilateral === "boolean") {
+          workTimer.bilateral = bilateral;
+          workTimer.totalSides = bilateral ? 2 : 1;
+        }
         workTimer.phase = "idle";
+        workTimer.pausedFromPhase = "running";
+        workTimer.sideIndex = 1;
         workTimer.prepRemaining = 0;
         workTimer.lastPrepAnnounced = 0;
         workTimer.duration = s;
         workTimer.remaining = s;
         workTimer.endTimestamp = 0;
+        cancelNativeTimer();
         emitTick();
       }
     
-      function syncCardTarget(exId, targetSec) {
+      function syncCardTarget(exId, targetSec, bilateral = false) {
         if (!targetSec) return;
-        if (workTimer.phase === "prep" || workTimer.phase === "running" || workTimer.phase === "paused") {
+        if (workTimer.phase === "prep" || workTimer.phase === "running" || workTimer.phase === "switch_prep" || workTimer.phase === "paused") {
           return;
         }
-        if (workTimer.exerciseId !== exId || workTimer.duration !== targetSec) {
+        const nextTotal = bilateral ? 2 : 1;
+        if (workTimer.exerciseId !== exId || workTimer.duration !== targetSec || workTimer.totalSides !== nextTotal) {
           workTimer.exerciseId = exId;
           workTimer.phase = "idle";
+          workTimer.sideIndex = 1;
+          workTimer.bilateral = bilateral;
+          workTimer.totalSides = nextTotal;
           workTimer.duration = targetSec;
           workTimer.remaining = targetSec;
         }
@@ -5925,6 +6490,7 @@ body {
       return {
         workTimer,
         startWithPrep,
+        skipToNextSide,
         togglePause,
         reset,
         syncWithClock,
@@ -5963,7 +6529,8 @@ body {
               ? ex.defaultWeightKg
               : null;
         const r = (setsArr[0] && setsArr[0].reps) ? setsArr[0].reps : (ex.defaultReps || "10회");
-        const isComp = !!rec.isCompleted || (doneSets >= totalSets && totalSets > 0);
+        const isComp = !rec.skipped && (!!rec.isCompleted || (doneSets >= totalSets && totalSets > 0));
+        const effectiveDoneSets = rec.skipped ? 0 : doneSets;
     
         return {
           id: ex.id,
@@ -5975,10 +6542,11 @@ body {
           plannedSets: ex.defaultSets || totalSets,
           plannedReps: ex.defaultReps || r,
           plannedWeightKg: ex.defaultWeightKg != null ? ex.defaultWeightKg : null,
-          completedSets: doneSets,
+          completedSets: effectiveDoneSets,
           actualWeightKg: w,
-          rpe: rec.rpe != null ? rec.rpe : null,
+          rpe: rec.skipped ? null : (rec.rpe != null ? rec.rpe : null),
           isCompleted: isComp,
+          skipped: !!rec.skipped,
           preference: rec.preference || "neutral",
           preferenceNote: rec.preferenceNote || "",
           ...(ex.isExtra ? { isExtra: true, extraReason: ex.extraReason || "" } : {}),
@@ -5987,12 +6555,13 @@ body {
             set: idx + 1,
             weightKg: s.weightKg != null ? s.weightKg : w,
             reps: s.reps || r,
-            done: !!s.done
+            done: rec.skipped ? false : !!s.done
           }))
         };
       });
     
       const routineDate = (state.todayRoutine && state.todayRoutine.date) || targetDate;
+      const activeItems = routineItems.filter(e => !e.skipped);
     
       return {
         savedAt: nowIso,
@@ -6005,10 +6574,11 @@ body {
         bodyCondition: state.bodyCondition || { status: "ok", painAreas: [], updatedAt: "" },
         dislikedExercises: Array.isArray(state.dislikedExercises) ? state.dislikedExercises.slice() : [],
         summary: {
-          totalExercises: items.length,
-          completedExercises: routineItems.filter(e => e.isCompleted).length,
-          totalSets: routineItems.reduce((a, e) => a + (e.plannedSets || (e.setLogs && e.setLogs.length) || 0), 0),
-          completedSets: routineItems.reduce((a, e) => a + e.completedSets, 0)
+          totalExercises: activeItems.length,
+          completedExercises: activeItems.filter(e => e.isCompleted).length,
+          skippedExercises: routineItems.length - activeItems.length,
+          totalSets: activeItems.reduce((a, e) => a + (e.plannedSets || (e.setLogs && e.setLogs.length) || 0), 0),
+          completedSets: activeItems.reduce((a, e) => a + e.completedSets, 0)
         },
         exercises: routineItems,
         items: routineItems
@@ -6104,7 +6674,9 @@ body {
         state.history = merged;
       }
     
-      if (Array.isArray(data.customExercises) && data.customExercises.length > 0) {
+      if (Array.isArray(data.customExercises) && !state.pendingSync) {
+        state.customExercises = data.customExercises;
+      } else if (Array.isArray(data.customExercises) && data.customExercises.length > 0 && state.customExercises.length === 0) {
         state.customExercises = data.customExercises;
       }
     
@@ -6143,7 +6715,7 @@ body {
             Boolean(histEx && (histEx.isCompleted || (histEx.completedSets || 0) > 0));
     
           const localHasTodayProgress =
-            cur && cur.lastUpdatedDate === today && ((cur.sets && cur.sets.some(s => s.done)) || cur.isCompleted);
+            cur && cur.lastUpdatedDate === today && (((cur.sets && cur.sets.some(s => s.done)) || cur.isCompleted || cur.skipped));
     
           if (localHasTodayProgress && !driveBelongsToToday) {
             // Keep local today progress, just adopt preference metadata if missing
@@ -6169,6 +6741,7 @@ body {
               state.records[exId] = {
                 sets: nextSets.length > 0 ? nextSets : (cur && cur.sets) || [],
                 isCompleted: false,
+                skipped: false,
                 rpe: null,
                 preference: inc.preference || (cur && cur.preference) || null,
                 preferenceNote: inc.preferenceNote || (cur && cur.preferenceNote) || "",
@@ -6871,9 +7444,15 @@ body {
               const targetIdx = store.addExerciseToTodayRoutine(ex.id);
               closeGuideModal();
               if (targetIdx >= 0) {
+                const prevTab = store.state.activeTab;
+                const prevScreen = store.state.todayScreen;
                 store.state.activeTab = "today";
                 store.state.todayScreen = "card";
                 store.state.todayCardIndex = targetIdx;
+                if (uiHistory) {
+                  if (prevTab !== "today") uiHistory.clearTag("tab");
+                  if (prevScreen !== "card" || prevTab !== "today") uiHistory.push("card");
+                }
                 store.persistState();
                 sync.scheduleAutoPush(600);
                 onRenderAll();
@@ -6901,6 +7480,7 @@ body {
     
       function directFinishExercise(ex, rec) {
         store.markUserInteractedToday();
+        rec.skipped = false;
         rec.isCompleted = true;
         rec.lastUpdatedDate = getTodayStr();
         if (Array.isArray(rec.sets)) {
@@ -6920,12 +7500,16 @@ body {
       function moveToNextIncompleteExercise() {
         const state = store.state;
         const items = store.getTodayRoutineExercises();
-        const nextIdx = items.findIndex((item, i) => i > state.todayCardIndex && !store.getRecord(item).isCompleted);
+        const isPending = item => {
+          const r = store.getRecord(item);
+          return !r.isCompleted && !r.skipped;
+        };
+        const nextIdx = items.findIndex((item, i) => i > state.todayCardIndex && isPending(item));
         if (nextIdx !== -1) {
           state.todayCardIndex = nextIdx;
           onRenderAll();
         } else {
-          const firstIncomplete = items.findIndex(item => !store.getRecord(item).isCompleted);
+          const firstIncomplete = items.findIndex(isPending);
           if (firstIncomplete !== -1) {
             state.todayCardIndex = firstIncomplete;
             onRenderAll();
@@ -7061,11 +7645,18 @@ body {
           return [];
         }
     
+        const doneTodayIds = new Set(
+          store
+            .getTodayRoutineExercises()
+            .filter(x => store.getRecord(x).isCompleted)
+            .map(x => x.id)
+        );
         sel.innerHTML = sortedEx
           .map(ex => {
             const tag = ex.mode === "gym" ? "기구" : String(ex.id).startsWith("custom_") ? "내종목" : "홈트";
             const dislikeTag = dislikedSet.has(ex.id) ? " · 👎 비선호" : "";
-            return `<option value="${ex.id}">[${tag}] ${ex.name} (${ex.targetMuscle})${dislikeTag}</option>`;
+            const doneTag = doneTodayIds.has(ex.id) ? " · ✓ 완료(+보너스)" : "";
+            return `<option value="${ex.id}">[${tag}] ${ex.name} (${ex.targetMuscle})${doneTag}${dislikeTag}</option>`;
           })
           .join("");
     
@@ -7331,11 +7922,87 @@ body {
         }
       }
     
+      let quickNumEditCtx = null;
+    
+      function closeQuickNumEditModal(fromPopState = false) {
+        quickNumEditCtx = null;
+        const modal = document.getElementById("quickNumEditModal");
+        const wasOpen = modal && !modal.classList.contains("hidden");
+        if (modal) modal.classList.add("hidden");
+        if (wasOpen && uiHistory) {
+          if (fromPopState) uiHistory.clearTag("quickNumEditModal");
+          else uiHistory.pop("quickNumEditModal");
+        }
+      }
+    
+      function openQuickNumEditModal({ ex, field, currentVal, targetSetIdx = null }) {
+        if (!ex) return;
+        quickNumEditCtx = { ex, field, targetSetIdx };
+        const badge = document.getElementById("quickNumEditBadge");
+        const title = document.getElementById("quickNumEditTitle");
+        const input = document.getElementById("quickNumEditInput");
+        const presetsWrap = document.getElementById("quickNumPresetRow");
+    
+        const isWeight = field === "weight";
+        if (badge) badge.textContent = isWeight ? "⚖️ 중량 직접 입력 (kg)" : "🔢 횟수 / 시간 직접 입력";
+        if (title) title.textContent = ex.name;
+        if (input) {
+          input.type = isWeight ? "number" : "text";
+          if (isWeight) {
+            input.step = "0.5";
+            input.min = "0";
+            input.value = String(Number(currentVal) || 0);
+          } else {
+            input.removeAttribute("step");
+            input.removeAttribute("min");
+            input.value = String(currentVal || "10회");
+          }
+        }
+    
+        if (presetsWrap) {
+          if (isWeight) {
+            presetsWrap.innerHTML = [-10, -5, -2.5, 2.5, 5, 10]
+              .map(d => `<button type="button" class="btn-tap quick-preset-chip" data-qn-delta="${d}">${d > 0 ? `+${d}` : d}kg</button>`)
+              .join("");
+            presetsWrap.querySelectorAll("[data-qn-delta]").forEach(btn => {
+              btn.addEventListener("click", () => {
+                if (!input) return;
+                const cur = Number(input.value) || 0;
+                const next = Math.max(0, Math.round((cur + Number(btn.dataset.qnDelta)) * 10) / 10);
+                input.value = String(next);
+              });
+            });
+          } else {
+            const isTimed = String(currentVal || "").includes("초");
+            const chips = isTimed ? ["20초", "30초", "40초", "45초", "60초"] : ["8회", "10회", "12회", "15회", "20회"];
+            presetsWrap.innerHTML = chips
+              .map(v => `<button type="button" class="btn-tap quick-preset-chip" data-qn-val="${v}">${v}</button>`)
+              .join("");
+            presetsWrap.querySelectorAll("[data-qn-val]").forEach(btn => {
+              btn.addEventListener("click", () => {
+                if (input) input.value = btn.dataset.qnVal;
+              });
+            });
+          }
+        }
+    
+        const modal = document.getElementById("quickNumEditModal");
+        if (modal) {
+          const alreadyOpen = !modal.classList.contains("hidden");
+          modal.classList.remove("hidden");
+          if (!alreadyOpen && uiHistory) uiHistory.push("quickNumEditModal");
+          setTimeout(() => {
+            if (input) input.focus();
+          }, 40);
+        }
+      }
+    
       function closeTopModal(fromPopState = false) {
         const isVis = id => {
           const el = document.getElementById(id);
           return el && !el.classList.contains("hidden");
         };
+        if (isVis("quickNumEditModal")) { closeQuickNumEditModal(fromPopState); return true; }
         if (isVis("zoomModal")) { closeGuideModal(fromPopState); return true; }
         if (isVis("rpeBottomSheet")) { closeRpeBottomSheet(fromPopState); return true; }
         if (isVis("swapModal")) { closeSwapModal(fromPopState); return true; }
@@ -7375,6 +8042,7 @@ body {
         const rec = store.getRecord(ex);
     
         store.markUserInteractedToday();
+        rec.skipped = false;
         if (rpe !== null) rec.rpe = rpe;
         rec.isCompleted = true;
         rec.lastUpdatedDate = getTodayStr();
@@ -7468,12 +8136,14 @@ body {
           const weightVal = Number(document.getElementById("quickAddWeight")?.value);
           const weightKg = Number.isNaN(weightVal) || weightVal <= 0 ? 0 : weightVal;
           const reasonName = quickAddSelectedReason || "맞춤 추천";
+          const wasCompletedToday = store.getTodayRoutineExercises().some(x => x.id === exId && store.getRecord(x).isCompleted);
           const idx = store.addExerciseToTodayRoutine(exId, {
             sets,
             reps,
             weightKg,
             isExtra: true,
-            extraReason: reasonName
+            extraReason: reasonName,
+            appendBonus: wasCompletedToday
           });
           const wasCard = store.state.todayScreen === "card" && store.state.activeTab === "today";
           if (wasCard) {
@@ -7560,6 +8230,36 @@ body {
           showToast(`✅ [${newEx.name}] 추가 완료!`);
           onRenderAll();
         });
+    
+        document.getElementById("quickNumEditCloseBtn")?.addEventListener("click", () => closeQuickNumEditModal());
+        document.getElementById("quickNumEditModal")?.addEventListener("click", e => {
+          if (e.target.id === "quickNumEditModal") closeQuickNumEditModal();
+        });
+        document.getElementById("quickNumEditApplyBtn")?.addEventListener("click", () => {
+          if (!quickNumEditCtx) return;
+          const { ex, field, targetSetIdx } = quickNumEditCtx;
+          const raw = (document.getElementById("quickNumEditInput")?.value || "").trim();
+          if (field === "weight") {
+            const w = Number(raw);
+            if (Number.isNaN(w) || w < 0) {
+              showToast("올바른 중량(kg)을 입력해 주세요.");
+              return;
+            }
+            store.updateSetsTarget(ex, { weightKg: Math.round(w * 10) / 10, targetSetIdx });
+            showToast(`⚖️ 중량이 ${Math.round(w * 10) / 10}kg으로 적용되었습니다.`);
+          } else {
+            if (!raw) {
+              showToast("목표 횟수/시간을 입력해 주세요.");
+              return;
+            }
+            store.updateSetsTarget(ex, { reps: raw, targetSetIdx });
+            showToast(`🔢 목표가 [${raw}]로 적용되었습니다.`);
+          }
+          if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
+          sync.scheduleAutoPush(600);
+          closeQuickNumEditModal();
+          onRenderAll();
+        });
       }
     
       return {
@@ -7570,6 +8270,8 @@ body {
         closeQuickAddModal,
         openSwapModal,
         closeSwapModal,
+        openQuickNumEditModal,
+        closeQuickNumEditModal,
         closeTopModal,
         directFinishExercise,
         openRpeBottomSheet,
@@ -7590,12 +8292,15 @@ body {
     const { getKoreanDateTitle, getWorkoutDateStr } = __req("js/date.mjs");
     const { findPainAlertAlternative } = __req("js/data.mjs");
     
+    let editOrderMode = false;
+    
     function renderDashboard({ store, sync, onRenderAll, onSelectExercise, showToast }) {
       const state = store.state;
       const items = store.getTodayRoutineExercises();
-      const totalSets = items.reduce((acc, ex) => acc + store.getRecord(ex).sets.length, 0);
-      const doneSets = items.reduce((acc, ex) => acc + store.getRecord(ex).sets.filter(s => s.done).length, 0);
-      const doneExercises = items.filter(ex => store.getRecord(ex).isCompleted).length;
+      const activeItems = items.filter(ex => !store.getRecord(ex).skipped);
+      const totalSets = activeItems.reduce((acc, ex) => acc + store.getRecord(ex).sets.length, 0);
+      const doneSets = activeItems.reduce((acc, ex) => acc + store.getRecord(ex).sets.filter(s => s.done).length, 0);
+      const doneExercises = activeItems.filter(ex => store.getRecord(ex).isCompleted).length;
     
       const dateEl = document.getElementById("dashDateTitle");
       if (dateEl) dateEl.textContent = getKoreanDateTitle(state.sessionDate || getWorkoutDateStr());
@@ -7606,7 +8311,7 @@ body {
       const ringEl = document.getElementById("dashRingProgress");
       if (ringEl) ringEl.style.strokeDashoffset = String(circum * (1 - pct));
       const ringTextEl = document.getElementById("dashRingText");
-      if (ringTextEl) ringTextEl.textContent = `${doneExercises}/${items.length}`;
+      if (ringTextEl) ringTextEl.textContent = `${doneExercises}/${activeItems.length}`;
     
       // Hero Mission Card (Fixes missing `hero.note` bug!)
       const hero = state.todayRoutine;
@@ -7745,23 +8450,37 @@ body {
         quickModeBtn.classList.toggle("badge-muted", !isQuick);
       }
     
+      // Edit Order / Skip Mode Toggle
+      const editOrderBtn = document.getElementById("dashEditOrderBtn");
+      if (editOrderBtn) {
+        editOrderBtn.textContent = editOrderMode ? "✓ 순서 편집 완료" : "↕ 순서·관리";
+        editOrderBtn.classList.toggle("badge-lime", editOrderMode);
+        editOrderBtn.classList.toggle("badge-muted", !editOrderMode);
+        editOrderBtn.onclick = () => {
+          editOrderMode = !editOrderMode;
+          renderDashboard({ store, sync, onRenderAll, onSelectExercise, showToast });
+        };
+      }
+    
       // CTA Button text
       const ctaBtn = document.getElementById("dashCtaBtn");
       if (ctaBtn) {
-        if (doneExercises === items.length && items.length > 0) {
+        if (doneExercises === activeItems.length && activeItems.length > 0) {
           ctaBtn.textContent = "🎉 오늘 미션 완료! (다시 보기)";
         } else if (doneSets > 0) {
-          ctaBtn.textContent = `▶ 이어서 하기 (${doneExercises}/${items.length})`;
+          ctaBtn.textContent = `▶ 이어서 하기 (${doneExercises}/${activeItems.length})`;
         } else {
           ctaBtn.textContent = "▶ 운동 시작하기";
         }
       }
     
       const summaryEl = document.getElementById("dashStatusSummary");
-      if (summaryEl) summaryEl.textContent = `${doneExercises} / ${items.length} 완료`;
+      if (summaryEl) summaryEl.textContent = `${doneExercises} / ${activeItems.length} 완료`;
       const reportBtn = document.getElementById("dashReportBtn");
       if (reportBtn) {
-        reportBtn.classList.toggle("hidden", !(items.length > 0 && doneExercises === items.length));
+        const showReport = activeItems.length > 0 && (doneSets > 0 || doneExercises > 0);
+        reportBtn.classList.toggle("hidden", !showReport);
+        reportBtn.textContent = doneExercises >= activeItems.length ? "📊 완료 리포트" : "📊 중간 리포트";
       }
     
       // Checklist Items
@@ -7772,16 +8491,20 @@ body {
         .map((ex, idx) => {
           const rec = store.getRecord(ex);
           const isDone = rec.isCompleted;
+          const isSkipped = !!rec.skipped;
           const doneSetCount = rec.sets.filter(s => s.done).length;
           const totalSetCount = rec.sets.length;
-          const w = (rec.sets[0] && rec.sets[0].weightKg) || ex.defaultWeightKg || 0;
-          const r = (rec.sets[0] && rec.sets[0].reps) || ex.defaultReps || "10회";
+          const curSet = rec.sets.find(s => !s.done) || rec.sets[0] || {};
+          const w = curSet.weightKg != null ? curSet.weightKg : (ex.defaultWeightKg || 0);
+          const r = curSet.reps || ex.defaultReps || "10회";
           const restSec = ex.restSec || 60;
           const specMeta = `${w > 0 ? `${w}kg · ` : ""}${totalSetCount}세트 × ${r} · 휴식 ${restSec}초`;
-          const painAlt = !isDone ? findPainAlertAlternative(ex, painAreas) : null;
+          const painAlt = !isDone && !isSkipped ? findPainAlertAlternative(ex, painAreas) : null;
     
           let badgeHtml = "";
-          if (isDone) {
+          if (isSkipped) {
+            badgeHtml = `<span class="badge badge-muted">⏭ 스킵</span>`;
+          } else if (isDone) {
             badgeHtml = `<span class="badge badge-lime">완료${rec.rpe ? ` · RPE ${rec.rpe}` : ""}</span>`;
           } else if (doneSetCount > 0) {
             badgeHtml = `<span class="badge badge-amber">${doneSetCount}/${totalSetCount}세트</span>`;
@@ -7789,13 +8512,27 @@ body {
             badgeHtml = `<span class="badge badge-muted">${totalSetCount}세트</span>`;
           }
     
+          const editControlsHtml = editOrderMode
+            ? `
+              <div class="dash-edit-actions">
+                <button type="button" class="btn-tap dash-mini-ctrl-btn" data-dash-move="${idx}" data-dir="-1" ${idx === 0 ? "disabled" : ""} aria-label="위로 이동">▲</button>
+                <button type="button" class="btn-tap dash-mini-ctrl-btn" data-dash-move="${idx}" data-dir="1" ${idx === items.length - 1 ? "disabled" : ""} aria-label="아래로 이동">▼</button>
+                ${
+                  !isDone
+                    ? `<button type="button" class="btn-tap dash-mini-ctrl-btn" data-dash-skip="${idx}" style="${isSkipped ? "border-color:rgba(163,230,53,0.45); color:var(--accent);" : ""}">${isSkipped ? "↺" : "⏭"}</button>`
+                    : ""
+                }
+              </div>
+            `
+            : "";
+    
           return `
-            <div class="card-surface row-between dash-card-item ${isDone ? "done" : ""}" data-dash-idx="${idx}">
+            <div class="card-surface row-between dash-card-item ${isDone ? "done" : ""} ${isSkipped ? "is-skipped" : ""}" data-dash-idx="${idx}">
               <div class="row-gap" style="gap:10px; min-width:0; flex:1;">
-                <span class="step-chip ${isDone ? "done" : ""}" style="width:28px; height:28px; font-size:12px;">${isDone ? "✓" : idx + 1}</span>
+                <span class="step-chip ${isDone ? "done" : ""}" style="width:28px; height:28px; font-size:12px;">${isSkipped ? "⏭" : isDone ? "✓" : idx + 1}</span>
                 <div style="min-width:0; flex:1;">
                   <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
-                    <span style="font-size:14px; font-weight:800; color:#ffffff; line-height:1.25;">${ex.name}</span>
+                    <span style="font-size:14px; font-weight:800; color:${isSkipped ? "var(--text-muted)" : "#ffffff"}; line-height:1.25; ${isSkipped ? "text-decoration:line-through;" : ""}">${ex.name}</span>
                     ${ex.isExtra ? `<span class="badge-extra-mini">⚡ 추가</span>` : ""}
                   </div>
                   <div style="font-size:11px; color:var(--text-muted); margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
@@ -7810,13 +8547,42 @@ body {
                 </div>
               </div>
               <div style="flex-shrink:0; margin-left:6px; display:flex; align-items:center; gap:5px;">
-                ${badgeHtml}
+                ${editControlsHtml || badgeHtml}
                 ${ex.isExtra && !isDone ? `<button type="button" class="btn-tap dash-extra-remove-btn" data-dash-remove-idx="${idx}" aria-label="${ex.name} 삭제" title="추가 운동 삭제">✕</button>` : ""}
               </div>
             </div>
           `;
         })
         .join("");
+    
+      listContainer.querySelectorAll("[data-dash-move]").forEach(btn => {
+        btn.addEventListener("click", e => {
+          e.stopPropagation();
+          const idx = Number(btn.dataset.dashMove);
+          const dir = Number(btn.dataset.dir);
+          if (store.reorderTodayRoutineExercise && store.reorderTodayRoutineExercise(idx, dir) >= 0) {
+            if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
+            if (sync) sync.scheduleAutoPush(400);
+            if (onRenderAll) onRenderAll();
+          }
+        });
+      });
+    
+      listContainer.querySelectorAll("[data-dash-skip]").forEach(btn => {
+        btn.addEventListener("click", e => {
+          e.stopPropagation();
+          const idx = Number(btn.dataset.dashSkip);
+          const res = store.toggleSkipTodayExercise && store.toggleSkipTodayExercise(idx);
+          if (res) {
+            if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
+            if (sync) sync.scheduleAutoPush(300);
+            if (onRenderAll) onRenderAll();
+            if (showToast) {
+              showToast(res.skipped ? `⏭ [${res.ex.name}] 오늘 루틴에서 스킵되었습니다.` : `↺ [${res.ex.name}] 스킵이 해제되었습니다.`);
+            }
+          }
+        });
+      });
     
       listContainer.querySelectorAll(".dash-extra-remove-btn").forEach(btn => {
         btn.addEventListener("click", e => {
@@ -7860,7 +8626,7 @@ body {
      * Tab 1 — Screen 2: Ultra-Compact 1-Screen Sequential Workout Card,
      * Interactive Set Undo Dots, Swipe Navigation, and Step Bar.
      */
-    const { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, parseTimedSeconds, findPainAlertAlternative } = __req("js/data.mjs");
+    const { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, parseTimedSeconds, isBilateralTimedExercise, findPainAlertAlternative } = __req("js/data.mjs");
     const { getTodayStr, getWorkoutDateStr } = __req("js/date.mjs");
     const { triggerNativeHaptic } = __req("js/bridge.mjs");
     
@@ -7913,25 +8679,40 @@ body {
     function updateWorkTimerDom(wt) {
       const btn = document.getElementById("workTimerMainBtn");
       const resetBtn = document.getElementById("workTimerResetBtn");
+      const nextSideBtn = document.getElementById("workTimerNextSideBtn");
       if (!btn || !wt) return;
     
-      btn.classList.remove("is-prep", "is-running", "is-done");
+      const isDual = wt.totalSides === 2;
+      const sidePrefix = isDual ? `${wt.sideIndex}/2쪽 · ` : "";
+      const targetLabel = isDual ? `좌우 각 ${wt.duration}초` : `${wt.duration}초`;
+    
+      btn.classList.remove("is-prep", "is-running", "is-switch", "is-done");
       if (wt.phase === "prep") {
         btn.classList.add("is-prep");
-        btn.textContent = `⚡ 준비 ${wt.prepRemaining}...`;
+        btn.textContent = `⚡ ${isDual ? "1/2쪽 " : ""}준비 ${wt.prepRemaining}...`;
+      } else if (wt.phase === "switch_prep") {
+        btn.classList.add("is-switch");
+        btn.textContent = `🔄 반대쪽 전환 ${wt.prepRemaining}초 (탭=일시정지)`;
       } else if (wt.phase === "running") {
         btn.classList.add("is-running");
-        btn.textContent = `⏸ ${wt.remaining}초 남음 · 일시정지`;
+        btn.textContent = `${sidePrefix}⏸ ${wt.remaining}초 남음 · 일시정지`;
       } else if (wt.phase === "paused") {
-        btn.textContent = `▶ ${wt.remaining}초 재개`;
+        btn.textContent =
+          wt.pausedFromPhase === "switch_prep"
+            ? `▶ 전환 ${wt.prepRemaining}초 재개`
+            : `${sidePrefix}▶ ${wt.remaining}초 재개`;
       } else if (wt.phase === "done") {
         btn.classList.add("is-done");
-        btn.textContent = `✅ ${wt.duration}초 완료 · 탭하여 세트 체크`;
+        btn.textContent = `✅ ${targetLabel} 완료 · 탭하여 세트 체크`;
       } else {
-        btn.textContent = `⏱ ${wt.duration}초 수행 시작`;
+        btn.textContent = `⏱ ${targetLabel} 수행 시작`;
       }
       if (resetBtn) {
         resetBtn.classList.toggle("hidden", wt.phase === "idle");
+      }
+      if (nextSideBtn) {
+        const canSkipSide = isDual && wt.sideIndex === 1 && (wt.phase === "prep" || wt.phase === "running" || wt.phase === "switch_prep");
+        nextSideBtn.classList.toggle("hidden", !canSkipSide);
       }
     }
     
@@ -7947,10 +8728,11 @@ body {
               .map((ex, idx) => {
                 const rec = store.getRecord(ex);
                 const isDone = rec.isCompleted;
+                const isSkipped = !!rec.skipped;
                 const isCurrent = idx === store.state.todayCardIndex;
                 return `
-                  <button type="button" class="btn-tap step-chip ${isCurrent ? "active" : ""} ${isDone && !isCurrent ? "done" : ""}" data-step-idx="${idx}">
-                    ${isDone && !isCurrent ? "✓" : idx + 1}
+                  <button type="button" class="btn-tap step-chip ${isCurrent ? "active" : ""} ${isDone && !isCurrent ? "done" : ""}" data-step-idx="${idx}" style="${isSkipped && !isCurrent ? "opacity:0.45;" : ""}">
+                    ${isSkipped && !isCurrent ? "⏭" : isDone && !isCurrent ? "✓" : idx + 1}
                   </button>
                 `;
               })
@@ -7980,6 +8762,7 @@ body {
         const rec = store.getRecord(ex);
         const enriched = ENRICHED_DB[ex.id] || null;
         const media = getGuideMedia(ex.id);
+        const isGym = ex.mode === "gym" || String(ex.id).startsWith("gym_");
     
         // Sync idle preview countdown with active exercise's restSec
         timerCtrl.previewExerciseRest(ex);
@@ -7987,25 +8770,31 @@ body {
     
         const activeSetIdx = rec.sets.findIndex(s => !s.done);
         const allDone = activeSetIdx === -1;
+        const targetSetIdx = activeSetIdx !== -1 ? activeSetIdx : Math.max(0, rec.sets.length - 1);
         const curSetNum = allDone ? rec.sets.length : activeSetIdx + 1;
+        const targetSetObj = rec.sets[targetSetIdx] || {};
     
         const circum = 2 * Math.PI * 28;
         const ratio = t.duration > 0 ? Math.max(0, Math.min(1, t.remaining / t.duration)) : 1;
         const min = String(Math.floor(t.remaining / 60)).padStart(2, "0");
         const sec = String(t.remaining % 60).padStart(2, "0");
     
-        const currentWeight = rec.sets[0] && rec.sets[0].weightKg != null ? rec.sets[0].weightKg : (ex.defaultWeightKg || 0);
-        const currentReps = (rec.sets[0] && rec.sets[0].reps) || ex.defaultReps || "10회";
+        const currentWeight = targetSetObj.weightKg != null ? targetSetObj.weightKg : (ex.defaultWeightKg || 0);
+        const currentReps = targetSetObj.reps || ex.defaultReps || "10회";
         const timedSec = parseTimedSeconds(currentReps);
+        const isBilateral = isBilateralTimedExercise(ex, currentReps);
+        const useBilateralTimer = isBilateral && store.state.bilateralWorkTimer !== false;
+    
         if (workTimerCtrl && timedSec) {
-          workTimerCtrl.syncCardTarget(ex.id, timedSec);
+          workTimerCtrl.syncCardTarget(ex.id, timedSec, useBilateralTimer);
         }
     
+        const weightStepKg = store.state.weightStepKg || (isGym ? 2.5 : 2);
         const isStretch = isWarmupOrStretch(ex);
         const remainingSetsCount = rec.sets.filter(s => !s.done).length;
         const isLastRemainingSet = remainingSetsCount <= 1;
     
-        // Previous session record 1-line hint (strictly before today's workout date)
+        // Previous session record 1-line hint + weight progression comparison
         const lastRec = store.getLastRecord(ex.id, ex.name, getWorkoutDateStr());
         let prevRecordHtml = "";
         if (lastRec && lastRec.data) {
@@ -8015,35 +8804,73 @@ body {
           const lr = ld.plannedReps || (Array.isArray(ld.setLogs) && ld.setLogs[0] && ld.setLogs[0].reps) || ex.defaultReps || "";
           const ls = ld.completedSets || ld.plannedSets || (Array.isArray(ld.setLogs) ? ld.setLogs.length : 0);
           const lrpe = ld.rpe != null ? ` · RPE ${ld.rpe}` : "";
-          prevRecordHtml = `<div id="cardPrevRecordLine" class="card-prev-record-line">🕒 직전(${mmdd}): ${lw > 0 ? `${lw}kg × ` : ""}${lr}${ls > 0 ? ` × ${ls}세트` : ""}${lrpe}</div>`;
+          let deltaHtml = "";
+          if (lw > 0 && currentWeight > 0 && currentWeight !== lw) {
+            const diff = Math.round((currentWeight - lw) * 10) / 10;
+            deltaHtml =
+              diff > 0
+                ? ` <strong style="color:var(--accent);">(${`+${diff}kg ↑`})</strong>`
+                : ` <strong style="color:var(--amber);">(${`${diff}kg ↓`})</strong>`;
+          }
+          prevRecordHtml = `<div id="cardPrevRecordLine" class="card-prev-record-line">🕒 직전(${mmdd}): ${lw > 0 ? `${lw}kg × ` : ""}${lr}${ls > 0 ? ` × ${ls}세트` : ""}${lrpe}${deltaHtml}</div>`;
         }
     
-        // Separate Work Countdown Timer Bar (shown for timed "초" exercises)
+        // Separate Work Countdown Timer Bar (supports 1-side & bilateral Left -> 5s switch -> Right)
         let workTimerHtml = "";
         if (timedSec) {
-          const wt = (workTimerCtrl && workTimerCtrl.workTimer) || { phase: "idle", duration: timedSec, remaining: timedSec, prepRemaining: 0 };
-          const wtActive = workTimerCtrl && workTimerCtrl.workTimer.exerciseId === ex.id ? wt : { phase: "idle", duration: timedSec, remaining: timedSec, prepRemaining: 0 };
-          let btnLabel = `⏱ ${timedSec}초 수행 시작`;
+          const wt = (workTimerCtrl && workTimerCtrl.workTimer) || { phase: "idle", duration: timedSec, remaining: timedSec, prepRemaining: 0, totalSides: useBilateralTimer ? 2 : 1, sideIndex: 1 };
+          const wtActive =
+            workTimerCtrl && workTimerCtrl.workTimer.exerciseId === ex.id
+              ? wt
+              : { phase: "idle", duration: timedSec, remaining: timedSec, prepRemaining: 0, totalSides: useBilateralTimer ? 2 : 1, sideIndex: 1, pausedFromPhase: "running" };
+          const isDual = wtActive.totalSides === 2;
+          const sidePrefix = isDual ? `${wtActive.sideIndex}/2쪽 · ` : "";
+          const targetLabel = isDual ? `좌우 각 ${wtActive.duration}초` : `${wtActive.duration}초`;
+          let btnLabel = `⏱ ${targetLabel} 수행 시작`;
           let btnCls = "";
           if (wtActive.phase === "prep") {
             btnCls = "is-prep";
-            btnLabel = `⚡ 준비 ${wtActive.prepRemaining}...`;
+            btnLabel = `⚡ ${isDual ? "1/2쪽 " : ""}준비 ${wtActive.prepRemaining}...`;
+          } else if (wtActive.phase === "switch_prep") {
+            btnCls = "is-switch";
+            btnLabel = `🔄 반대쪽 전환 ${wtActive.prepRemaining}초 (탭=일시정지)`;
           } else if (wtActive.phase === "running") {
             btnCls = "is-running";
-            btnLabel = `⏸ ${wtActive.remaining}초 남음 · 일시정지`;
+            btnLabel = `${sidePrefix}⏸ ${wtActive.remaining}초 남음 · 일시정지`;
           } else if (wtActive.phase === "paused") {
-            btnLabel = `▶ ${wtActive.remaining}초 재개`;
+            btnLabel =
+              wtActive.pausedFromPhase === "switch_prep"
+                ? `▶ 전환 ${wtActive.prepRemaining}초 재개`
+                : `${sidePrefix}▶ ${wtActive.remaining}초 재개`;
           } else if (wtActive.phase === "done") {
             btnCls = "is-done";
-            btnLabel = `✅ ${wtActive.duration}초 완료 · 탭하여 세트 체크`;
+            btnLabel = `✅ ${targetLabel} 완료 · 탭하여 세트 체크`;
           }
+          const canSkipSide = isDual && wtActive.sideIndex === 1 && (wtActive.phase === "prep" || wtActive.phase === "running" || wtActive.phase === "switch_prep");
           workTimerHtml = `
-            <div id="workTimerBox" class="work-timer-bar" data-target-sec="${timedSec}">
-              <button id="workTimerMainBtn" type="button" data-card-action="work-timer-main" class="btn-tap work-timer-btn ${btnCls}">${btnLabel}</button>
-              <button id="workTimerResetBtn" type="button" data-card-action="work-timer-reset" class="btn-tap work-timer-reset-btn ${wtActive.phase === "idle" ? "hidden" : ""}" title="타이머 초기화">↺</button>
+            <div id="workTimerBox" class="stack-1" data-target-sec="${timedSec}">
+              <div class="work-timer-bar">
+                <button id="workTimerMainBtn" type="button" data-card-action="work-timer-main" class="btn-tap work-timer-btn ${btnCls}">${btnLabel}</button>
+                <button id="workTimerNextSideBtn" type="button" data-card-action="work-timer-next-side" class="btn-tap work-timer-mini-pill ${canSkipSide ? "" : "hidden"}" style="height:30px; border-color:rgba(250,204,21,0.45); color:var(--amber-bright);">⏭ 2쪽</button>
+                <button id="workTimerResetBtn" type="button" data-card-action="work-timer-reset" class="btn-tap work-timer-reset-btn ${wtActive.phase === "idle" ? "hidden" : ""}" title="타이머 초기화">↺</button>
+              </div>
+              <div class="work-timer-meta-row">
+                ${
+                  isBilateral
+                    ? `<button type="button" data-card-action="toggle-bilateral-mode" class="btn-tap work-timer-mini-pill ${useBilateralTimer ? "is-on" : ""}">${useBilateralTimer ? "↔ 좌→5초전환→우 연속" : "1️⃣ 한쪽만 측정"}</button>`
+                    : `<span></span>`
+                }
+                <button type="button" data-card-action="toggle-auto-complete" class="btn-tap work-timer-mini-pill ${store.state.autoCompleteWorkTimer ? "is-on" : ""}">${store.state.autoCompleteWorkTimer ? "⚡ 완료 시 자동체크 ON" : "⚡ 자동체크 OFF"}</button>
+              </div>
             </div>
           `;
         }
+    
+        // Check if per-set values vary across sets (pyramid / drop sets)
+        const hasMixedSets = rec.sets.some(s => (s.weightKg ?? 0) !== currentWeight || (s.reps || "") !== currentReps);
+        const setStripHtml = hasMixedSets
+          ? `<div class="card-set-strip">${rec.sets.map((s, idx) => `${idx + 1}세트 ${s.weightKg > 0 ? `${s.weightKg}kg×` : ""}${s.reps}${s.done ? "✓" : ""}`).join(" · ")}</div>`
+          : "";
     
         // Interactive set dots: tap any dot to toggle/undo that set
         const setDotsHtml = rec.sets
@@ -8057,9 +8884,19 @@ body {
           })
           .join("");
     
+        const skippedBannerHtml = rec.skipped
+          ? `
+            <div class="skipped-card-banner">
+              <span style="font-size:11.5px; font-weight:800; color:var(--amber-bright);">⏭ 오늘 루틴에서 스킵된 종목입니다</span>
+              <button type="button" data-card-action="unskip-card" class="btn-tap badge badge-lime" style="padding:4px 9px;">↺ 다시 수행</button>
+            </div>
+          `
+          : "";
+    
         let middleControlsHtml = "";
         if (isStretch) {
           middleControlsHtml = `
+            ${skippedBannerHtml}
             ${prevRecordHtml}
             <div class="slim-control-box" style="display:flex; flex-direction:column; gap:7px; padding:8px 12px;">
               <div style="display:flex; align-items:center; justify-content:space-between;">
@@ -8073,6 +8910,7 @@ body {
           `;
         } else {
           middleControlsHtml = `
+            ${skippedBannerHtml}
             ${prevRecordHtml}
             <div class="slim-control-box" style="display:flex; flex-direction:column; gap:6px;">
               ${workTimerHtml}
@@ -8103,28 +8941,35 @@ body {
                   </button>
                 </div>
     
-                <!-- Right: Interactive Set Dots + Steppers -->
+                <!-- Right: Interactive Set Dots + Per-Set Steppers + Quick Direct Edit -->
                 <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:5px;">
                   <div style="display:flex; align-items:center; justify-content:space-between;">
                     <span style="font-size:11.5px; font-weight:800; color:var(--text-soft);">${curSetNum} / ${rec.sets.length}세트 <span style="font-size:9.5px; color:var(--text-muted); font-weight:600;">(점 탭=되돌림)</span></span>
                     <div class="row-gap" style="gap:2px;">${setDotsHtml}</div>
                   </div>
+                  ${setStripHtml}
     
                   <div class="card-stepper-box">
                     <div>
-                      <div class="card-stepper-label">중량</div>
-                      <div id="batchWeightDisplay" class="tabular-nums card-stepper-val">${currentWeight > 0 ? `${currentWeight}kg` : "맨몸/밴드"}</div>
+                      <div class="card-stepper-label">
+                        중량 <button type="button" data-card-action="cycle-weight-step" class="btn-tap weight-step-chip" title="증량 단위 변경">±${weightStepKg}kg</button>
+                      </div>
+                      <button type="button" id="batchWeightDisplay" data-card-action="edit-weight-direct" class="tabular-nums card-stepper-val card-tap-val-btn" title="탭하여 직접 입력">
+                        ${currentWeight > 0 ? `${currentWeight}kg` : "맨몸/밴드"}
+                      </button>
                     </div>
                     <div class="row-gap" style="gap:4px;">
-                      <button type="button" data-card-action="step-weight" data-delta="-2" class="btn-tap stepper-btn card-stepper-btn">-</button>
-                      <button type="button" data-card-action="step-weight" data-delta="2" class="btn-tap stepper-btn card-stepper-btn">+</button>
+                      <button type="button" data-card-action="step-weight" data-dir="-1" class="btn-tap stepper-btn card-stepper-btn">-</button>
+                      <button type="button" data-card-action="step-weight" data-dir="1" class="btn-tap stepper-btn card-stepper-btn">+</button>
                     </div>
                   </div>
     
                   <div class="card-stepper-box">
                     <div>
                       <div class="card-stepper-label">횟수/시간</div>
-                      <div id="batchRepsDisplay" class="tabular-nums card-stepper-val">${currentReps}</div>
+                      <button type="button" id="batchRepsDisplay" data-card-action="edit-reps-direct" class="tabular-nums card-stepper-val card-tap-val-btn" title="탭하여 직접 입력">
+                        ${currentReps}
+                      </button>
                     </div>
                     <div class="row-gap" style="gap:4px;">
                       <button type="button" data-card-action="step-reps" data-delta="-1" class="btn-tap stepper-btn card-stepper-btn">-</button>
@@ -8156,7 +9001,7 @@ body {
         } else if (!allDone) {
           ctaButtonHtml = `
             <button id="cardSetCompleteBtn" type="button" class="btn-tap btn-primary card-main-cta">
-              ✅ ${curSetNum}세트 완료 · ${ex.restSec || 60}초 휴식 시작
+              ${isLastRemainingSet ? `🎉 ${curSetNum}세트(마지막) 완료 · RPE 강도 기록` : `✅ ${curSetNum}세트 완료 · ${ex.restSec || 60}초 휴식 시작`}
             </button>
           `;
         } else {
@@ -8176,7 +9021,6 @@ body {
         const painAreas = (store.state.bodyCondition && Array.isArray(store.state.bodyCondition.painAreas)) ? store.state.bodyCondition.painAreas : [];
         const alertAlt = findPainAlertAlternative(ex, painAreas);
         const firstAlt = alertAlt || (painAlts.length > 0 ? painAlts[0] : null);
-        const isGym = ex.mode === "gym" || String(ex.id).startsWith("gym_");
     
         const cardContainer = document.getElementById("cardMainContent");
         if (!cardContainer) return;
@@ -8311,28 +9155,38 @@ body {
           });
         }
     
-        function completeCurrentSet() {
-          const isStretch = isWarmupOrStretch(ex);
-          const nextSetIdx = rec.sets.findIndex(s => !s.done);
+        function completeCurrentSet(targetEx = ex, targetRec = rec) {
+          const isStretch = isWarmupOrStretch(targetEx);
+          const nextSetIdx = targetRec.sets.findIndex(s => !s.done);
           store.markUserInteractedToday();
+          targetRec.skipped = false;
     
           if (nextSetIdx !== -1) {
-            rec.sets[nextSetIdx].done = true;
-            rec.lastUpdatedDate = getTodayStr();
+            targetRec.sets[nextSetIdx].done = true;
+            targetRec.lastUpdatedDate = getTodayStr();
             triggerNativeHaptic();
-            rec.isCompleted = rec.sets.every(s => s.done);
-            store.refreshMetrics();
-            store.persistState();
+            targetRec.isCompleted = targetRec.sets.every(s => s.done);
     
-            if (!isStretch) {
-              timerCtrl.start(ex.restSec || 60, `${ex.name} ${nextSetIdx + 1}세트 후 휴식`, ex.id);
+            if (sync && typeof sync.commitTodayHistory === "function") {
+              sync.commitTodayHistory();
+            } else {
+              store.refreshMetrics();
+              store.persistState();
             }
     
-            if (rec.isCompleted) {
-              if (isStretch) {
-                modals.directFinishExercise(ex, rec);
+            if (!isStretch) {
+              if (targetRec.isCompleted) {
+                if (typeof timerCtrl.cancelIfExercise === "function") timerCtrl.cancelIfExercise(targetEx.id);
               } else {
-                modals.openRpeBottomSheet(ex, rec);
+                timerCtrl.start(targetEx.restSec || 60, `${targetEx.name} ${nextSetIdx + 1}세트 후 휴식`, targetEx.id);
+              }
+            }
+    
+            if (targetRec.isCompleted) {
+              if (isStretch) {
+                modals.directFinishExercise(targetEx, targetRec);
+              } else {
+                modals.openRpeBottomSheet(targetEx, targetRec);
               }
             } else {
               sync.scheduleAutoPush(800);
@@ -8340,10 +9194,11 @@ body {
               renderCardStepBar();
             }
           } else {
+            if (typeof timerCtrl.cancelIfExercise === "function") timerCtrl.cancelIfExercise(targetEx.id);
             if (isStretch) {
-              modals.directFinishExercise(ex, rec);
+              modals.directFinishExercise(targetEx, targetRec);
             } else {
-              modals.openRpeBottomSheet(ex, rec);
+              modals.openRpeBottomSheet(targetEx, targetRec);
             }
           }
         }
@@ -8355,6 +9210,7 @@ body {
               const sIdx = Number(el.dataset.setIdx);
               if (!Array.isArray(rec.sets) || sIdx < 0 || sIdx >= rec.sets.length) return;
               store.markUserInteractedToday();
+              rec.skipped = false;
               rec.sets[sIdx].done = !rec.sets[sIdx].done;
               rec.lastUpdatedDate = getTodayStr();
               rec.isCompleted = rec.sets.every(s => s.done);
@@ -8369,24 +9225,58 @@ body {
               renderCardStepBar();
               renderFocusedCard();
               showToast(rec.sets[sIdx].done ? `✅ ${sIdx + 1}세트 체크` : `↺ ${sIdx + 1}세트 되돌림`);
+            } else if (act === "unskip-card") {
+              store.toggleSkipTodayExercise(store.state.todayCardIndex);
+              if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
+              sync.scheduleAutoPush(300);
+              onRenderAll();
+              showToast(`↺ [${ex.name}] 다시 활성화되었습니다.`);
             } else if (act === "work-timer-main") {
               if (!workTimerCtrl) return;
-              const curReps = (rec.sets[0] && rec.sets[0].reps) || ex.defaultReps || "30초";
+              const activeIdx = rec.sets.findIndex(s => !s.done);
+              const curSet = rec.sets[activeIdx !== -1 ? activeIdx : Math.max(0, rec.sets.length - 1)] || {};
+              const curReps = curSet.reps || ex.defaultReps || "30초";
               const targetSec = parseTimedSeconds(curReps) || 30;
+              const useBi = isBilateralTimedExercise(ex, curReps) && store.state.bilateralWorkTimer !== false;
               const wt = workTimerCtrl.workTimer;
               if (wt.phase === "done" && wt.exerciseId === ex.id) {
-                workTimerCtrl.reset(targetSec, ex.id);
+                workTimerCtrl.reset(targetSec, ex.id, useBi);
                 completeCurrentSet();
               } else if (wt.phase === "idle" || wt.exerciseId !== ex.id) {
-                workTimerCtrl.startWithPrep(targetSec, ex.name, ex.id);
+                workTimerCtrl.startWithPrep(targetSec, ex.name, ex.id, { bilateral: useBi, switchSec: 5 });
               } else {
                 workTimerCtrl.togglePause();
               }
+            } else if (act === "work-timer-next-side") {
+              if (workTimerCtrl && typeof workTimerCtrl.skipToNextSide === "function") {
+                workTimerCtrl.skipToNextSide();
+                showToast("⏭ 2쪽(반대쪽) 카운트다운을 바로 시작합니다!");
+              }
             } else if (act === "work-timer-reset") {
               if (!workTimerCtrl) return;
-              const curReps = (rec.sets[0] && rec.sets[0].reps) || ex.defaultReps || "30초";
+              const activeIdx = rec.sets.findIndex(s => !s.done);
+              const curSet = rec.sets[activeIdx !== -1 ? activeIdx : Math.max(0, rec.sets.length - 1)] || {};
+              const curReps = curSet.reps || ex.defaultReps || "30초";
               const targetSec = parseTimedSeconds(curReps) || 30;
-              workTimerCtrl.reset(targetSec, ex.id);
+              const useBi = isBilateralTimedExercise(ex, curReps) && store.state.bilateralWorkTimer !== false;
+              workTimerCtrl.reset(targetSec, ex.id, useBi);
+            } else if (act === "toggle-bilateral-mode") {
+              store.state.bilateralWorkTimer = store.state.bilateralWorkTimer === false;
+              store.persistState();
+              const activeIdx = rec.sets.findIndex(s => !s.done);
+              const curSet = rec.sets[activeIdx !== -1 ? activeIdx : Math.max(0, rec.sets.length - 1)] || {};
+              const curReps = curSet.reps || ex.defaultReps || "30초";
+              const targetSec = parseTimedSeconds(curReps) || 30;
+              if (workTimerCtrl && workTimerCtrl.workTimer.phase === "idle") {
+                workTimerCtrl.reset(targetSec, ex.id, isBilateralTimedExercise(ex, curReps) && store.state.bilateralWorkTimer !== false);
+              }
+              renderFocusedCard();
+              showToast(store.state.bilateralWorkTimer ? "↔ 좌→5초 전환→우 자동 연속 타이머 켜짐" : "1️⃣ 한쪽 단일 타이머 모드");
+            } else if (act === "toggle-auto-complete") {
+              store.state.autoCompleteWorkTimer = !store.state.autoCompleteWorkTimer;
+              store.persistState();
+              renderFocusedCard();
+              showToast(store.state.autoCompleteWorkTimer ? "⚡ 수행 타이머 0초 시 자동 세트 체크 켜짐" : "수동 확인 후 세트 체크 모드");
             } else if (act === "open-swap-sheet") {
               if (modals && typeof modals.openSwapModal === "function") {
                 modals.openSwapModal(store.state.todayCardIndex);
@@ -8431,28 +9321,46 @@ body {
                 timerCtrl.reset(ex.restSec || 60, ex.id);
               }
               showToast("⏭ 휴식을 스킵했습니다.");
+            } else if (act === "cycle-weight-step") {
+              const nextStep = store.cycleWeightStep();
+              renderFocusedCard();
+              showToast(`⚖️ 중량 조절 단위: ±${nextStep}kg`);
+            } else if (act === "edit-weight-direct") {
+              const activeIdx = rec.sets.findIndex(s => !s.done);
+              const sIdx = activeIdx !== -1 ? activeIdx : Math.max(0, rec.sets.length - 1);
+              const curW = (rec.sets[sIdx] && rec.sets[sIdx].weightKg != null) ? rec.sets[sIdx].weightKg : (ex.defaultWeightKg || 0);
+              if (modals && typeof modals.openQuickNumEditModal === "function") {
+                modals.openQuickNumEditModal({ ex, field: "weight", currentVal: curW, targetSetIdx: activeIdx === -1 ? sIdx : null });
+              }
+            } else if (act === "edit-reps-direct") {
+              const activeIdx = rec.sets.findIndex(s => !s.done);
+              const sIdx = activeIdx !== -1 ? activeIdx : Math.max(0, rec.sets.length - 1);
+              const curR = (rec.sets[sIdx] && rec.sets[sIdx].reps) || ex.defaultReps || "10회";
+              if (modals && typeof modals.openQuickNumEditModal === "function") {
+                modals.openQuickNumEditModal({ ex, field: "reps", currentVal: curR, targetSetIdx: activeIdx === -1 ? sIdx : null });
+              }
             } else if (act === "step-weight") {
-              const delta = Number(el.dataset.delta);
-              store.markUserInteractedToday();
-              const curW = rec.sets[0] && rec.sets[0].weightKg != null ? rec.sets[0].weightKg : (ex.defaultWeightKg || 0);
-              const nextW = Math.max(0, curW + delta);
-              rec.sets.forEach(s => { s.weightKg = nextW; });
-              rec.lastUpdatedDate = getTodayStr();
-              store.persistState();
+              const dir = Number(el.dataset.dir) || 1;
+              const stepKg = store.state.weightStepKg || 2;
+              const activeIdx = rec.sets.findIndex(s => !s.done);
+              const sIdx = activeIdx !== -1 ? activeIdx : Math.max(0, rec.sets.length - 1);
+              const curW = (rec.sets[sIdx] && rec.sets[sIdx].weightKg != null) ? rec.sets[sIdx].weightKg : (ex.defaultWeightKg || 0);
+              const nextW = Math.max(0, Math.round((curW + dir * stepKg) * 10) / 10);
+              store.updateSetsTarget(ex, { weightKg: nextW, targetSetIdx: activeIdx === -1 ? sIdx : null });
               sync.scheduleAutoPush(800);
               renderFocusedCard();
             } else if (act === "step-reps") {
               const delta = Number(el.dataset.delta);
-              store.markUserInteractedToday();
-              const curR = (rec.sets[0] && rec.sets[0].reps) || ex.defaultReps || "10회";
+              const activeIdx = rec.sets.findIndex(s => !s.done);
+              const sIdx = activeIdx !== -1 ? activeIdx : Math.max(0, rec.sets.length - 1);
+              const curR = (rec.sets[sIdx] && rec.sets[sIdx].reps) || ex.defaultReps || "10회";
               const nextR = stepRepsText(curR, delta);
-              rec.sets.forEach(s => { s.reps = nextR; });
-              rec.lastUpdatedDate = getTodayStr();
+              store.updateSetsTarget(ex, { reps: nextR, targetSetIdx: activeIdx === -1 ? sIdx : null });
               if (workTimerCtrl) {
                 const nextSec = parseTimedSeconds(nextR);
-                if (nextSec) workTimerCtrl.reset(nextSec, ex.id);
+                const useBi = isBilateralTimedExercise(ex, nextR) && store.state.bilateralWorkTimer !== false;
+                if (nextSec) workTimerCtrl.reset(nextSec, ex.id, useBi);
               }
-              store.persistState();
               sync.scheduleAutoPush(800);
               renderFocusedCard();
             }
@@ -8470,13 +9378,54 @@ body {
         if (completeBtn) {
           completeBtn.addEventListener("click", () => {
             if (workTimerCtrl && workTimerCtrl.workTimer.exerciseId === ex.id && workTimerCtrl.workTimer.phase !== "idle") {
-              const curReps = (rec.sets[0] && rec.sets[0].reps) || ex.defaultReps || "30초";
+              const activeIdx = rec.sets.findIndex(s => !s.done);
+              const curSet = rec.sets[activeIdx !== -1 ? activeIdx : Math.max(0, rec.sets.length - 1)] || {};
+              const curReps = curSet.reps || ex.defaultReps || "30초";
               const nextSec = parseTimedSeconds(curReps);
-              if (nextSec) workTimerCtrl.reset(nextSec, ex.id);
+              const useBi = isBilateralTimedExercise(ex, curReps) && store.state.bilateralWorkTimer !== false;
+              if (nextSec) workTimerCtrl.reset(nextSec, ex.id, useBi);
             }
             completeCurrentSet();
           });
         }
+      }
+    
+      function completeActiveTimedSet(exId) {
+        const items = store.getTodayRoutineExercises();
+        const curEx = items[store.state.todayCardIndex];
+        if (!curEx || curEx.id !== exId) return false;
+        const rec = store.getRecord(curEx);
+        const nextIdx = rec.sets.findIndex(s => !s.done);
+        if (nextIdx === -1) return false;
+        const isStretch = isWarmupOrStretch(curEx);
+        store.markUserInteractedToday();
+        rec.skipped = false;
+        rec.sets[nextIdx].done = true;
+        rec.lastUpdatedDate = getTodayStr();
+        rec.isCompleted = rec.sets.every(s => s.done);
+        if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
+        else {
+          store.refreshMetrics();
+          store.persistState();
+        }
+        if (!isStretch && !rec.isCompleted) {
+          timerCtrl.start(curEx.restSec || 60, `${curEx.name} ${nextIdx + 1}세트 후 휴식`, curEx.id);
+        }
+        const nextReps = (rec.sets[nextIdx + 1] && rec.sets[nextIdx + 1].reps) || curEx.defaultReps || "30초";
+        const nextSec = parseTimedSeconds(nextReps);
+        if (workTimerCtrl && nextSec) {
+          workTimerCtrl.reset(nextSec, curEx.id, isBilateralTimedExercise(curEx, nextReps) && store.state.bilateralWorkTimer !== false);
+        }
+        if (rec.isCompleted) {
+          if (typeof timerCtrl.cancelIfExercise === "function") timerCtrl.cancelIfExercise(curEx.id);
+          if (isStretch) modals.directFinishExercise(curEx, rec);
+          else modals.openRpeBottomSheet(curEx, rec);
+        } else {
+          sync.scheduleAutoPush(600);
+          renderFocusedCard();
+          renderCardStepBar();
+        }
+        return true;
       }
     
       function navigateCardWithSwipe(direction) {
@@ -8558,7 +9507,8 @@ body {
             const quickAddOpen = !document.getElementById("quickAddModal")?.classList.contains("hidden");
             const reportOpen = !document.getElementById("reportModal")?.classList.contains("hidden");
             const swapOpen = !document.getElementById("swapModal")?.classList.contains("hidden");
-            if (rpeOpen || zoomOpen || addOpen || quickAddOpen || reportOpen || swapOpen) {
+            const qNumOpen = !document.getElementById("quickNumEditModal")?.classList.contains("hidden");
+            if (rpeOpen || zoomOpen || addOpen || quickAddOpen || reportOpen || swapOpen || qNumOpen) {
               cancelled = true;
               return;
             }
@@ -8615,7 +9565,8 @@ body {
         renderCardStepBar,
         renderFocusedCard,
         navigateCardWithSwipe,
-        initSwipeGesture
+        initSwipeGesture,
+        completeActiveTimedSet
       };
     }
     
@@ -8632,7 +9583,7 @@ body {
      */
     const { PRESETS, getAllExercises } = __req("js/data.mjs");
     
-    function renderCatalog({ store, sync, modals, onRenderAll, showToast }) {
+    function renderCatalog({ store, sync, modals, uiHistory = null, onRenderAll, showToast }) {
       const state = store.state;
       const allEx = getAllExercises(state.customExercises);
     
@@ -8754,9 +9705,15 @@ body {
           } else if (act === "add-jump") {
             const existingIdx = store.getTodayRoutineExercises().findIndex(x => x.id === ex.id);
             if (existingIdx !== -1) {
+              const prevTab = store.state.activeTab;
+              const prevScreen = store.state.todayScreen;
               store.state.activeTab = "today";
               store.state.todayScreen = "card";
               store.state.todayCardIndex = existingIdx;
+              if (uiHistory) {
+                if (prevTab !== "today") uiHistory.clearTag("tab");
+                if (prevScreen !== "card" || prevTab !== "today") uiHistory.push("card");
+              }
               store.persistState();
               onRenderAll();
             } else if (modals && typeof modals.openQuickAddModal === "function") {
@@ -8790,10 +9747,15 @@ body {
 
   __mods["js/ui/syncTab.mjs"] = function(__req, __exp) {
     /**
-     * Tab 3: RideMate Integrated Condition & Fatigue Cards, Sound Setting, & Expandable History.
+     * Tab 3: RideMate Integrated Condition & Fatigue Cards, Streak/Calendar/PR Analytics,
+     * Sound & Timer Settings, and Expandable Session History.
      */
-    const { calculateWorkoutMetrics, computeSessionStss } = __req("js/metrics.mjs");
+    const { calculateWorkoutMetrics, computeSessionStss, computeHistoryAnalytics } = __req("js/metrics.mjs");
+    const { getAllExercises } = __req("js/data.mjs");
     const { formatLocalTimeHHMM } = __req("js/date.mjs");
+    
+    const expandedDates = new Set();
+    let selectedPrExerciseId = "";
     
     function renderMetricsCards(store) {
       const container1 = document.getElementById("cardIntegratedCondition");
@@ -8900,7 +9862,129 @@ body {
       `;
     }
     
-    const expandedDates = new Set();
+    function renderProgressAnalyticsCard(store) {
+      const container = document.getElementById("cardProgressAnalytics");
+      if (!container) return;
+    
+      const analytics = computeHistoryAnalytics(store.state.history, getAllExercises(store.state.customExercises));
+      const prs = analytics.exercisePrs || [];
+      if (prs.length > 0 && (!selectedPrExerciseId || !prs.some(p => p.id === selectedPrExerciseId))) {
+        selectedPrExerciseId = prs[0].id;
+      }
+      const topPrs = prs.filter(p => p.maxWeightKg > 0).slice(0, 3);
+      const pickedPr = prs.find(p => p.id === selectedPrExerciseId) || null;
+    
+      container.innerHTML = `
+        <div class="row-between">
+          <div style="display:flex; align-items:center; gap:6px;">
+            <span style="font-size:15px;">🏆</span>
+            <strong style="color:#ffffff; font-size:13.5px; font-weight:800;">운동 스트릭 · 28일 캘린더 & PR</strong>
+          </div>
+          <span class="badge ${analytics.streakDays > 0 ? "badge-lime" : "badge-muted"}" style="font-size:10.5px;">🔥 연속 ${analytics.streakDays}일</span>
+        </div>
+    
+        <div class="grid-3" style="gap:6px;">
+          <div class="metric-tile">
+            <div style="font-size:10px; color:var(--text-muted); font-weight:600;">연속 스트릭</div>
+            <div class="tabular-nums" style="font-size:16px; font-weight:900; color:var(--accent); margin-top:2px;">${analytics.streakDays}일</div>
+          </div>
+          <div class="metric-tile">
+            <div style="font-size:10px; color:var(--text-muted); font-weight:600;">최근 7일 운동</div>
+            <div class="tabular-nums" style="font-size:16px; font-weight:900; color:#ffffff; margin-top:2px;">${analytics.activeLast7Days}일</div>
+          </div>
+          <div class="metric-tile">
+            <div style="font-size:10px; color:var(--text-muted); font-weight:600;">누적 운동일</div>
+            <div class="tabular-nums" style="font-size:16px; font-weight:900; color:#ffffff; margin-top:2px;">${analytics.totalActiveDays}일</div>
+          </div>
+        </div>
+    
+        <div>
+          <div class="row-between" style="font-size:10.5px; color:var(--text-muted); margin-bottom:5px;">
+            <span>최근 28일 활동 히트맵 (탭=기록 펼치기)</span>
+            <span>${analytics.calendarDays[0]?.date.slice(5)} ~ 오늘</span>
+          </div>
+          <div class="cal-grid-7">
+            ${analytics.calendarDays
+              .map(d => {
+                const cls = d.level > 0 ? `lvl-${d.level}` : "";
+                const todayCls = d.isToday ? "is-today" : "";
+                const dayNum = Number(d.date.slice(8));
+                return `
+                  <button type="button" class="btn-tap cal-day-cell ${cls} ${todayCls}" data-cal-date="${d.date}" title="${d.date} · sTSS ${d.stss}">
+                    <span>${dayNum}</span>
+                  </button>
+                `;
+              })
+              .join("")}
+          </div>
+        </div>
+    
+        ${
+          prs.length > 0
+            ? `
+          <div style="border-top:1px solid var(--border); padding-top:8px;" class="stack-2">
+            <div class="row-between" style="gap:6px;">
+              <strong style="font-size:12px; color:#ffffff;">종목별 최고 기록(PR)</strong>
+              <select id="analyticsPrSelect" class="input-dark" style="width:auto; max-width:58%; height:28px; font-size:11px; padding:0 8px;">
+                ${prs.map(p => `<option value="${p.id}" ${p.id === selectedPrExerciseId ? "selected" : ""}>${p.name} (${p.sessionsCount}회)</option>`).join("")}
+              </select>
+            </div>
+            ${
+              pickedPr
+                ? `
+              <div class="pr-row-card">
+                <div style="min-width:0; flex:1;">
+                  <div style="font-size:12px; font-weight:800; color:#ffffff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${pickedPr.name}</div>
+                  <div style="font-size:10px; color:var(--text-muted); margin-top:2px;">최근 ${pickedPr.lastDate.slice(5)} · 누적 ${pickedPr.sessionsCount}세션${pickedPr.bestEst1Rm > pickedPr.maxWeightKg ? ` · 추정1RM ${pickedPr.bestEst1Rm}kg` : ""}</div>
+                </div>
+                <div style="text-align:right; flex-shrink:0;">
+                  <div class="tabular-nums" style="font-size:13px; font-weight:900; color:var(--accent);">
+                    ${pickedPr.maxWeightKg > 0 ? `PR ${pickedPr.maxWeightKg}kg` : `최고 ${pickedPr.bestReps || pickedPr.lastReps || "-"}`}
+                  </div>
+                  ${
+                    pickedPr.weightDelta != null && pickedPr.weightDelta !== 0
+                      ? `<div style="font-size:10px; font-weight:800; color:${pickedPr.weightDelta > 0 ? "var(--accent)" : "var(--amber)"};">${pickedPr.weightDelta > 0 ? `+${pickedPr.weightDelta}kg ↑` : `${pickedPr.weightDelta}kg ↓`}</div>`
+                      : `<div style="font-size:10px; color:var(--text-muted);">${pickedPr.lastReps}</div>`
+                  }
+                </div>
+              </div>
+            `
+                : ""
+            }
+            ${
+              topPrs.length > 1
+                ? `<div style="font-size:10.5px; color:var(--text-muted); line-height:1.4;">🏅 주요 중량 PR: ${topPrs.map(p => `${p.name.replace(/^[0-9]+kg\s*/, "")} ${p.maxWeightKg}kg`).join(" · ")}</div>`
+                : ""
+            }
+          </div>
+        `
+            : ""
+        }
+      `;
+    
+      container.querySelectorAll("[data-cal-date]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const d = btn.dataset.calDate;
+          const histCard = document.querySelector(`.hist-card[data-hist-date="${d}"]`);
+          if (histCard) {
+            expandedDates.add(d);
+            renderHistoryList(store);
+            const refreshed = document.querySelector(`.hist-card[data-hist-date="${d}"]`);
+            if (refreshed && refreshed.scrollIntoView) {
+              refreshed.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            }
+          }
+        });
+      });
+    
+      const prSel = document.getElementById("analyticsPrSelect");
+      if (prSel) {
+        prSel.addEventListener("change", () => {
+          selectedPrExerciseId = prSel.value;
+          renderProgressAnalyticsCard(store);
+        });
+      }
+    }
     
     function renderHistoryList(store) {
       const container = document.getElementById("historyListWrap");
@@ -8965,6 +10049,7 @@ body {
     
     function renderSyncTab(store) {
       renderMetricsCards(store);
+      renderProgressAnalyticsCard(store);
       renderHistoryList(store);
       const urlInput = document.getElementById("gasUrlInput");
       if (urlInput) urlInput.value = store.state.gasUrl || "";
@@ -8976,6 +10061,13 @@ body {
         soundBtn.className = `btn-tap badge ${on ? "badge-lime" : "badge-muted"}`;
       }
     
+      const autoBtn = document.getElementById("autoCompleteWorkToggleBtn");
+      if (autoBtn) {
+        const autoOn = !!store.state.autoCompleteWorkTimer;
+        autoBtn.textContent = autoOn ? "켜짐 (ON)" : "꺼짐 (OFF)";
+        autoBtn.className = `btn-tap badge ${autoOn ? "badge-lime" : "badge-muted"}`;
+      }
+    
       const syncBox = document.getElementById("syncStatusBox");
       if (syncBox && store.state.lastSyncAt) {
         syncBox.textContent = `☁️ Google Drive 자동 동기화됨 · ${store.state.lastSyncAt}`;
@@ -8983,6 +10075,7 @@ body {
     }
     
     __exp.renderMetricsCards = renderMetricsCards;
+    __exp.renderProgressAnalyticsCard = renderProgressAnalyticsCard;
     __exp.renderHistoryList = renderHistoryList;
     __exp.renderSyncTab = renderSyncTab;
     
@@ -8993,6 +10086,7 @@ body {
      * Workout Companion v3.0 Entry Point & Lifecycle Orchestrator.
      */
     const { createStore } = __req("js/store.mjs");
+    const { EXERCISES } = __req("js/data.mjs");
     const { createTimerController, createWorkTimerController } = __req("js/timer.mjs");
     const { createSyncService } = __req("js/sync.mjs");
     const { createUiHistory } = __req("js/uiHistory.mjs");
@@ -9068,7 +10162,7 @@ body {
           cardCtrl.renderFocusedCard();
         }
       } else if (state.activeTab === "catalog") {
-        renderCatalog({ store, sync, modals, onRenderAll: renderAll, showToast });
+        renderCatalog({ store, sync, modals, uiHistory, onRenderAll: renderAll, showToast });
       } else if (state.activeTab === "sync") {
         renderSyncTab(store);
       }
@@ -9097,7 +10191,11 @@ body {
       },
       onComplete: (label, wt) => {
         updateWorkTimerDom(wt);
-        showToast(`✅ [${label}] ${wt.duration}초 수행 완료! 완료 버튼을 눌러 체크하세요.`);
+        if (store.state.autoCompleteWorkTimer && cardCtrl && cardCtrl.completeActiveTimedSet(wt.exerciseId)) {
+          showToast(`⚡ [${label}] ${wt.totalSides === 2 ? `좌우 각 ${wt.duration}초` : `${wt.duration}초`} 완료 · 세트 자동 체크!`);
+        } else {
+          showToast(`✅ [${label}] ${wt.totalSides === 2 ? `좌우 각 ${wt.duration}초` : `${wt.duration}초`} 수행 완료! 완료 버튼을 눌러 체크하세요.`);
+        }
       }
     });
     
@@ -9153,9 +10251,20 @@ body {
       modals.bindModalEvents();
       uiHistory.attach();
     
-      // Register Service Worker for true offline PWA support
+      // Register Service Worker for true offline PWA support + idle guide precaching
       if ("serviceWorker" in navigator && !hasGasBridge() && location.protocol.startsWith("http")) {
-        navigator.serviceWorker.register("./sw.js").catch(() => {});
+        navigator.serviceWorker
+          .register("./sw.js")
+          .then(reg => {
+            setTimeout(() => {
+              const sw = navigator.serviceWorker.controller || reg.active;
+              if (sw) {
+                const urls = ["./assets/muscle_map_base.webp", ...EXERCISES.map(ex => `./assets/guides/${ex.id}_full.webp`)];
+                sw.postMessage({ type: "PRECACHE_ASSETS", urls });
+              }
+            }, 2500);
+          })
+          .catch(() => {});
       }
     
       // Bottom Navigation
@@ -9198,7 +10307,10 @@ body {
       // Dashboard CTA & Quick Add
       document.getElementById("dashCtaBtn")?.addEventListener("click", () => {
         const items = store.getTodayRoutineExercises();
-        const firstIncomplete = items.findIndex(e => !store.getRecord(e).isCompleted);
+        const firstIncomplete = items.findIndex(e => {
+          const r = store.getRecord(e);
+          return !r.isCompleted && !r.skipped;
+        });
         const prevScreen = store.state.todayScreen;
         store.state.todayScreen = "card";
         store.state.todayCardIndex = firstIncomplete !== -1 ? firstIncomplete : 0;
@@ -9282,19 +10394,19 @@ body {
         btn.addEventListener("click", () => {
           store.state.mode = btn.dataset.mode;
           store.persistState();
-          renderCatalog({ store, sync, modals, onRenderAll: renderAll, showToast });
+          renderCatalog({ store, sync, modals, uiHistory, onRenderAll: renderAll, showToast });
         });
       });
     
       document.getElementById("catalogSearchInput")?.addEventListener("input", e => {
         store.state.searchQuery = e.target.value;
-        renderCatalog({ store, sync, modals, onRenderAll: renderAll, showToast });
+        renderCatalog({ store, sync, modals, uiHistory, onRenderAll: renderAll, showToast });
       });
     
       document.getElementById("catalogPrefFilter")?.addEventListener("change", e => {
         store.state.catalogFilter = e.target.value;
         store.persistState();
-        renderCatalog({ store, sync, modals, onRenderAll: renderAll, showToast });
+        renderCatalog({ store, sync, modals, uiHistory, onRenderAll: renderAll, showToast });
       });
     
       // Sync Tab Controls
@@ -9303,6 +10415,13 @@ body {
         store.persistState();
         renderSyncTab(store);
         showToast(store.state.soundEnabled ? "🔔 타이머 완료 알림음 켜짐" : "🔕 타이머 완료 알림음 꺼짐");
+      });
+    
+      document.getElementById("autoCompleteWorkToggleBtn")?.addEventListener("click", () => {
+        store.state.autoCompleteWorkTimer = !store.state.autoCompleteWorkTimer;
+        store.persistState();
+        renderSyncTab(store);
+        showToast(store.state.autoCompleteWorkTimer ? "⚡ 시간제 수행 완료 시 세트 자동 체크 켜짐" : "수동 확인 후 세트 체크 모드");
       });
     
       document.getElementById("saveGasUrlBtn")?.addEventListener("click", () => {
@@ -9319,6 +10438,12 @@ body {
           records: store.state.records,
           customExercises: store.state.customExercises,
           todayRoutine: store.state.todayRoutine,
+          bodyCondition: store.state.bodyCondition,
+          dislikedExercises: store.state.dislikedExercises,
+          soundEnabled: store.state.soundEnabled,
+          weightStepKg: store.state.weightStepKg,
+          autoCompleteWorkTimer: store.state.autoCompleteWorkTimer,
+          bilateralWorkTimer: store.state.bilateralWorkTimer,
           metrics: store.refreshMetrics()
         };
         const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(backup, null, 2));
@@ -9338,8 +10463,25 @@ body {
             const data = JSON.parse(ev.target.result);
             if (data.records) store.state.records = data.records;
             if (data.history) store.state.history = data.history;
-            if (data.customExercises) store.state.customExercises = data.customExercises;
+            if (Array.isArray(data.customExercises)) store.state.customExercises = data.customExercises;
             if (data.todayRoutine) store.state.todayRoutine = data.todayRoutine;
+            if (data.bodyCondition) store.state.bodyCondition = data.bodyCondition;
+            if (Array.isArray(data.dislikedExercises)) {
+              data.dislikedExercises.forEach(eid => {
+                if (!store.state.records[eid]) {
+                  store.state.records[eid] = { sets: [], isCompleted: false, rpe: null, preference: "dislike", preferenceNote: "", lastUpdatedDate: "" };
+                } else if (!store.state.records[eid].preference) {
+                  store.state.records[eid].preference = "dislike";
+                }
+              });
+            }
+            if (typeof data.soundEnabled === "boolean") store.state.soundEnabled = data.soundEnabled;
+            if (typeof data.weightStepKg === "number") store.state.weightStepKg = data.weightStepKg;
+            if (typeof data.autoCompleteWorkTimer === "boolean") store.state.autoCompleteWorkTimer = data.autoCompleteWorkTimer;
+            if (typeof data.bilateralWorkTimer === "boolean") store.state.bilateralWorkTimer = data.bilateralWorkTimer;
+    
+            store.syncDislikedList();
+            store.ensureCurrentSessionDate();
             store.refreshMetrics();
             store.persistState();
             sync.scheduleAutoPush(300);
@@ -9371,6 +10513,12 @@ body {
     
     window.addEventListener("pageshow", () => {
       triggerThrottledAutoSync();
+    });
+    
+    window.addEventListener("online", () => {
+      if (store.state.pendingSync && (hasGasBridge() || store.state.gasUrl)) {
+        sync.runAutoSync();
+      }
     });
     
   };

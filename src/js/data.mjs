@@ -184,6 +184,16 @@ export function parseTimedSeconds(repsStr) {
   return Math.max(5, parseInt(m[1], 10));
 }
 
+export function isBilateralTimedExercise(ex, repsStr = null) {
+  if (!ex) return false;
+  const effectiveReps = repsStr != null ? repsStr : ex.defaultReps || "";
+  if (parseTimedSeconds(effectiveReps) === null) return false;
+  const enriched = ENRICHED_DB[ex.id];
+  if (enriched && enriched.unilateral) return true;
+  const s = String(effectiveReps);
+  return s.includes("좌우") || s.includes("각");
+}
+
 export function findPainAlertAlternative(ex, painAreas = []) {
   if (!ex || !Array.isArray(painAreas) || painAreas.length === 0) return null;
   const enriched = ENRICHED_DB[ex.id];

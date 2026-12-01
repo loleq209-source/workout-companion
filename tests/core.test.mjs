@@ -5,15 +5,15 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { formatLocalDate, addDaysLocal, parseLocalDateNoon, getWorkoutDateStr } from "../src/js/date.mjs";
-import { EXERCISES, ENRICHED_DB, getMuscleGroup, isWarmupOrStretch, resolveAssetBase, parseTimedSeconds } from "../src/js/data.mjs";
+import { EXERCISES, ENRICHED_DB, getMuscleGroup, isWarmupOrStretch, resolveAssetBase, parseTimedSeconds, isBilateralTimedExercise } from "../src/js/data.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const enrichedJson = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../data/exercises_enriched_34.json"), "utf8"));
 Object.assign(ENRICHED_DB, enrichedJson.exercises || {});
-import { calculateWorkoutMetrics, computeSessionStss } from "../src/js/metrics.mjs";
+import { calculateWorkoutMetrics, computeSessionStss, computeHistoryAnalytics } from "../src/js/metrics.mjs";
 import { createStore } from "../src/js/store.mjs";
 import { upsertTodayHistory, applyLoadedDriveData } from "../src/js/sync.mjs";
-import { createTimerController } from "../src/js/timer.mjs";
+import { createTimerController, createWorkTimerController } from "../src/js/timer.mjs";
 import { mapExerciseToMuscleRegions, buildTodayReportData } from "../src/js/muscleMap.mjs";
 import { getSwapCandidates, HOME_TO_GYM_MAP, GYM_TO_HOME_MAP } from "../src/js/swapEngine.mjs";
 import { getVolumePresetsForExercise, recommendExtraExercises } from "../src/js/recommendEngine.mjs";
@@ -788,4 +788,124 @@ test("Full 58-exercise catalog audit invariants hold (assets, bilateral reps, pa
   assert.equal(ENRICHED_DB.gym_inner_thigh.painAlternatives[0].altId, "home_kb_glute_bridge");
   assert.equal(ENRICHED_DB.home_gyro_ball.painAlternatives[0].altId, "home_smr");
   assert.deepEqual(mapExerciseToMuscleRegions(EXERCISES.find(x => x.id === "home_pushup_scapula")).primary, ["front_delts"]);
+});
+
+test("Bilateral 2-stage work timer, per-set preservation, skip/reorder, bonus append, empty custom sync & history analytics", () => {
+  // 1. Bilateral timed exercise detection & 2-stage state machine
+  assert.equal(isBilateralTimedExercise(EXERCISES.find(x => x.id === "home_side_plank"), "좌우 각 35초"), true);
+  assert.equal(isBilateralTimedExercise(EXERCISES.find(x => x.id === "home_forearm_plank"), "50초"), false);
+
+  const today = getWorkoutDateStr();
+  const store = createStore(makeMemoryStorage({
+    sessionDate: today,
+    customExercises: [{ id: "custom_1", name: "테스트 종목", mode: "home", category: "코어" }],
+    todayRoutine: {
+      date: today,
+      title: "고도화 검증 루틴",
+      mode: "home",
+      items: [
+        { id: "home_kb_swing", sets: 3, reps: "10회", weightKg: 14 },
+        { id: "home_deep_pushup", sets: 3, reps: "12회" }
+      ]
+    },
+    history: [
+      {
+        date: addDaysLocal(today, -2),
+        exercises: [{ id: "home_kb_swing", name: "14kg 케틀벨 스윙", completedSets: 3, actualWeightKg: 12, plannedReps: "12회", rpe: 6, isCompleted: true }]
+      },
+      {
+        date: addDaysLocal(today, -1),
+        exercises: [{ id: "home_kb_swing", name: "14kg 케틀벨 스윙", completedSets: 3, actualWeightKg: 14, plannedReps: "12회", rpe: 7, isCompleted: true }]
+      }
+    ]
+  }));
+
+  let workDoneCount = 0;
+  const wtCtrl = createWorkTimerController(store, { onComplete: () => { workDoneCount++; } });
+  wtCtrl.startWithPrep(35, "사이드 플랭크", "home_side_plank", { bilateral: true, switchSec: 5 });
+  assert.equal(wtCtrl.workTimer.phase, "prep");
+  assert.equal(wtCtrl.workTimer.totalSides, 2);
+
+  // Prep ends -> Side 1 running
+  wtCtrl.workTimer.endTimestamp = Date.now() - 50;
+  wtCtrl.syncWithClock();
+  assert.equal(wtCtrl.workTimer.phase, "running");
+  assert.equal(wtCtrl.workTimer.sideIndex, 1);
+
+  // Side 1 ends -> 5s switch_prep (must NOT fire onComplete yet)
+  wtCtrl.workTimer.endTimestamp = Date.now() - 50;
+  wtCtrl.syncWithClock();
+  assert.equal(wtCtrl.workTimer.phase, "switch_prep");
+  assert.equal(workDoneCount, 0);
+
+  // Switch ends -> Side 2 running
+  wtCtrl.workTimer.endTimestamp = Date.now() - 50;
+  wtCtrl.syncWithClock();
+  assert.equal(wtCtrl.workTimer.phase, "running");
+  assert.equal(wtCtrl.workTimer.sideIndex, 2);
+
+  // Side 2 ends -> done & onComplete fired once!
+  wtCtrl.workTimer.endTimestamp = Date.now() - 50;
+  wtCtrl.syncWithClock();
+  assert.equal(wtCtrl.workTimer.phase, "done");
+  assert.equal(workDoneCount, 1);
+
+  // Also check cancelIfExercise stops matching rest timer cleanly
+  let restFired = false;
+  const restCtrl = createTimerController(store, { onComplete: () => { restFired = true; } });
+  restCtrl.start(60, "휴식", "home_kb_swing");
+  assert.equal(restCtrl.cancelIfExercise("home_deep_pushup"), false);
+  assert.equal(restCtrl.cancelIfExercise("home_kb_swing"), true);
+  assert.equal(restCtrl.timer.running, false);
+  assert.equal(restFired, false);
+
+  // 2. Per-set weight/reps update preserves Set 1 when done=true
+  const swingEx = store.getTodayRoutineExercises()[0];
+  const swingRec = store.getRecord(swingEx, today);
+  swingRec.sets[0].done = true;
+  store.updateSetsTarget(swingEx, { weightKg: 16, reps: "15회" });
+  assert.equal(swingRec.sets[0].weightKg, 14);
+  assert.equal(swingRec.sets[0].reps, "10회");
+  assert.equal(swingRec.sets[1].weightKg, 16);
+  assert.equal(swingRec.sets[1].reps, "15회");
+
+  // Finish morning swing -> append 5 bonus sets at night -> total 8 sets with 3 done & 5 pending
+  swingRec.sets.forEach(s => { s.done = true; });
+  swingRec.isCompleted = true;
+  swingRec.rpe = 7;
+  const bonusIdx = store.addExerciseToTodayRoutine("home_kb_swing", { sets: 5, reps: "10회", weightKg: 14, isExtra: true, extraReason: "칼로리 버닝", appendBonus: true });
+  assert.equal(bonusIdx, 0);
+  const afterBonusRec = store.getRecord(store.getTodayRoutineExercises()[0], today);
+  assert.equal(afterBonusRec.sets.length, 8);
+  assert.equal(afterBonusRec.sets.filter(s => s.done).length, 3);
+  assert.equal(afterBonusRec.isCompleted, false);
+
+  // 3. Reorder & Skip exclude skipped items from report/sTSS
+  store.state.todayCardIndex = 1; // home_deep_pushup
+  const movedIdx = store.reorderTodayRoutineExercise(1, -1);
+  assert.equal(movedIdx, 0);
+  assert.equal(store.getTodayRoutineExercises()[0].id, "home_deep_pushup");
+  assert.equal(store.state.todayCardIndex, 0);
+
+  const skipRes = store.toggleSkipTodayExercise(0);
+  assert.equal(skipRes.skipped, true);
+  const rep = buildTodayReportData(store);
+  assert.equal(rep.skippedExercises, 1);
+  assert.equal(rep.totalExercises, 1);
+
+  // 4. Empty customExercises deletion sync from Drive clears stale custom item when !pendingSync
+  store.clearPendingSync();
+  applyLoadedDriveData(store, { ok: true, customExercises: [] }, { silent: true, today });
+  assert.equal(store.state.customExercises.length, 0);
+
+  // 5. History analytics streak, 28d calendar, and PR delta
+  upsertTodayHistory(store, today);
+  const analytics = computeHistoryAnalytics(store.state.history, EXERCISES, today);
+  assert.equal(analytics.streakDays, 3);
+  assert.equal(analytics.activeLast7Days, 3);
+  assert.equal(analytics.calendarDays.length, 28);
+  const swingPr = analytics.exercisePrs.find(p => p.id === "home_kb_swing");
+  assert.ok(swingPr);
+  assert.equal(swingPr.maxWeightKg, 16);
+  assert.equal(swingPr.weightDelta, 2); // 16kg today vs 14kg yesterday
 });

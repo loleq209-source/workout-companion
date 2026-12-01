@@ -4,12 +4,15 @@
 import { getKoreanDateTitle, getWorkoutDateStr } from "../date.mjs";
 import { findPainAlertAlternative } from "../data.mjs";
 
+let editOrderMode = false;
+
 export function renderDashboard({ store, sync, onRenderAll, onSelectExercise, showToast }) {
   const state = store.state;
   const items = store.getTodayRoutineExercises();
-  const totalSets = items.reduce((acc, ex) => acc + store.getRecord(ex).sets.length, 0);
-  const doneSets = items.reduce((acc, ex) => acc + store.getRecord(ex).sets.filter(s => s.done).length, 0);
-  const doneExercises = items.filter(ex => store.getRecord(ex).isCompleted).length;
+  const activeItems = items.filter(ex => !store.getRecord(ex).skipped);
+  const totalSets = activeItems.reduce((acc, ex) => acc + store.getRecord(ex).sets.length, 0);
+  const doneSets = activeItems.reduce((acc, ex) => acc + store.getRecord(ex).sets.filter(s => s.done).length, 0);
+  const doneExercises = activeItems.filter(ex => store.getRecord(ex).isCompleted).length;
 
   const dateEl = document.getElementById("dashDateTitle");
   if (dateEl) dateEl.textContent = getKoreanDateTitle(state.sessionDate || getWorkoutDateStr());
@@ -20,7 +23,7 @@ export function renderDashboard({ store, sync, onRenderAll, onSelectExercise, sh
   const ringEl = document.getElementById("dashRingProgress");
   if (ringEl) ringEl.style.strokeDashoffset = String(circum * (1 - pct));
   const ringTextEl = document.getElementById("dashRingText");
-  if (ringTextEl) ringTextEl.textContent = `${doneExercises}/${items.length}`;
+  if (ringTextEl) ringTextEl.textContent = `${doneExercises}/${activeItems.length}`;
 
   // Hero Mission Card (Fixes missing `hero.note` bug!)
   const hero = state.todayRoutine;
@@ -159,23 +162,37 @@ export function renderDashboard({ store, sync, onRenderAll, onSelectExercise, sh
     quickModeBtn.classList.toggle("badge-muted", !isQuick);
   }
 
+  // Edit Order / Skip Mode Toggle
+  const editOrderBtn = document.getElementById("dashEditOrderBtn");
+  if (editOrderBtn) {
+    editOrderBtn.textContent = editOrderMode ? "✓ 순서 편집 완료" : "↕ 순서·관리";
+    editOrderBtn.classList.toggle("badge-lime", editOrderMode);
+    editOrderBtn.classList.toggle("badge-muted", !editOrderMode);
+    editOrderBtn.onclick = () => {
+      editOrderMode = !editOrderMode;
+      renderDashboard({ store, sync, onRenderAll, onSelectExercise, showToast });
+    };
+  }
+
   // CTA Button text
   const ctaBtn = document.getElementById("dashCtaBtn");
   if (ctaBtn) {
-    if (doneExercises === items.length && items.length > 0) {
+    if (doneExercises === activeItems.length && activeItems.length > 0) {
       ctaBtn.textContent = "🎉 오늘 미션 완료! (다시 보기)";
     } else if (doneSets > 0) {
-      ctaBtn.textContent = `▶ 이어서 하기 (${doneExercises}/${items.length})`;
+      ctaBtn.textContent = `▶ 이어서 하기 (${doneExercises}/${activeItems.length})`;
     } else {
       ctaBtn.textContent = "▶ 운동 시작하기";
     }
   }
 
   const summaryEl = document.getElementById("dashStatusSummary");
-  if (summaryEl) summaryEl.textContent = `${doneExercises} / ${items.length} 완료`;
+  if (summaryEl) summaryEl.textContent = `${doneExercises} / ${activeItems.length} 완료`;
   const reportBtn = document.getElementById("dashReportBtn");
   if (reportBtn) {
-    reportBtn.classList.toggle("hidden", !(items.length > 0 && doneExercises === items.length));
+    const showReport = activeItems.length > 0 && (doneSets > 0 || doneExercises > 0);
+    reportBtn.classList.toggle("hidden", !showReport);
+    reportBtn.textContent = doneExercises >= activeItems.length ? "📊 완료 리포트" : "📊 중간 리포트";
   }
 
   // Checklist Items
@@ -186,16 +203,20 @@ export function renderDashboard({ store, sync, onRenderAll, onSelectExercise, sh
     .map((ex, idx) => {
       const rec = store.getRecord(ex);
       const isDone = rec.isCompleted;
+      const isSkipped = !!rec.skipped;
       const doneSetCount = rec.sets.filter(s => s.done).length;
       const totalSetCount = rec.sets.length;
-      const w = (rec.sets[0] && rec.sets[0].weightKg) || ex.defaultWeightKg || 0;
-      const r = (rec.sets[0] && rec.sets[0].reps) || ex.defaultReps || "10회";
+      const curSet = rec.sets.find(s => !s.done) || rec.sets[0] || {};
+      const w = curSet.weightKg != null ? curSet.weightKg : (ex.defaultWeightKg || 0);
+      const r = curSet.reps || ex.defaultReps || "10회";
       const restSec = ex.restSec || 60;
       const specMeta = `${w > 0 ? `${w}kg · ` : ""}${totalSetCount}세트 × ${r} · 휴식 ${restSec}초`;
-      const painAlt = !isDone ? findPainAlertAlternative(ex, painAreas) : null;
+      const painAlt = !isDone && !isSkipped ? findPainAlertAlternative(ex, painAreas) : null;
 
       let badgeHtml = "";
-      if (isDone) {
+      if (isSkipped) {
+        badgeHtml = `<span class="badge badge-muted">⏭ 스킵</span>`;
+      } else if (isDone) {
         badgeHtml = `<span class="badge badge-lime">완료${rec.rpe ? ` · RPE ${rec.rpe}` : ""}</span>`;
       } else if (doneSetCount > 0) {
         badgeHtml = `<span class="badge badge-amber">${doneSetCount}/${totalSetCount}세트</span>`;
@@ -203,13 +224,27 @@ export function renderDashboard({ store, sync, onRenderAll, onSelectExercise, sh
         badgeHtml = `<span class="badge badge-muted">${totalSetCount}세트</span>`;
       }
 
+      const editControlsHtml = editOrderMode
+        ? `
+          <div class="dash-edit-actions">
+            <button type="button" class="btn-tap dash-mini-ctrl-btn" data-dash-move="${idx}" data-dir="-1" ${idx === 0 ? "disabled" : ""} aria-label="위로 이동">▲</button>
+            <button type="button" class="btn-tap dash-mini-ctrl-btn" data-dash-move="${idx}" data-dir="1" ${idx === items.length - 1 ? "disabled" : ""} aria-label="아래로 이동">▼</button>
+            ${
+              !isDone
+                ? `<button type="button" class="btn-tap dash-mini-ctrl-btn" data-dash-skip="${idx}" style="${isSkipped ? "border-color:rgba(163,230,53,0.45); color:var(--accent);" : ""}">${isSkipped ? "↺" : "⏭"}</button>`
+                : ""
+            }
+          </div>
+        `
+        : "";
+
       return `
-        <div class="card-surface row-between dash-card-item ${isDone ? "done" : ""}" data-dash-idx="${idx}">
+        <div class="card-surface row-between dash-card-item ${isDone ? "done" : ""} ${isSkipped ? "is-skipped" : ""}" data-dash-idx="${idx}">
           <div class="row-gap" style="gap:10px; min-width:0; flex:1;">
-            <span class="step-chip ${isDone ? "done" : ""}" style="width:28px; height:28px; font-size:12px;">${isDone ? "✓" : idx + 1}</span>
+            <span class="step-chip ${isDone ? "done" : ""}" style="width:28px; height:28px; font-size:12px;">${isSkipped ? "⏭" : isDone ? "✓" : idx + 1}</span>
             <div style="min-width:0; flex:1;">
               <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
-                <span style="font-size:14px; font-weight:800; color:#ffffff; line-height:1.25;">${ex.name}</span>
+                <span style="font-size:14px; font-weight:800; color:${isSkipped ? "var(--text-muted)" : "#ffffff"}; line-height:1.25; ${isSkipped ? "text-decoration:line-through;" : ""}">${ex.name}</span>
                 ${ex.isExtra ? `<span class="badge-extra-mini">⚡ 추가</span>` : ""}
               </div>
               <div style="font-size:11px; color:var(--text-muted); margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
@@ -224,13 +259,42 @@ export function renderDashboard({ store, sync, onRenderAll, onSelectExercise, sh
             </div>
           </div>
           <div style="flex-shrink:0; margin-left:6px; display:flex; align-items:center; gap:5px;">
-            ${badgeHtml}
+            ${editControlsHtml || badgeHtml}
             ${ex.isExtra && !isDone ? `<button type="button" class="btn-tap dash-extra-remove-btn" data-dash-remove-idx="${idx}" aria-label="${ex.name} 삭제" title="추가 운동 삭제">✕</button>` : ""}
           </div>
         </div>
       `;
     })
     .join("");
+
+  listContainer.querySelectorAll("[data-dash-move]").forEach(btn => {
+    btn.addEventListener("click", e => {
+      e.stopPropagation();
+      const idx = Number(btn.dataset.dashMove);
+      const dir = Number(btn.dataset.dir);
+      if (store.reorderTodayRoutineExercise && store.reorderTodayRoutineExercise(idx, dir) >= 0) {
+        if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
+        if (sync) sync.scheduleAutoPush(400);
+        if (onRenderAll) onRenderAll();
+      }
+    });
+  });
+
+  listContainer.querySelectorAll("[data-dash-skip]").forEach(btn => {
+    btn.addEventListener("click", e => {
+      e.stopPropagation();
+      const idx = Number(btn.dataset.dashSkip);
+      const res = store.toggleSkipTodayExercise && store.toggleSkipTodayExercise(idx);
+      if (res) {
+        if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
+        if (sync) sync.scheduleAutoPush(300);
+        if (onRenderAll) onRenderAll();
+        if (showToast) {
+          showToast(res.skipped ? `⏭ [${res.ex.name}] 오늘 루틴에서 스킵되었습니다.` : `↺ [${res.ex.name}] 스킵이 해제되었습니다.`);
+        }
+      }
+    });
+  });
 
   listContainer.querySelectorAll(".dash-extra-remove-btn").forEach(btn => {
     btn.addEventListener("click", e => {

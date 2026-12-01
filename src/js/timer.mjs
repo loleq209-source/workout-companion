@@ -132,6 +132,12 @@ export function createTimerController(store, callbacks = {}) {
     }
   }
 
+  function cancelIfExercise(exId) {
+    if (!exId || !timer.running || timer.exerciseId !== exId) return false;
+    skip(timer.duration);
+    return true;
+  }
+
   return {
     timer,
     start,
@@ -139,6 +145,7 @@ export function createTimerController(store, callbacks = {}) {
     addSeconds,
     reset,
     skip,
+    cancelIfExercise,
     syncWithClock,
     previewExerciseRest
   };
@@ -146,12 +153,17 @@ export function createTimerController(store, callbacks = {}) {
 
 /**
  * Separate Work-Set Countdown Timer with 3 -> 2 -> 1 Preparation Countdown
- * for time-based exercises (reps containing "초").
+ * and optional 2-stage Left -> 5s Switch -> Right progression for unilateral timed exercises.
  */
 export function createWorkTimerController(store, callbacks = {}) {
   const workTimer = {
     exerciseId: null,
-    phase: "idle", // "idle" | "prep" | "running" | "paused" | "done"
+    phase: "idle", // "idle" | "prep" | "running" | "switch_prep" | "paused" | "done"
+    pausedFromPhase: "running",
+    bilateral: false,
+    sideIndex: 1,
+    totalSides: 1,
+    switchDuration: 5,
     prepRemaining: 0,
     duration: 45,
     remaining: 45,
@@ -176,21 +188,36 @@ export function createWorkTimerController(store, callbacks = {}) {
     }
   }
 
+  function armNativeWorkTimer(sec) {
+    if (sec >= 10) {
+      triggerNativeTimer(sec, `${workTimer.label || "수행"}`, "work");
+    }
+  }
+
+  function enterRunningSide(sideNum) {
+    workTimer.phase = "running";
+    workTimer.sideIndex = sideNum;
+    workTimer.prepRemaining = 0;
+    workTimer.lastPrepAnnounced = 0;
+    workTimer.remaining = workTimer.duration;
+    workTimer.endTimestamp = Date.now() + workTimer.duration * 1000;
+    const totalRem =
+      sideNum === 1 && workTimer.totalSides === 2
+        ? workTimer.duration * 2 + workTimer.switchDuration
+        : workTimer.duration;
+    armNativeWorkTimer(totalRem);
+  }
+
   function syncWithClock() {
-    if (workTimer.phase !== "prep" && workTimer.phase !== "running") return false;
+    if (workTimer.phase !== "prep" && workTimer.phase !== "running" && workTimer.phase !== "switch_prep") return false;
     if (!workTimer.endTimestamp) return false;
     const rem = Math.max(0, Math.ceil((workTimer.endTimestamp - Date.now()) / 1000));
 
     if (workTimer.phase === "prep") {
       if (rem <= 0) {
-        // Prep finished -> begin main work countdown
         playCountdownBeep(store.state.soundEnabled, true);
         triggerNativeHaptic();
-        workTimer.phase = "running";
-        workTimer.prepRemaining = 0;
-        workTimer.lastPrepAnnounced = 0;
-        workTimer.remaining = workTimer.duration;
-        workTimer.endTimestamp = Date.now() + workTimer.duration * 1000;
+        enterRunningSide(1);
         emitTick();
         return false;
       }
@@ -204,13 +231,45 @@ export function createWorkTimerController(store, callbacks = {}) {
       return false;
     }
 
+    if (workTimer.phase === "switch_prep") {
+      if (rem <= 0) {
+        playCountdownBeep(store.state.soundEnabled, true);
+        triggerNativeHaptic();
+        enterRunningSide(2);
+        emitTick();
+        return false;
+      }
+      workTimer.prepRemaining = rem;
+      if (rem <= 3 && rem !== workTimer.lastPrepAnnounced) {
+        workTimer.lastPrepAnnounced = rem;
+        playCountdownBeep(store.state.soundEnabled, false);
+        triggerNativeHaptic();
+      }
+      emitTick();
+      return false;
+    }
+
     // phase === "running"
     workTimer.remaining = rem;
     if (rem <= 0) {
+      // If bilateral Side 1 just finished -> automatically begin 5s transition to Side 2
+      if (workTimer.totalSides === 2 && workTimer.sideIndex === 1) {
+        playCountdownBeep(store.state.soundEnabled, true);
+        triggerNativeHaptic();
+        workTimer.phase = "switch_prep";
+        workTimer.prepRemaining = workTimer.switchDuration;
+        workTimer.lastPrepAnnounced = 0;
+        workTimer.remaining = workTimer.duration;
+        workTimer.endTimestamp = Date.now() + workTimer.switchDuration * 1000;
+        emitTick();
+        return false;
+      }
+
       clearTicker();
       workTimer.phase = "done";
       workTimer.endTimestamp = 0;
       workTimer.remaining = 0;
+      cancelNativeTimer();
       const doneLabel = workTimer.label;
       emitTick();
       triggerCompletionFeedback(store.state.soundEnabled);
@@ -221,14 +280,22 @@ export function createWorkTimerController(store, callbacks = {}) {
     return false;
   }
 
-  function startWithPrep(durationSec, label, exerciseId = null) {
+  function startWithPrep(durationSec, label, exerciseId = null, options = {}) {
     clearTicker();
     const sec = Math.max(5, Number(durationSec) || 30);
+    const bilateral = Boolean(options && options.bilateral);
+    const switchSec = Math.max(3, Number(options && options.switchSec) || 5);
+
     workTimer.exerciseId = exerciseId;
     workTimer.label = label || "수행";
+    workTimer.bilateral = bilateral;
+    workTimer.totalSides = bilateral ? 2 : 1;
+    workTimer.sideIndex = 1;
+    workTimer.switchDuration = switchSec;
     workTimer.duration = sec;
     workTimer.remaining = sec;
     workTimer.phase = "prep";
+    workTimer.pausedFromPhase = "running";
     workTimer.prepRemaining = 3;
     workTimer.lastPrepAnnounced = 3;
     workTimer.endTimestamp = Date.now() + 3000;
@@ -242,18 +309,40 @@ export function createWorkTimerController(store, callbacks = {}) {
     }, 150);
   }
 
+  function skipToNextSide() {
+    if (workTimer.totalSides !== 2) return false;
+    if (workTimer.phase !== "running" && workTimer.phase !== "switch_prep" && workTimer.phase !== "prep") return false;
+    if (workTimer.sideIndex >= 2 && workTimer.phase === "running") return false;
+    playCountdownBeep(store.state.soundEnabled, true);
+    triggerNativeHaptic();
+    enterRunningSide(2);
+    emitTick();
+    return true;
+  }
+
   function togglePause() {
-    if (workTimer.phase === "running") {
+    if (workTimer.phase === "running" || workTimer.phase === "switch_prep") {
       syncWithClock();
+      if (workTimer.phase !== "running" && workTimer.phase !== "switch_prep") return;
       clearTicker();
+      workTimer.pausedFromPhase = workTimer.phase;
       workTimer.phase = "paused";
       workTimer.endTimestamp = 0;
+      cancelNativeTimer();
       emitTick();
     } else if (workTimer.phase === "paused") {
       clearTicker();
-      const rem = Math.max(1, workTimer.remaining);
-      workTimer.phase = "running";
+      const targetPhase = workTimer.pausedFromPhase === "switch_prep" ? "switch_prep" : "running";
+      const rem = targetPhase === "switch_prep" ? Math.max(1, workTimer.prepRemaining) : Math.max(1, workTimer.remaining);
+      workTimer.phase = targetPhase;
       workTimer.endTimestamp = Date.now() + rem * 1000;
+      if (targetPhase === "running") {
+        const totalRem =
+          workTimer.sideIndex === 1 && workTimer.totalSides === 2
+            ? rem + workTimer.switchDuration + workTimer.duration
+            : rem;
+        armNativeWorkTimer(totalRem);
+      }
       emitTick();
       workTimer.intervalId = setInterval(() => {
         syncWithClock();
@@ -264,31 +353,43 @@ export function createWorkTimerController(store, callbacks = {}) {
       workTimer.prepRemaining = 0;
       workTimer.endTimestamp = 0;
       workTimer.remaining = workTimer.duration;
+      cancelNativeTimer();
       emitTick();
     }
   }
 
-  function reset(sec = null, exerciseId = null) {
+  function reset(sec = null, exerciseId = null, bilateral = null) {
     clearTicker();
     const s = Math.max(5, Number(sec || workTimer.duration) || 30);
     if (exerciseId !== null) workTimer.exerciseId = exerciseId;
+    if (typeof bilateral === "boolean") {
+      workTimer.bilateral = bilateral;
+      workTimer.totalSides = bilateral ? 2 : 1;
+    }
     workTimer.phase = "idle";
+    workTimer.pausedFromPhase = "running";
+    workTimer.sideIndex = 1;
     workTimer.prepRemaining = 0;
     workTimer.lastPrepAnnounced = 0;
     workTimer.duration = s;
     workTimer.remaining = s;
     workTimer.endTimestamp = 0;
+    cancelNativeTimer();
     emitTick();
   }
 
-  function syncCardTarget(exId, targetSec) {
+  function syncCardTarget(exId, targetSec, bilateral = false) {
     if (!targetSec) return;
-    if (workTimer.phase === "prep" || workTimer.phase === "running" || workTimer.phase === "paused") {
+    if (workTimer.phase === "prep" || workTimer.phase === "running" || workTimer.phase === "switch_prep" || workTimer.phase === "paused") {
       return;
     }
-    if (workTimer.exerciseId !== exId || workTimer.duration !== targetSec) {
+    const nextTotal = bilateral ? 2 : 1;
+    if (workTimer.exerciseId !== exId || workTimer.duration !== targetSec || workTimer.totalSides !== nextTotal) {
       workTimer.exerciseId = exId;
       workTimer.phase = "idle";
+      workTimer.sideIndex = 1;
+      workTimer.bilateral = bilateral;
+      workTimer.totalSides = nextTotal;
       workTimer.duration = targetSec;
       workTimer.remaining = targetSec;
     }
@@ -297,6 +398,7 @@ export function createWorkTimerController(store, callbacks = {}) {
   return {
     workTimer,
     startWithPrep,
+    skipToNextSide,
     togglePause,
     reset,
     syncWithClock,
