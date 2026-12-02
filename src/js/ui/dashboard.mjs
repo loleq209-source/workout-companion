@@ -2,7 +2,7 @@
  * Tab 1 — Screen 1: Today Mission Dashboard Renderer.
  */
 import { getKoreanDateTitle, getWorkoutDateStr } from "../date.mjs";
-import { findPainAlertAlternative } from "../data.mjs";
+import { findPainAlertAlternative, getTrainingProfile } from "../data.mjs";
 
 let editOrderMode = false;
 
@@ -206,22 +206,27 @@ export function renderDashboard({ store, sync, onRenderAll, onSelectExercise, sh
       const isSkipped = !!rec.skipped;
       const doneSetCount = rec.sets.filter(s => s.done).length;
       const totalSetCount = rec.sets.length;
+      const profile = getTrainingProfile(ex);
       const curSet = rec.sets.find(s => !s.done) || rec.sets[0] || {};
-      const w = curSet.weightKg != null ? curSet.weightKg : (ex.defaultWeightKg || 0);
-      const r = curSet.reps || ex.defaultReps || "10회";
-      const restSec = ex.restSec || 60;
-      const specMeta = `${w > 0 ? `${w}kg · ` : ""}${totalSetCount}세트 × ${r} · 휴식 ${restSec}초`;
+      const w = profile.usesWeight && curSet.weightKg != null ? curSet.weightKg : profile.usesWeight ? (ex.defaultWeightKg || 0) : 0;
+      const r = curSet.reps || ex.defaultReps || (profile.isStretch ? "30초" : "10회");
+      const restSec = profile.defaultRestSec;
+      const specMeta = profile.isStretch
+        ? `🧘 이완 · ${totalSetCount}라운드 × ${r} · 호흡/전환 ${restSec}초`
+        : `${w > 0 ? `${w}kg · ` : ""}${totalSetCount}세트 × ${r} · 휴식 ${restSec}초`;
       const painAlt = !isDone && !isSkipped ? findPainAlertAlternative(ex, painAreas) : null;
 
       let badgeHtml = "";
       if (isSkipped) {
         badgeHtml = `<span class="badge badge-muted">⏭ 스킵</span>`;
       } else if (isDone) {
-        badgeHtml = `<span class="badge badge-lime">완료${rec.rpe ? ` · RPE ${rec.rpe}` : ""}</span>`;
+        badgeHtml = profile.isStretch
+          ? `<span class="badge badge-cyan">완료 · 🧘 이완</span>`
+          : `<span class="badge badge-lime">완료${rec.rpe ? ` · RPE ${rec.rpe}` : ""}</span>`;
       } else if (doneSetCount > 0) {
-        badgeHtml = `<span class="badge badge-amber">${doneSetCount}/${totalSetCount}세트</span>`;
+        badgeHtml = `<span class="badge badge-amber">${doneSetCount}/${totalSetCount}${profile.unitLabel}</span>`;
       } else {
-        badgeHtml = `<span class="badge badge-muted">${totalSetCount}세트</span>`;
+        badgeHtml = `<span class="badge ${profile.isStretch ? "badge-cyan" : "badge-muted"}">${profile.isStretch ? `이완 ${totalSetCount}R` : `${totalSetCount}세트`}</span>`;
       }
 
       const editControlsHtml = editOrderMode

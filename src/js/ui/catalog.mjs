@@ -2,7 +2,7 @@
  * Tab 2: Interactive Exercise Catalog, Working Presets, Preference Toggles,
  * Custom Delete, Last Record Hints, and +Add to Today Mission.
  */
-import { PRESETS, getAllExercises, getExerciseTags, getExerciseEffect, renderTagBadgesHtml } from "../data.mjs";
+import { PRESETS, getAllExercises, getExerciseTags, getExerciseEffect, renderTagBadgesHtml, getTrainingProfile } from "../data.mjs";
 
 export function renderCatalog({ store, sync, modals, uiHistory = null, onRenderAll, showToast }) {
   const state = store.state;
@@ -66,13 +66,15 @@ export function renderCatalog({ store, sync, modals, uiHistory = null, onRenderA
       const isCustom = String(ex.id).startsWith("custom_");
       const last = store.getLastRecord(ex.id, ex.name);
       const pref = rec.preference;
+      const profile = getTrainingProfile(effectiveEx);
 
       return `
         <div class="card-surface stack-2 cat-card" data-ex-id="${ex.id}" style="padding:12px 14px; cursor:pointer;">
           <div class="row-between" style="gap:6px;">
             <div class="row-gap" style="gap:5px; min-width:0; flex:1; flex-wrap:wrap;">
               <span class="badge ${ex.mode === "home" ? "badge-lime" : "badge-purple"}">${ex.mode === "home" ? "🏠 홈트" : "🏋️ 기구"}</span>
-              <span class="badge badge-muted" style="max-width:140px; overflow:hidden; text-overflow:ellipsis;">${ex.equipment}</span>
+              <span class="badge ${profile.isStretch ? "badge-cyan" : "badge-muted"}">${profile.badgeIcon} ${profile.badgeLabel}</span>
+              <span class="badge badge-muted" style="max-width:120px; overflow:hidden; text-overflow:ellipsis;">${ex.equipment}</span>
               ${last ? `<span class="badge badge-muted" style="font-size:10px;">최근 ${last.date.slice(5)}</span>` : ""}
             </div>
             <div class="row-gap" style="gap:4px; flex-shrink:0;">
@@ -85,7 +87,7 @@ export function renderCatalog({ store, sync, modals, uiHistory = null, onRenderA
           <div class="row-between" style="gap:8px; align-items:flex-end;">
             <div style="min-width:0; flex:1;">
               <div style="font-size:15px; font-weight:800; color:#fff; word-break:keep-all;">${ex.name}</div>
-              <div style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">${ex.targetMuscle} · ${ex.defaultSets}세트 × ${ex.defaultReps}</div>
+              <div style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">${ex.targetMuscle} · ${ex.defaultSets}${profile.unitLabel} × ${ex.defaultReps} · ${profile.isStretch ? "RPE 제외" : `휴식 ${profile.defaultRestSec}초`}</div>
               <div class="cat-tag-row">${renderTagBadgesHtml(getExerciseTags(ex), "card-tag-pill")}</div>
               <div class="cat-effect-line">💡 ${getExerciseEffect(ex)}</div>
             </div>

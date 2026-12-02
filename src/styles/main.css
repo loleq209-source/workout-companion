@@ -1419,6 +1419,11 @@ body {
   border-color: #a3e635;
   color: #050507;
 }
+.cal-day-cell.is-recovery-only {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(56, 189, 248, 0.48);
+  color: #bae6fd;
+}
 .cal-day-cell.is-today {
   box-shadow: 0 0 0 1.5px #ffffff inset;
 }
@@ -1708,4 +1713,91 @@ body {
   .card-viewport-shell > .stack-2 {
     margin-top: 0 !important;
   }
+}
+
+/* Stretch / Mobility vs Strength Methodology Distinction */
+.badge-cyan {
+  background: rgba(56, 189, 248, 0.14);
+  color: #7dd3fc;
+  border: 1px solid rgba(56, 189, 248, 0.36);
+}
+.training-criteria-pill {
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  padding: 2px 7px;
+  border-radius: 7px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.training-criteria-pill.is-stretch {
+  background: rgba(56, 189, 248, 0.1);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  color: #bae6fd;
+}
+.slim-control-box.is-stretch-box {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 5px 9px;
+  border-color: rgba(56, 189, 248, 0.28);
+  background: linear-gradient(180deg, rgba(56, 189, 248, 0.06) 0%, rgba(20, 20, 22, 0.95) 100%);
+}
+.slim-control-box.is-stretch-box .work-timer-btn {
+  height: 30px;
+  min-height: 30px;
+  font-size: 12px;
+}
+.slim-control-box.is-stretch-box .work-timer-mini-pill {
+  height: 19px;
+  font-size: 9px;
+}
+.stretch-step-btn {
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 6px;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  background: rgba(56, 189, 248, 0.12);
+  color: #7dd3fc;
+  font-size: 9.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.btn-primary.is-stretch-cta {
+  background: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 100%);
+  color: #04131c;
+  box-shadow: 0 4px 16px rgba(56, 189, 248, 0.28);
+  height: 40px;
+  min-height: 40px;
+}
+.card-viewport-shell:has(.is-stretch-box) .card-coach-step {
+  font-size: 10.5px;
+  line-height: 1.18;
+}
+.card-viewport-shell:has(.is-stretch-box) .card-coach-ox {
+  padding: 2px 7px;
+  font-size: 10px;
+  line-height: 1.18;
+}
+.card-viewport-shell:has(.is-stretch-box) .card-coach-list {
+  padding: 4px 7px;
+  gap: 2px;
+}
+.modal-rule-hint {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.35;
+  padding: 6px 9px;
+  border-radius: 9px;
+}
+.modal-rule-hint.is-stretch {
+  background: rgba(56, 189, 248, 0.1);
+  border: 1px solid rgba(56, 189, 248, 0.32);
+  color: #bae6fd;
+}
+.modal-rule-hint.is-strength {
+  background: rgba(163, 230, 53, 0.08);
+  border: 1px solid rgba(163, 230, 53, 0.26);
+  color: #d9f99d;
 }

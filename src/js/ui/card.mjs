@@ -2,7 +2,7 @@
  * Tab 1 — Screen 2: Ultra-Compact 1-Screen Sequential Workout Card,
  * Interactive Set Undo Dots, Swipe Navigation, and Step Bar.
  */
-import { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, parseTimedSeconds, isBilateralTimedExercise, findPainAlertAlternative, getExerciseTags, getExerciseEffect, renderTagBadgesHtml } from "../data.mjs";
+import { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, parseTimedSeconds, isBilateralTimedExercise, findPainAlertAlternative, getExerciseTags, getExerciseEffect, renderTagBadgesHtml, getTrainingProfile } from "../data.mjs";
 import { getTodayStr, getWorkoutDateStr } from "../date.mjs";
 import { playTapSound } from "../bridge.mjs";
 
@@ -79,7 +79,7 @@ export function updateWorkTimerDom(wt) {
         : `${sidePrefix}▶ ${wt.remaining}초 재개`;
   } else if (wt.phase === "done") {
     btn.classList.add("is-done");
-    btn.textContent = `✅ ${targetLabel} 완료 · 탭하여 세트 체크`;
+    btn.textContent = `✅ ${targetLabel} 완료 · 탭하여 기록 체크`;
   } else {
     btn.textContent = `⏱ ${targetLabel} 수행 시작`;
   }
@@ -269,19 +269,26 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
       `
       : "";
 
+    const profile = getTrainingProfile(ex);
     let middleControlsHtml = "";
     if (isStretch) {
+      const isTimedStretch = String(currentReps).includes("초");
       middleControlsHtml = `
         ${skippedBannerHtml}
         ${prevRecordHtml}
-        <div class="slim-control-box" style="display:flex; flex-direction:column; gap:7px; padding:8px 12px;">
-          <div style="display:flex; align-items:center; justify-content:space-between;">
-            <span style="font-size:12px; font-weight:800; color:var(--text-soft);">
-              ${curSetNum} / ${rec.sets.length}세트 · 목표 ${currentReps}
+        <div class="slim-control-box is-stretch-box">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:4px; flex-wrap:nowrap;">
+            <span style="font-size:11.5px; font-weight:800; color:#7dd3fc; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+              🧘 ${curSetNum}/${rec.sets.length}라운드 · ${currentReps}
             </span>
-            <div class="row-gap" style="gap:2px;">${setDotsHtml}</div>
+            <div class="row-gap" style="gap:3px; flex-shrink:0;">
+              <button type="button" class="btn-tap stretch-step-btn" data-card-action="step-reps" data-delta="-1" aria-label="유지 시간 또는 횟수 줄이기">${isTimedStretch ? "-5초" : "-1"}</button>
+              <button type="button" class="btn-tap stretch-step-btn" data-card-action="step-reps" data-delta="1" aria-label="유지 시간 또는 횟수 늘리기">${isTimedStretch ? "+5초" : "+1"}</button>
+              <div class="row-gap" style="gap:2px; margin-left:2px;">${setDotsHtml}</div>
+            </div>
           </div>
           ${workTimerHtml}
+          <div class="training-criteria-pill is-stretch">🧘 ${profile.badgeLabel} · ${profile.criteriaShort}</div>
         </div>
       `;
     } else {
@@ -491,10 +498,10 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
             </div>
           </div>
 
-          <!-- 6. Bottom Utility Bar: Tempo (Left) + Dislike & Swap Controls (Right) -->
+          <!-- 6. Bottom Utility Bar: Tempo / Criteria (Left) + Dislike & Swap Controls (Right) -->
           <div style="display:flex; align-items:center; justify-content:space-between; min-height:30px; background:var(--card-2); border:1px solid var(--border); border-radius:9px; padding:3px 7px; gap:5px;">
             <div style="display:flex; align-items:center; gap:4px; min-width:0; flex-shrink:1;">
-              <span style="font-size:10.5px; font-weight:800; color:var(--text-soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">⏱ ${tempo}</span>
+              <span style="font-size:10.5px; font-weight:800; color:${profile.isStretch ? "#7dd3fc" : "var(--text-soft)"}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${profile.isStretch ? `🌬️ ${profile.badgeLabel} · ${tempo}` : `⏱ ${tempo} · 💪 휴식 ${profile.defaultRestSec}초 · RPE`}</span>
               ${enriched && enriched.unilateral ? `<span class="badge badge-purple" style="font-size:9px; padding:1px 5px; flex-shrink:0;">좌우</span>` : ""}
             </div>
             <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
@@ -762,6 +769,14 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
 
     const completeBtn = document.getElementById("cardSetCompleteBtn");
     if (completeBtn) {
+      if (isWarmupOrStretch(ex)) {
+        completeBtn.classList.add("is-stretch-cta");
+        if (completeBtn.textContent && completeBtn.textContent.includes("세트")) {
+          completeBtn.textContent = completeBtn.textContent.replace(/세트/g, "라운드").replace(/^✓/, "🧘");
+        }
+      } else {
+        completeBtn.classList.remove("is-stretch-cta");
+      }
       completeBtn.addEventListener("click", () => {
         if (workTimerCtrl && workTimerCtrl.workTimer.exerciseId === ex.id && workTimerCtrl.workTimer.phase !== "idle") {
           const activeIdx = rec.sets.findIndex(s => !s.done);

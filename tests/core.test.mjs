@@ -5,7 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { formatLocalDate, addDaysLocal, parseLocalDateNoon, getWorkoutDateStr } from "../src/js/date.mjs";
-import { EXERCISES, ENRICHED_DB, getMuscleGroup, isWarmupOrStretch, resolveAssetBase, parseTimedSeconds, isBilateralTimedExercise, getExerciseTags, getExerciseEffect, getTagTone, renderTagBadgesHtml, matchesTagFilter } from "../src/js/data.mjs";
+import { EXERCISES, ENRICHED_DB, getMuscleGroup, isWarmupOrStretch, resolveAssetBase, parseTimedSeconds, isBilateralTimedExercise, getExerciseTags, getExerciseEffect, getTagTone, renderTagBadgesHtml, matchesTagFilter, getTrainingProfile } from "../src/js/data.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const enrichedJson = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../data/exercises_enriched_34.json"), "utf8"));
@@ -1156,4 +1156,131 @@ test("Drive sync preserves newer built-in tags, effect, and cues when remote enr
   // Unknown/future remote exercise entry is still imported
   assert.deepEqual(getExerciseTags("custom_remote_future"), ["#테스트", "고립", "🔇 무소음"]);
   delete ENRICHED_DB.custom_remote_future;
+});
+
+test("Separate training methodology rules apply cleanly between stretches/SMR and strength/core exercises", () => {
+  // 1. getTrainingProfile separates stretches/decompression vs strength/stability exercises
+  const gluteStretch = EXERCISES.find(x => x.id === "home_smr_glute");
+  const deadHang = EXERCISES.find(x => x.id === "home_dead_hang");
+  const kbHalo = EXERCISES.find(x => x.id === "home_kb_halo");
+  const pushup = EXERCISES.find(x => x.id === "home_deep_pushup");
+
+  const stretchProf = getTrainingProfile(gluteStretch);
+  assert.equal(stretchProf.type, "stretch");
+  assert.equal(stretchProf.isStretch, true);
+  assert.equal(stretchProf.unitLabel, "라운드");
+  assert.equal(stretchProf.badgeLabel, "스트레칭·이완");
+  assert.equal(stretchProf.usesRestTimer, false);
+  assert.equal(stretchProf.usesWeight, false);
+  assert.equal(stretchProf.usesRpe, false);
+  assert.equal(stretchProf.countsTowardStrengthLoad, false);
+
+  const deadHangProf = getTrainingProfile(deadHang);
+  assert.equal(deadHangProf.type, "stretch");
+  assert.equal(deadHangProf.badgeLabel, "척추 감압·이완");
+  assert.equal(deadHangProf.defaultRestSec, 45);
+  assert.equal(deadHangProf.usesWeight, false);
+
+  // Active warmups/stability movements remain strength exercises
+  const haloProf = getTrainingProfile(kbHalo);
+  assert.equal(haloProf.type, "strength");
+  assert.equal(haloProf.unitLabel, "세트");
+  assert.equal(haloProf.usesRestTimer, true);
+  assert.equal(haloProf.usesWeight, true);
+  assert.equal(haloProf.usesRpe, true);
+
+  assert.equal(getTrainingProfile(pushup).type, "strength");
+
+  // 2. Stretch thoracic rotation avoids numeric weightlifting tempo notation
+  assert.notEqual(ENRICHED_DB.home_thoracic_rot.tempo, "2-2-2");
+  assert.ok(ENRICHED_DB.home_thoracic_rot.tempo.includes("호흡"));
+
+  // 3. Volume presets separate round/hold presets (0kg) for stretches from hypertrophy sets for strength
+  const thoracicStretch = EXERCISES.find(x => x.id === "home_smr_thoracic");
+  const stretchPresets = getVolumePresetsForExercise(gluteStretch);
+  assert.equal(stretchPresets.length, 3);
+  assert.ok(stretchPresets.every(p => p.weightKg === 0 && p.label.includes("라운드")));
+  assert.equal(stretchPresets[0].sets, 1);
+  assert.equal(stretchPresets[0].reps, "좌우 각 30초");
+  assert.equal(stretchPresets[2].sets, 3);
+  assert.equal(stretchPresets[2].reps, "좌우 각 60초");
+
+  assert.equal(getVolumePresetsForExercise(thoracicStretch)[2].reps, "60초");
+
+  const hangPresets = getVolumePresetsForExercise(deadHang);
+  assert.equal(hangPresets[2].reps, "45초");
+
+  const strengthPresets = getVolumePresetsForExercise(pushup);
+  assert.ok(strengthPresets.every(p => p.label.includes("세트")));
+
+  // 4. Store enforces weightKg=0, rpe=null on stretches and retains tag presets across reload
+  const today = getWorkoutDateStr();
+  const store = createStore(makeMemoryStorage({
+    sessionDate: today,
+    preset: "tag_quiet",
+    todayRoutine: {
+      date: today,
+      title: "혼합 루틴",
+      mode: "home",
+      items: [
+        { id: "home_smr_glute", sets: 2, reps: "45초", weightKg: 20 },
+        { id: "home_deep_pushup", sets: 3, reps: "10회" }
+      ]
+    },
+    records: {
+      home_smr_glute: {
+        sets: [{ weightKg: 15, reps: "45초", done: true }, { weightKg: 15, reps: "45초", done: true }],
+        isCompleted: true,
+        rpe: 8,
+        lastUpdatedDate: today
+      }
+    }
+  }));
+  assert.equal(store.state.preset, "tag_quiet");
+  const routineEx = store.getTodayRoutineExercises();
+  assert.equal(routineEx[0].defaultWeightKg, 0);
+  const normalizedStretchRec = store.getRecord(routineEx[0], today);
+  assert.equal(normalizedStretchRec.rpe, null);
+  assert.ok(normalizedStretchRec.sets.every(s => s.weightKg === 0));
+
+  // 5. History analytics excludes stretches from strength PRs and marks recovery-only days distinctly
+  const recoveryDay = addDaysLocal(today, -1);
+  const strengthDay = today;
+  const analytics = computeHistoryAnalytics(
+    [
+      {
+        date: recoveryDay,
+        exercises: [
+          { id: "home_smr_glute", name: "폼롤러 4자 둔근·이상근 이완", completedSets: 10, plannedSets: 10, plannedReps: "45초", isCompleted: true },
+          { id: "home_dead_hang", name: "치닝디핑 데드행", completedSets: 3, plannedSets: 3, plannedReps: "30초", isCompleted: true }
+        ]
+      },
+      {
+        date: strengthDay,
+        exercises: [
+          { id: "home_smr_thoracic", name: "폼롤러 흉추 신전", completedSets: 2, plannedSets: 2, plannedReps: "45초", isCompleted: true },
+          { id: "home_goblet_squat", name: "케틀벨 고블릿 스쿼트", completedSets: 4, plannedSets: 4, actualWeightKg: 14, plannedReps: "12회", rpe: 7, isCompleted: true }
+        ]
+      }
+    ],
+    EXERCISES,
+    today
+  );
+
+  // Stretches never appear in strength PR selector
+  assert.equal(analytics.exercisePrs.some(p => isWarmupOrStretch(EXERCISES.find(x => x.id === p.id) || p)), false);
+  assert.equal(analytics.exercisePrs.some(p => p.id === "home_goblet_squat"), true);
+
+  const recCal = analytics.calendarDays.find(d => d.date === recoveryDay);
+  assert.ok(recCal);
+  assert.equal(recCal.isRecoveryOnly, true);
+  assert.equal(recCal.completedStrengthSets, 0);
+  assert.equal(recCal.completedStretchRounds, 13);
+  assert.equal(recCal.level, 1); // Recovery-only day stays level 1 regardless of round count
+
+  const strCal = analytics.calendarDays.find(d => d.date === strengthDay);
+  assert.ok(strCal);
+  assert.equal(strCal.isRecoveryOnly, false);
+  assert.equal(strCal.completedStrengthSets, 4);
+  assert.equal(strCal.completedStretchRounds, 2);
 });

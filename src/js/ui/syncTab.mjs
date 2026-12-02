@@ -3,7 +3,7 @@
  * Sound & Timer Settings, and Expandable Session History.
  */
 import { calculateWorkoutMetrics, computeSessionStss, computeHistoryAnalytics } from "../metrics.mjs";
-import { getAllExercises } from "../data.mjs";
+import { getAllExercises, isWarmupOrStretch } from "../data.mjs";
 import { formatLocalTimeHHMM } from "../date.mjs";
 
 const expandedDates = new Set();
@@ -159,10 +159,14 @@ export function renderProgressAnalyticsCard(store) {
         ${analytics.calendarDays
           .map(d => {
             const cls = d.level > 0 ? `lvl-${d.level}` : "";
+            const recoveryCls = d.isRecoveryOnly ? "is-recovery-only" : "";
             const todayCls = d.isToday ? "is-today" : "";
             const dayNum = Number(d.date.slice(8));
+            const daySummary = d.isRecoveryOnly
+              ? `이완 ${d.completedStretchRounds || 0}라운드`
+              : `근력 ${d.completedStrengthSets || d.completedSets || 0}세트${d.completedStretchRounds > 0 ? ` · 이완 ${d.completedStretchRounds}R` : ""} · sTSS ${d.stss}`;
             return `
-              <button type="button" class="btn-tap cal-day-cell ${cls} ${todayCls}" data-cal-date="${d.date}" title="${d.date} · sTSS ${d.stss}">
+              <button type="button" class="btn-tap cal-day-cell ${cls} ${recoveryCls} ${todayCls}" data-cal-date="${d.date}" title="${d.date} · ${daySummary}">
                 <span>${dayNum}</span>
               </button>
             `;
@@ -251,6 +255,8 @@ export function renderHistoryList(store) {
     return;
   }
 
+  const allById = new Map(getAllExercises(store.state.customExercises).map(x => [x.id, x]));
+
   container.innerHTML = history
     .slice(-10)
     .reverse()
@@ -260,12 +266,17 @@ export function renderHistoryList(store) {
       const isExpanded = expandedDates.has(h.date);
       const exRows = (h.exercises || h.items || [])
         .map(e => {
-          const w = e.actualWeightKg > 0 ? `${e.actualWeightKg}kg · ` : "";
-          const rpe = e.rpe != null ? `RPE ${e.rpe}` : "이완/미기록";
+          const exMeta = e.id ? allById.get(e.id) : null;
+          const isStretchItem = isWarmupOrStretch(exMeta || e);
+          const w = !isStretchItem && e.actualWeightKg > 0 ? `${e.actualWeightKg}kg · ` : "";
+          const setsCnt = e.completedSets || e.plannedSets || 1;
+          const unitStr = isStretchItem ? "라운드" : "세트";
+          const rpe = isStretchItem ? "이완 완료" : (e.rpe != null ? `RPE ${e.rpe}` : "RPE 미기록");
+          const rpeColor = isStretchItem ? "#7dd3fc" : "var(--accent)";
           return `
             <div class="row-between" style="font-size:11px; padding:4px 0; border-bottom:1px solid rgba(255,255,255,0.05);">
               <span style="color:${e.isCompleted ? "#fff" : "var(--text-muted)"};">${e.isCompleted ? "✓" : "○"} ${e.name}</span>
-              <span class="tabular-nums" style="color:var(--text-muted); flex-shrink:0; margin-left:6px;">${w}${e.completedSets || 0}세트 · <strong style="color:var(--accent);">${rpe}</strong></span>
+              <span class="tabular-nums" style="color:var(--text-muted); flex-shrink:0; margin-left:6px;">${w}${setsCnt}${unitStr} · <strong style="color:${rpeColor};">${rpe}</strong></span>
             </div>
           `;
         })

@@ -84,8 +84,37 @@ const PRIORITY_HOME_IDS = new Set([
 
 export function getVolumePresetsForExercise(ex) {
   if (!ex) return [];
-  const defaultWeight = typeof ex.defaultWeightKg === "number" ? ex.defaultWeightKg : 0;
   const defaultReps = ex.defaultReps || "10회";
+  if (isWarmupOrStretch(ex)) {
+    const isTimed = String(defaultReps).includes("초");
+    const hasPrefix = String(defaultReps).includes("좌우") || String(defaultReps).includes("각");
+    const prefix = hasPrefix ? "좌우 각 " : "";
+    const deepSec = ex.id === "home_dead_hang" ? "45초" : "60초";
+    return [
+      {
+        id: "stretch_1",
+        label: "가볍게 1라운드",
+        sets: 1,
+        reps: isTimed ? `${prefix}30초` : defaultReps,
+        weightKg: 0
+      },
+      {
+        id: "stretch_2",
+        label: "표준 2라운드",
+        sets: 2,
+        reps: defaultReps,
+        weightKg: 0
+      },
+      {
+        id: "stretch_3",
+        label: "깊게 3라운드",
+        sets: 3,
+        reps: isTimed ? `${prefix}${deepSec}` : defaultReps,
+        weightKg: 0
+      }
+    ];
+  }
+  const defaultWeight = typeof ex.defaultWeightKg === "number" ? ex.defaultWeightKg : 0;
   const presets = [
     { id: "light_2", label: "가볍게 2세트", sets: 2, reps: defaultReps, weightKg: defaultWeight },
     { id: "std_3", label: "표준 3세트", sets: 3, reps: defaultReps, weightKg: defaultWeight },

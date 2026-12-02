@@ -275,3 +275,53 @@ export function matchesTagFilter(ex, filterId) {
   }
   return true;
 }
+
+/**
+ * Returns separated training methodology profile for stretches/SMR/decompression
+ * vs. main strength/core/conditioning movements.
+ */
+export function getTrainingProfile(ex) {
+  const isStretch = isWarmupOrStretch(ex);
+  const id = (ex && ex.id) || "";
+  const restSec =
+    ex && typeof ex.restSec === "number" && ex.restSec > 0
+      ? ex.restSec
+      : isStretch
+        ? 15
+        : 60;
+  if (isStretch) {
+    const isDecompression = id === "home_dead_hang";
+    return {
+      type: "stretch",
+      isStretch: true,
+      badgeIcon: "🧘",
+      badgeLabel: isDecompression ? "척추 감압·이완" : "스트레칭·이완",
+      unitLabel: "라운드",
+      criteriaShort: isDecompression
+        ? "감압·심호흡 · 반동 금지 · RPE 제외"
+        : "호흡·무반동 · 통증 전 범위 · RPE 제외",
+      progressionRule: isDecompression
+        ? "악력 한계 전 안전 착지 · 호흡 유지 시간 점진 연장"
+        : "반동 없이 호흡에 맞춰 30~60초 유지 · 통증 시 즉시 중단",
+      defaultRestSec: restSec,
+      usesRestTimer: false,
+      usesWeight: false,
+      usesRpe: false,
+      countsTowardStrengthLoad: false
+    };
+  }
+  return {
+    type: "strength",
+    isStretch: false,
+    badgeIcon: "💪",
+    badgeLabel: "근력·코어 운동",
+    unitLabel: "세트",
+    criteriaShort: `자세·템포 통제 · 휴식 ${restSec}초 · RPE 기록`,
+    progressionRule: "안정적 템포·가동범위 우선 · 목표 달성 시 중량·세트 점진 과부하",
+    defaultRestSec: restSec,
+    usesRestTimer: true,
+    usesWeight: true,
+    usesRpe: true,
+    countsTowardStrengthLoad: true
+  };
+}

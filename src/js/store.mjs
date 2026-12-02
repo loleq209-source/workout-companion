@@ -87,8 +87,22 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
   }
   syncDislikedList();
 
-  // Validate preset id against known catalog presets
-  if (!["all_catalog", "today_ai", "warmup", "upper_core", "lower_core", "riding_recovery", "custom"].includes(state.preset)) {
+  // Validate preset id against known catalog & tag filter presets
+  if (
+    ![
+      "all_catalog",
+      "today_ai",
+      "warmup",
+      "upper_core",
+      "lower_core",
+      "riding_recovery",
+      "custom",
+      "tag_quiet",
+      "tag_riding",
+      "tag_posture",
+      "tag_joint_safe"
+    ].includes(state.preset)
+  ) {
     state.preset = "all_catalog";
   }
 
@@ -206,9 +220,10 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
    */
   function getRecord(ex, currentToday = getTodayStr()) {
     if (!ex || !ex.id) return { sets: [], isCompleted: false, rpe: null, preference: null, preferenceNote: "" };
-    const targetSets = Math.max(1, Number(ex.defaultSets) || 3);
-    const targetReps = ex.defaultReps || "10회";
-    const fallbackWeight = typeof ex.defaultWeightKg === "number" ? ex.defaultWeightKg : 0;
+    const isStretch = isWarmupOrStretch(ex);
+    const targetSets = Math.max(1, Number(ex.defaultSets) || (isStretch ? 2 : 3));
+    const targetReps = ex.defaultReps || (isStretch ? "30초" : "10회");
+    const fallbackWeight = isStretch ? 0 : (typeof ex.defaultWeightKg === "number" ? ex.defaultWeightKg : 0);
 
     let rec = state.records[ex.id];
     if (!rec) {
@@ -282,6 +297,13 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
       }
     }
 
+    if (isStretch) {
+      rec.rpe = null;
+      rec.sets.forEach(s => {
+        if (s) s.weightKg = 0;
+      });
+    }
+
     return rec;
   }
 
@@ -297,14 +319,15 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
       seen.add(resolvedId);
       const found = all.find(x => x.id === resolvedId);
       const hasRoutineWeight = typeof it.weightKg === "number";
+      const isFoundStretch = found ? isWarmupOrStretch(found) : false;
       if (found) {
         list.push(
           Object.assign({}, found, {
             defaultSets: it.sets || found.defaultSets,
             defaultReps: it.reps || found.defaultReps,
-            defaultWeightKg: hasRoutineWeight ? it.weightKg : found.defaultWeightKg,
-            routineWeightKg: hasRoutineWeight ? it.weightKg : null,
-            restSec: it.restSec || found.restSec,
+            defaultWeightKg: isFoundStretch ? 0 : (hasRoutineWeight ? it.weightKg : found.defaultWeightKg),
+            routineWeightKg: isFoundStretch ? null : (hasRoutineWeight ? it.weightKg : null),
+            restSec: it.restSec || found.restSec || (isFoundStretch ? 15 : 60),
             reason: it.reason || "",
             isExtra: !!it.isExtra,
             extraReason: it.extraReason || "",
@@ -315,6 +338,7 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
           })
         );
       } else {
+        const isUnknownStretch = isWarmupOrStretch({ id: resolvedId, category: it.category || "" });
         list.push({
           id: resolvedId,
           name: it.label || it.name || resolvedId,
@@ -322,11 +346,11 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
           category: it.category || "근력",
           equipment: it.equipment || "맨몸/소도구",
           targetMuscle: it.targetMuscle || "전신",
-          defaultSets: it.sets || 3,
-          defaultReps: it.reps || "10회",
-          defaultWeightKg: hasRoutineWeight ? it.weightKg : 0,
-          routineWeightKg: hasRoutineWeight ? it.weightKg : null,
-          restSec: it.restSec || 60,
+          defaultSets: it.sets || (isUnknownStretch ? 2 : 3),
+          defaultReps: it.reps || (isUnknownStretch ? "30초" : "10회"),
+          defaultWeightKg: isUnknownStretch ? 0 : (hasRoutineWeight ? it.weightKg : 0),
+          routineWeightKg: isUnknownStretch ? null : (hasRoutineWeight ? it.weightKg : null),
+          restSec: it.restSec || (isUnknownStretch ? 15 : 60),
           reason: it.reason || "",
           isExtra: !!it.isExtra,
           extraReason: it.extraReason || "",
@@ -523,8 +547,8 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
           label: x.name,
           sets: x.defaultSets,
           reps: x.defaultReps,
-          weightKg: typeof x.defaultWeightKg === "number" ? x.defaultWeightKg : undefined,
-          restSec: x.restSec || 60,
+          weightKg: isWarmupOrStretch(x) ? undefined : (typeof x.defaultWeightKg === "number" ? x.defaultWeightKg : undefined),
+          restSec: x.restSec || (isWarmupOrStretch(x) ? 15 : 60),
           reason: x.reason || "",
           ...(x.isExtra ? { isExtra: true, extraReason: x.extraReason || "" } : {})
         }))
@@ -544,8 +568,8 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
             label: found.name,
             sets: found.defaultSets,
             reps: found.defaultReps,
-            weightKg: typeof found.defaultWeightKg === "number" ? found.defaultWeightKg : undefined,
-            restSec: found.restSec || 60
+            weightKg: isWarmupOrStretch(found) ? undefined : (typeof found.defaultWeightKg === "number" ? found.defaultWeightKg : undefined),
+            restSec: found.restSec || (isWarmupOrStretch(found) ? 15 : 60)
           });
         }
       });
@@ -573,17 +597,18 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
     const oldRec = getRecord(oldEx, todayDate);
     const oldDoneCount = Array.isArray(oldRec.sets) ? oldRec.sets.filter(s => s && s.done).length : 0;
 
-    // 2. Determine optimal weight from prior history (or altEx defaults)
+    // 2. Determine optimal weight from prior history (or altEx defaults; always 0 for stretches)
+    const isAltStretch = isWarmupOrStretch(altEx);
     const prevHist = getLastRecord(altEx.id, altEx.name, todayDate);
-    let targetWeight = typeof altEx.defaultWeightKg === "number" ? altEx.defaultWeightKg : null;
-    if (prevHist && prevHist.data) {
+    let targetWeight = isAltStretch ? 0 : (typeof altEx.defaultWeightKg === "number" ? altEx.defaultWeightKg : null);
+    if (!isAltStretch && prevHist && prevHist.data) {
       const histW = prevHist.data.actualWeightKg ?? prevHist.data.plannedWeightKg;
       if (typeof histW === "number" && histW > 0) targetWeight = histW;
     }
 
-    const baseSets = altEx.defaultSets || 3;
+    const baseSets = altEx.defaultSets || (isAltStretch ? 2 : 3);
     const remainingSets = oldDoneCount > 0 ? Math.max(1, baseSets - oldDoneCount) : baseSets;
-    const targetReps = (prevHist && prevHist.data && prevHist.data.plannedReps) || altEx.defaultReps || "10회";
+    const targetReps = (prevHist && prevHist.data && prevHist.data.plannedReps) || altEx.defaultReps || (isAltStretch ? "30초" : "10회");
     const originalId = prevItem.swappedFrom || prevItem.id;
     const undoItem = prevItem.undoItem ? Object.assign({}, prevItem.undoItem) : Object.assign({}, prevItem);
     const reasonTag =
@@ -594,8 +619,8 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
       label: altEx.name,
       sets: remainingSets,
       reps: targetReps,
-      weightKg: typeof targetWeight === "number" ? targetWeight : undefined,
-      restSec: altEx.restSec || 60,
+      weightKg: isAltStretch ? undefined : (typeof targetWeight === "number" ? targetWeight : undefined),
+      restSec: altEx.restSec || (isAltStretch ? 15 : 60),
       reason: reasonTag,
       swappedFrom: originalId,
       swapReason,

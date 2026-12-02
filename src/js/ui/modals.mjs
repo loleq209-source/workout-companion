@@ -1,7 +1,7 @@
 /**
  * Modals controller: RPE Bottom Sheet, Rich 3-Step Guide & Frame Player Modal, and Custom Exercise Modal.
  */
-import { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, getAllExercises, findPainAlertAlternative, getExerciseTags, getExerciseEffect, renderTagBadgesHtml } from "../data.mjs";
+import { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, getAllExercises, findPainAlertAlternative, getExerciseTags, getExerciseEffect, renderTagBadgesHtml, getTrainingProfile } from "../data.mjs";
 import { getTodayStr, getWorkoutDateStr } from "../date.mjs";
 import { getSwapCandidates } from "../swapEngine.mjs";
 import { EXTRA_MODES, getVolumePresetsForExercise, recommendExtraExercises } from "../recommendEngine.mjs";
@@ -99,15 +99,18 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
 
       <div class="row-between" style="flex-wrap:wrap; gap:6px;">
         <div class="row-gap" style="flex-wrap:wrap; gap:5px;">
+          <span class="badge ${getTrainingProfile(ex).isStretch ? "badge-cyan" : "badge-muted"}">${getTrainingProfile(ex).badgeIcon} ${getTrainingProfile(ex).badgeLabel}</span>
           <span class="badge badge-muted">${ex.equipment || "맨몸/소도구"}</span>
           <span class="badge badge-lime">${ex.targetMuscle || "전신"}</span>
-          ${lastRec ? `<span class="badge badge-purple">최근 ${lastRec.date.slice(5)} · RPE ${lastRec.data.rpe ?? "-"}</span>` : ""}
+          ${lastRec ? `<span class="badge badge-purple">최근 ${lastRec.date.slice(5)}${getTrainingProfile(ex).usesRpe ? ` · RPE ${lastRec.data.rpe ?? "-"}` : " · 이완 완료"}</span>` : ""}
         </div>
         <div class="row-gap" style="gap:4px;">
           <button type="button" data-gm-action="set-pref" data-pref="like" class="btn-tap badge ${pref === "like" ? "badge-lime" : "badge-muted"}" style="padding:4px 8px;">⭐ 선호</button>
           <button type="button" data-gm-action="set-pref" data-pref="dislike" class="btn-tap badge ${pref === "dislike" ? "badge-rose" : "badge-muted"}" style="padding:4px 8px;">⚠️ 비선호</button>
         </div>
       </div>
+
+      <div class="modal-rule-hint ${getTrainingProfile(ex).isStretch ? "is-stretch" : "is-strength"}">${getTrainingProfile(ex).badgeIcon} ${getTrainingProfile(ex).progressionRule}</div>
 
       ${
         phases.length > 0
@@ -119,7 +122,7 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
             <div style="font-size:12px; line-height:1.45; color:var(--text-soft); padding:4px 6px; border-radius:8px; ${guideViewMode === "frame" && guideFrameIdx === i ? "background:rgba(163,230,53,0.08); border:1px solid rgba(163,230,53,0.28);" : ""}">
               <strong style="color:${guideViewMode === "frame" && guideFrameIdx === i ? "var(--accent)" : "#fff"};">${p.step || i + 1}. [${p.title}]</strong>
               <span>${p.cue}</span>
-              ${p.breath ? `<div style="font-size:10.5px; color:var(--text-muted); margin-top:2px;">💨 ${p.breath} · ⏱ ${p.tempo || ""}</div>` : ""}
+              ${p.breath ? `<div style="font-size:10.5px; color:var(--text-muted); margin-top:2px;">💨 ${p.breath}${p.tempo ? ` · ${isWarmupOrStretch(ex) ? "🌬️" : "⏱"} ${p.tempo}` : ""}</div>` : ""}
             </div>
           `
             )
@@ -348,9 +351,23 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
     const nameEl = document.getElementById("quickAddSelectedName");
     const metaEl = document.getElementById("quickAddSelectedMeta");
 
-    if (setsEl) setsEl.value = String(ex.defaultSets || 3);
-    if (repsEl) repsEl.value = String(ex.defaultReps || "10회");
-    if (weightEl) weightEl.value = String(typeof ex.defaultWeightKg === "number" ? ex.defaultWeightKg : 0);
+    const profile = getTrainingProfile(ex);
+    if (setsEl) setsEl.value = String(ex.defaultSets || (profile.isStretch ? 2 : 3));
+    if (repsEl) repsEl.value = String(ex.defaultReps || (profile.isStretch ? "30초" : "10회"));
+    if (weightEl) {
+      weightEl.value = profile.usesWeight ? String(typeof ex.defaultWeightKg === "number" ? ex.defaultWeightKg : 0) : "0";
+      weightEl.disabled = !profile.usesWeight;
+      weightEl.style.opacity = profile.usesWeight ? "1" : "0.45";
+    }
+    const qaSetsLabel = document.getElementById("quickAddSetsLabel");
+    if (qaSetsLabel) qaSetsLabel.textContent = profile.isStretch ? "목표 라운드" : "목표 세트";
+    const qaWeightLabel = document.getElementById("quickAddWeightLabel");
+    if (qaWeightLabel) qaWeightLabel.textContent = profile.isStretch ? "무중량(이완)" : "중량(kg)";
+    const qaRuleHint = document.getElementById("quickAddRuleHint");
+    if (qaRuleHint) {
+      qaRuleHint.className = `modal-rule-hint ${profile.isStretch ? "is-stretch" : "is-strength"}`;
+      qaRuleHint.textContent = `${profile.badgeIcon} ${profile.badgeLabel} 기준: ${profile.criteriaShort}`;
+    }
     if (selEl && [...selEl.options].some(o => o.value === ex.id)) selEl.value = ex.id;
     if (nameEl) nameEl.textContent = ex.name;
     if (metaEl) metaEl.textContent = quickAddSelectedReason || "추가 선택";
@@ -900,6 +917,7 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
       }
       if (idx >= 0) {
         const added = store.getTodayRoutineExercises()[idx];
+        const unit = added && isWarmupOrStretch(added) ? "라운드" : "세트";
         store.state.activeTab = "today";
         store.state.todayScreen = "card";
         store.state.todayCardIndex = idx;
@@ -910,9 +928,40 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
         }
         sync.scheduleAutoPush(300);
         onRenderAll();
-        showToast(`⚡ [${(added && added.name) || exId}] ${sets}세트 × ${reps} 추가됨 (${reasonName})!`);
+        showToast(`⚡ [${(added && added.name) || exId}] ${sets}${unit} × ${reps} 추가됨 (${reasonName})!`);
       }
     });
+
+    const syncNewExRuleUi = () => {
+      const catEl = document.getElementById("newExCat");
+      if (!catEl) return;
+      const catVal = catEl.value || "";
+      const isStretchCat = catVal.includes("웜업") || catVal.includes("이완") || catVal.includes("스트레칭");
+      const wEl = document.getElementById("newExWeight");
+      const sEl = document.getElementById("newExSets");
+      const rEl = document.getElementById("newExReps");
+      const wLbl = document.getElementById("newExWeightLabel");
+      const sLbl = document.getElementById("newExSetsLabel");
+      const hintEl = document.getElementById("newExRuleHint");
+      if (wEl) {
+        if (isStretchCat) wEl.value = "0";
+        wEl.disabled = isStretchCat;
+        wEl.style.opacity = isStretchCat ? "0.45" : "1";
+      }
+      if (wLbl) wLbl.textContent = isStretchCat ? "무중량(이완)" : "기본 중량(kg)";
+      if (sLbl) sLbl.textContent = isStretchCat ? "목표 라운드" : "기본 세트";
+      if (sEl && isStretchCat && sEl.value === "3") sEl.value = "2";
+      if (sEl && !isStretchCat && sEl.value === "2") sEl.value = "3";
+      if (rEl && isStretchCat && rEl.value === "10회") rEl.value = "30초";
+      if (rEl && !isStretchCat && rEl.value === "30초") rEl.value = "10회";
+      if (hintEl) {
+        hintEl.className = `modal-rule-hint ${isStretchCat ? "is-stretch" : "is-strength"}`;
+        hintEl.textContent = isStretchCat
+          ? "🧘 이완·스트레칭 기준: 무중량(0kg) · 호흡/전환 15초 · RPE·근력부하 제외"
+          : "💪 근력·코어 기준: 중량·세트·휴식 60초·RPE 기록 적용";
+      }
+    };
+    document.getElementById("newExCat")?.addEventListener("change", syncNewExRuleUi);
 
     document.getElementById("swapModalCloseBtn")?.addEventListener("click", () => closeSwapModal());
     document.getElementById("swapModal")?.addEventListener("click", e => {
@@ -955,18 +1004,20 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
         showToast("운동 이름을 입력해 주세요.");
         return;
       }
+      const newCat = document.getElementById("newExCat").value;
+      const isStretchNew = newCat.includes("웜업") || newCat.includes("이완") || newCat.includes("스트레칭");
       const newEx = {
         id: `custom_${Date.now()}`,
         name,
         mode: document.getElementById("newExMode").value,
-        category: document.getElementById("newExCat").value,
+        category: newCat,
         equipment: (document.getElementById("newExEquip")?.value || "").trim() || "맨몸/소도구",
         targetMuscle: (document.getElementById("newExTarget")?.value || "").trim() || "전신",
-        defaultSets: Number(document.getElementById("newExSets").value) || 3,
-        defaultReps: (document.getElementById("newExReps").value || "").trim() || "10회",
-        defaultWeightKg: Number(document.getElementById("newExWeight")?.value) || 0,
-        restSec: 60,
-        presets: ["all", "custom"]
+        defaultSets: Number(document.getElementById("newExSets").value) || (isStretchNew ? 2 : 3),
+        defaultReps: (document.getElementById("newExReps").value || "").trim() || (isStretchNew ? "30초" : "10회"),
+        defaultWeightKg: isStretchNew ? 0 : (Number(document.getElementById("newExWeight")?.value) || 0),
+        restSec: isStretchNew ? 15 : 60,
+        presets: isStretchNew ? ["all", "warmup", "custom"] : ["all", "custom"]
       };
       store.state.customExercises.push(newEx);
       store.persistState();

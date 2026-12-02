@@ -4,7 +4,7 @@
  * Total ATL, 4-part Muscle Freshness %, and Weekly Hard Sets.
  */
 import { addDaysLocal, getTodayStr, parseLocalDateNoon } from "./date.mjs";
-import { getMuscleGroup } from "./data.mjs";
+import { getMuscleGroup, isWarmupOrStretch } from "./data.mjs";
 
 const RECOVERY_HOURS = { push: 48, pull: 72, legs: 72, core: 36 };
 const ATL_ALPHA = 1 - Math.exp(-1 / 7); // ~0.13312
@@ -145,16 +145,23 @@ export function computeHistoryAnalytics(history = [], allExercises = [], today =
     const exList = sess.exercises || sess.items || [];
     let completedCount = 0;
     let totalSetsDone = 0;
+    let totalStrengthSetsDone = 0;
+    let totalStretchRoundsDone = 0;
     for (const ex of exList) {
       if (!ex || ex.skipped) continue;
+      const meta = ex.id ? catalogById.get(ex.id) : null;
+      const isStretch = isWarmupOrStretch(meta || ex);
       const setsDone = Number(ex.completedSets) || 0;
       if (ex.isCompleted || setsDone > 0) {
         completedCount++;
-        totalSetsDone += setsDone || Number(ex.plannedSets) || 1;
+        const resolvedSets = setsDone || Number(ex.plannedSets) || 1;
+        totalSetsDone += resolvedSets;
+        if (isStretch) totalStretchRoundsDone += resolvedSets;
+        else totalStrengthSetsDone += resolvedSets;
       }
-      if (!ex.id || (!ex.isCompleted && setsDone <= 0)) continue;
+      if (!ex.id || (!ex.isCompleted && setsDone <= 0) || isStretch) continue;
 
-      // Aggregate per-exercise PRs across sessions
+      // Aggregate per-exercise PRs across sessions (strength/core exercises only)
       const setsLogs = Array.isArray(ex.setLogs) ? ex.setLogs.filter(s => !ex.setLogs.some(x => x.done) || s.done) : [];
       let sessMaxW = Number(ex.actualWeightKg ?? ex.plannedWeightKg) || 0;
       let sessBestReps = 0;
@@ -176,7 +183,6 @@ export function computeHistoryAnalytics(history = [], allExercises = [], today =
       const sessEst1Rm =
         sessMaxW > 0 && sessBestReps > 1 ? Math.round(sessMaxW * (1 + sessBestReps / 30) * 10) / 10 : sessMaxW;
 
-      const meta = catalogById.get(ex.id);
       const entry = prMap.get(ex.id) || {
         id: ex.id,
         name: (meta && meta.name) || ex.name || ex.id,
@@ -207,7 +213,9 @@ export function computeHistoryAnalytics(history = [], allExercises = [], today =
         date: sess.date,
         stss,
         completedExercises: completedCount,
-        completedSets: totalSetsDone
+        completedSets: totalSetsDone,
+        completedStrengthSets: totalStrengthSetsDone,
+        completedStretchRounds: totalStretchRoundsDone
       });
     }
   }
@@ -230,10 +238,12 @@ export function computeHistoryAnalytics(history = [], allExercises = [], today =
     const dStr = addDaysLocal(today, offset);
     const info = activeDateMap.get(dStr) || null;
     if (info && offset >= -6) activeLast7Days++;
+    const isRecoveryOnly = Boolean(info && info.completedStrengthSets === 0 && info.completedStretchRounds > 0);
     let level = 0;
     if (info) {
-      if (info.stss >= 14 || info.completedSets >= 18) level = 3;
-      else if (info.stss >= 6 || info.completedSets >= 9) level = 2;
+      if (isRecoveryOnly) level = 1;
+      else if (info.stss >= 14 || info.completedStrengthSets >= 18) level = 3;
+      else if (info.stss >= 6 || info.completedStrengthSets >= 9) level = 2;
       else level = 1;
     }
     calendarDays.push({
@@ -241,8 +251,11 @@ export function computeHistoryAnalytics(history = [], allExercises = [], today =
       isToday: dStr === today,
       active: Boolean(info),
       level,
+      isRecoveryOnly,
       stss: info ? info.stss : 0,
       completedSets: info ? info.completedSets : 0,
+      completedStrengthSets: info ? info.completedStrengthSets : 0,
+      completedStretchRounds: info ? info.completedStretchRounds : 0,
       completedExercises: info ? info.completedExercises : 0
     });
   }

@@ -327,13 +327,14 @@
             <input id="newExTarget" type="text" class="input-dark" value="전신" style="margin-top:4px;">
           </div>
         </div>
+        <div id="newExRuleHint" class="modal-rule-hint is-strength">💪 근력·코어 기준: 중량·세트·휴식 60초·RPE 기록 적용</div>
         <div class="grid-3">
           <div>
-            <label style="font-size: 11.5px; color: var(--text-muted); font-weight: 700;">기본 중량(kg)</label>
+            <label id="newExWeightLabel" style="font-size: 11.5px; color: var(--text-muted); font-weight: 700;">기본 중량(kg)</label>
             <input id="newExWeight" type="number" class="input-dark" value="0" style="margin-top:4px;">
           </div>
           <div>
-            <label style="font-size: 11.5px; color: var(--text-muted); font-weight: 700;">기본 세트</label>
+            <label id="newExSetsLabel" style="font-size: 11.5px; color: var(--text-muted); font-weight: 700;">기본 세트</label>
             <input id="newExSets" type="number" class="input-dark" value="3" style="margin-top:4px;">
           </div>
           <div>
@@ -396,10 +397,11 @@
         </div>
 
         <div id="quickAddPresetChips" class="condition-chips-row" style="gap: 5px;"></div>
+        <div id="quickAddRuleHint" class="modal-rule-hint is-strength">💪 근력·코어 기준: 중량(kg)·세트·휴식·RPE 포함</div>
 
         <div class="grid-3" style="gap: 6px;">
           <div>
-            <label style="font-size: 10.5px; color: var(--text-muted); font-weight: 700;">목표 세트</label>
+            <label id="quickAddSetsLabel" style="font-size: 10.5px; color: var(--text-muted); font-weight: 700;">목표 세트</label>
             <input id="quickAddSets" type="number" min="1" max="20" class="input-dark" value="3" style="margin-top: 3px; height: 34px; font-size: 13px;">
           </div>
           <div>
@@ -407,7 +409,7 @@
             <input id="quickAddReps" type="text" class="input-dark" value="10회" style="margin-top: 3px; height: 34px; font-size: 13px;">
           </div>
           <div>
-            <label style="font-size: 10.5px; color: var(--text-muted); font-weight: 700;">중량(kg)</label>
+            <label id="quickAddWeightLabel" style="font-size: 10.5px; color: var(--text-muted); font-weight: 700;">중량(kg)</label>
             <input id="quickAddWeight" type="number" min="0" step="0.5" class="input-dark" value="0" style="margin-top: 3px; height: 34px; font-size: 13px;">
           </div>
         </div>
