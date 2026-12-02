@@ -419,12 +419,12 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
       <div class="card-viewport-shell ${isDenseCard ? "is-compact-viewport" : ""}">
       <!-- Scheme 1: Unified Coaching Card (#141416) -->
       <div class="unified-coach-card">
-        <!-- 1. Full-Width 16:9 3-Cut Illustration (cover for home_*, contain for gym_*) -->
+        <!-- 1. Full-Width 16:9 3-Cut Illustration (contain to prevent top/bottom head & bar clipping) -->
         ${
           media
             ? `
           <div id="card3CutImgBox" class="unified-hero-media">
-            <img src="${media.full}" alt="${ex.name} 3컷 동작" loading="eager" class="${isGym ? "img-contain" : "img-cover"}">
+            <img src="${media.full}" alt="${ex.name} 3컷 동작" loading="eager" class="img-contain">
             <span style="position:absolute; right:8px; bottom:8px; font-size:10px; font-weight:800; background:rgba(0,0,0,0.8); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:6px; padding:2px 7px;">🔍 단계별 재생·확대</span>
           </div>
         `

@@ -63,7 +63,7 @@ body {
   width: 100%;
   max-width: 540px;
   margin: 0 auto;
-  padding: 10px 14px;
+  padding: max(10px, env(safe-area-inset-top, 0px)) 14px 10px;
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -432,7 +432,7 @@ body {
   aspect-ratio: 16 / 9;
   height: auto;
   overflow: hidden;
-  background: #000000;
+  background: #111318;
   cursor: zoom-in;
   border-bottom: 1px solid var(--border);
 }
@@ -440,10 +440,9 @@ body {
   width: 100%;
   height: 100%;
   display: block;
+  object-fit: contain;
 }
-.unified-hero-media img.img-cover {
-  object-fit: cover;
-}
+.unified-hero-media img.img-cover,
 .unified-hero-media img.img-contain {
   object-fit: contain;
 }
@@ -1097,7 +1096,7 @@ body {
   }
   .app-container {
     max-width: 720px;
-    padding: 8px 14px;
+    padding: max(8px, env(safe-area-inset-top, 0px)) 14px 8px;
   }
   .floating-nav {
     max-width: 676px;
@@ -1137,10 +1136,12 @@ body {
   }
   .unified-hero-media {
     aspect-ratio: auto;
-    height: 214px;
-    background: #0d0d0f;
+    height: 226px;
+    background: #111318;
   }
-  .unified-hero-media img {
+  .unified-hero-media img,
+  .unified-hero-media img.img-cover,
+  .unified-hero-media img.img-contain {
     width: 100%;
     height: 100%;
     object-fit: contain;
@@ -1643,7 +1644,7 @@ body {
     gap: 4px;
   }
   .card-viewport-shell.is-compact-viewport .unified-hero-media {
-    height: 170px;
+    height: 184px;
   }
   .card-viewport-shell.is-compact-viewport .unified-coach-body {
     padding: 6px 12px 7px;
@@ -9763,12 +9764,12 @@ body {
           <div class="card-viewport-shell ${isDenseCard ? "is-compact-viewport" : ""}">
           <!-- Scheme 1: Unified Coaching Card (#141416) -->
           <div class="unified-coach-card">
-            <!-- 1. Full-Width 16:9 3-Cut Illustration (cover for home_*, contain for gym_*) -->
+            <!-- 1. Full-Width 16:9 3-Cut Illustration (contain to prevent top/bottom head & bar clipping) -->
             ${
               media
                 ? `
               <div id="card3CutImgBox" class="unified-hero-media">
-                <img src="${media.full}" alt="${ex.name} 3컷 동작" loading="eager" class="${isGym ? "img-contain" : "img-cover"}">
+                <img src="${media.full}" alt="${ex.name} 3컷 동작" loading="eager" class="img-contain">
                 <span style="position:absolute; right:8px; bottom:8px; font-size:10px; font-weight:800; background:rgba(0,0,0,0.8); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:6px; padding:2px 7px;">🔍 단계별 재생·확대</span>
               </div>
             `
