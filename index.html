@@ -9520,19 +9520,20 @@ body {
         if (lastRec && lastRec.data) {
           const ld = lastRec.data;
           const mmdd = String(lastRec.date || "").slice(5).replace("-", "/");
-          const lw = ld.actualWeightKg ?? ld.plannedWeightKg ?? 0;
+          const lw = isStretch ? 0 : (ld.actualWeightKg ?? ld.plannedWeightKg ?? 0);
           const lr = ld.plannedReps || (Array.isArray(ld.setLogs) && ld.setLogs[0] && ld.setLogs[0].reps) || ex.defaultReps || "";
           const ls = ld.completedSets || ld.plannedSets || (Array.isArray(ld.setLogs) ? ld.setLogs.length : 0);
-          const lrpe = ld.rpe != null ? ` · RPE ${ld.rpe}` : "";
+          const unitLbl = isStretch ? "라운드" : "세트";
+          const lrpe = isStretch ? "" : (ld.rpe != null ? ` · RPE ${ld.rpe}` : "");
           let deltaHtml = "";
-          if (lw > 0 && currentWeight > 0 && currentWeight !== lw) {
+          if (!isStretch && lw > 0 && currentWeight > 0 && currentWeight !== lw) {
             const diff = Math.round((currentWeight - lw) * 10) / 10;
             deltaHtml =
               diff > 0
                 ? ` <strong style="color:var(--accent);">(${`+${diff}kg ↑`})</strong>`
                 : ` <strong style="color:var(--amber);">(${`${diff}kg ↓`})</strong>`;
           }
-          prevRecordHtml = `<div id="cardPrevRecordLine" class="card-prev-record-line">🕒 직전(${mmdd}): ${lw > 0 ? `${lw}kg × ` : ""}${lr}${ls > 0 ? ` × ${ls}세트` : ""}${lrpe}${deltaHtml}</div>`;
+          prevRecordHtml = `<div id="cardPrevRecordLine" class="card-prev-record-line">🕒 직전(${mmdd}): ${lw > 0 ? `${lw}kg × ` : ""}${lr}${ls > 0 ? ` × ${ls}${unitLbl}` : ""}${lrpe}${deltaHtml}</div>`;
         }
     
         // Separate Work Countdown Timer Bar (supports 1-side & bilateral Left -> 5s switch -> Right)
@@ -9587,17 +9588,18 @@ body {
         }
     
         // Check if per-set values vary across sets (pyramid / drop sets)
-        const hasMixedSets = rec.sets.some(s => (s.weightKg ?? 0) !== currentWeight || (s.reps || "") !== currentReps);
+        const hasMixedSets = rec.sets.some(s => (isStretch ? false : (s.weightKg ?? 0) !== currentWeight) || (s.reps || "") !== currentReps);
+        const setUnitLbl = isStretch ? "라운드" : "세트";
         const setStripHtml = hasMixedSets
-          ? `<div class="card-set-strip">${rec.sets.map((s, idx) => `${idx + 1}세트 ${s.weightKg > 0 ? `${s.weightKg}kg×` : ""}${s.reps}${s.done ? "✓" : ""}`).join(" · ")}</div>`
+          ? `<div class="card-set-strip">${rec.sets.map((s, idx) => `${idx + 1}${setUnitLbl} ${!isStretch && s.weightKg > 0 ? `${s.weightKg}kg×` : ""}${s.reps}${s.done ? "✓" : ""}`).join(" · ")}</div>`
           : "";
     
         // Interactive set dots: tap any dot to toggle/undo that set
         const setDotsHtml = rec.sets
           .map((s, i) => {
-            const bg = s.done ? "var(--accent)" : i === activeSetIdx ? "#ffffff" : "#38383f";
+            const bg = s.done ? (isStretch ? "#38bdf8" : "var(--accent)") : i === activeSetIdx ? "#ffffff" : "#38383f";
             return `
-              <button type="button" class="set-dot-btn" data-card-action="toggle-set" data-set-idx="${i}" title="${i + 1}세트 ${s.done ? "해제" : "완료"}">
+              <button type="button" class="set-dot-btn" data-card-action="toggle-set" data-set-idx="${i}" title="${i + 1}${setUnitLbl} ${s.done ? "해제" : "완료"}">
                 <span class="set-dot-visual" style="background:${bg};"></span>
               </button>
             `;
