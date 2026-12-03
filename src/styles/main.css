@@ -900,11 +900,19 @@ body {
   border: 1px solid var(--border);
   border-radius: 14px;
   padding: 8px 10px;
-  gap: 7px;
+  gap: 6px;
+}
+#quickAddModal .modal-panel > * {
+  flex-shrink: 0;
+}
+#quickAddModal #quickAddRecList {
+  max-height: 184px;
+  overflow-y: auto;
+  padding-right: 2px;
 }
 .quick-body-map-stage {
   position: relative;
-  width: min(100%, 312px);
+  width: min(100%, 284px);
   margin: 0 auto;
   aspect-ratio: 1200 / 896;
   background: #000000;

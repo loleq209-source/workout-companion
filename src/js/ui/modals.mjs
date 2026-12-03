@@ -450,13 +450,18 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
       const hitShapes = ellipses
         .map(e => {
           const tf = e.rot ? ` transform="rotate(${e.rot} ${e.cx} ${e.cy})"` : "";
-          return `<ellipse class="body-pick-hit" cx="${e.cx}" cy="${e.cy}" rx="${e.rx + 10}" ry="${e.ry + 10}"${tf} />`;
+          return `<ellipse class="body-pick-hit" cx="${e.cx}" cy="${e.cy}" rx="${e.rx + 14}" ry="${e.ry + 10}"${tf} />`;
         })
         .join("");
+      const centerBridge =
+        regionId === "lats"
+          ? `<ellipse cx="895" cy="295" rx="20" ry="38" fill="transparent" />`
+          : "";
       return `
         <g class="body-pick-zone ${isSel ? "is-selected" : ""} ${toneCls}" data-pick-region="${regionId}" role="button" tabindex="0" aria-label="${(regionMeta && regionMeta.label) || regionId} 부위 선택">
           ${glowShapes}
           ${hitShapes}
+          ${centerBridge}
         </g>
       `;
     }).join("");
