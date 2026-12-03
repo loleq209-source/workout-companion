@@ -214,7 +214,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // Register Service Worker for true offline PWA support + idle guide precaching
   if ("serviceWorker" in navigator && !hasGasBridge() && location.protocol.startsWith("http")) {
     navigator.serviceWorker
-      .register("./sw.js")
+      .register("./sw.js", { updateViaCache: "none" })
       .then(reg => {
         setTimeout(() => {
           const sw = navigator.serviceWorker.controller || reg.active;

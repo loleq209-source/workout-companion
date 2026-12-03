@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v12.9";
+const CACHE_NAME = "workout-companion-v12.10";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
@@ -12,8 +12,10 @@ const STATIC_ASSETS = [
 
 self.addEventListener("install", (e) => {
   e.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(STATIC_ASSETS);
+    caches.open(CACHE_NAME).then(async (cache) => {
+      for (const u of STATIC_ASSETS) {
+        await cache.add(new Request(u, { cache: "reload" }));
+      }
     }).then(() => self.skipWaiting())
   );
 });
