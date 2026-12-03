@@ -76,6 +76,18 @@ export function syncNativeSoundEnabled(soundEnabled = true) {
   } catch (e) {}
 }
 
+export function syncNativePowerSave(keepScreenOn = false, autoPowerSave = true) {
+  if (!hasAndroidBridge()) return;
+  const b = window.AndroidBridge;
+  try {
+    if (typeof b.setPowerSaveConfig === "function") {
+      b.setPowerSaveConfig(Boolean(keepScreenOn), Boolean(autoPowerSave));
+    } else if (typeof b.setKeepScreenOn === "function") {
+      b.setKeepScreenOn(Boolean(keepScreenOn));
+    }
+  } catch (e) {}
+}
+
 export function triggerNativeTimer(seconds, label, kind = "rest") {
   if (!hasAndroidBridge()) return;
   const b = window.AndroidBridge;

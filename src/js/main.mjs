@@ -7,6 +7,7 @@ import { createTimerController, createWorkTimerController } from "./timer.mjs";
 import { createSyncService } from "./sync.mjs";
 import { createUiHistory } from "./uiHistory.mjs";
 import { hasGasBridge, syncNativeSoundEnabled, playTapSound } from "./bridge.mjs";
+import { createPowerSaveController } from "./powerSave.mjs";
 import { showToast, updateSyncBadge, setSyncStatusMsg } from "./ui/toast.mjs";
 import { createModalController } from "./ui/modals.mjs";
 import { renderDashboard } from "./ui/dashboard.mjs";
@@ -21,6 +22,7 @@ let modals = null;
 let cardCtrl = null;
 let timerCtrl = null;
 let workTimerCtrl = null;
+let powerSaveCtrl = null;
 
 function updateFloatingTimerPill() {
   const pill = document.getElementById("floatingRestPill");
@@ -70,6 +72,7 @@ function renderAll() {
           state.todayCardIndex = idx;
           state.todayScreen = "card";
           if (prevScreen !== "card") uiHistory.push("card");
+          if (powerSaveCtrl) powerSaveCtrl.markInteraction({ force: true });
           renderAll();
         }
       });
@@ -84,19 +87,28 @@ function renderAll() {
   }
 
   updateFloatingTimerPill();
+  if (powerSaveCtrl) powerSaveCtrl.sync({ reason: "render" });
 }
 
+let lastRestRunning = false;
 timerCtrl = createTimerController(store, {
   onTick: t => {
     updateTimerDom(t);
     updateFloatingTimerPill();
+    if (powerSaveCtrl && Boolean(t.running) !== lastRestRunning) {
+      lastRestRunning = Boolean(t.running);
+      powerSaveCtrl.sync({ reason: "rest_timer" });
+    }
   },
   onComplete: label => {
+    lastRestRunning = false;
     updateFloatingTimerPill();
+    if (powerSaveCtrl) powerSaveCtrl.markInteraction({ force: true });
     showToast(`⏰ [${label}] 휴식이 완료되었습니다!`);
   }
 });
 
+let lastWorkActive = false;
 workTimerCtrl = createWorkTimerController(store, {
   onTick: wt => {
     const items = store.getTodayRoutineExercises();
@@ -104,9 +116,16 @@ workTimerCtrl = createWorkTimerController(store, {
     if (curEx && wt.exerciseId === curEx.id) {
       updateWorkTimerDom(wt);
     }
+    const isActive = wt.phase === "prep" || wt.phase === "running" || wt.phase === "switch_prep";
+    if (powerSaveCtrl && isActive !== lastWorkActive) {
+      lastWorkActive = isActive;
+      powerSaveCtrl.sync({ reason: "work_timer" });
+    }
   },
   onComplete: (label, wt) => {
+    lastWorkActive = false;
     updateWorkTimerDom(wt);
+    if (powerSaveCtrl) powerSaveCtrl.markInteraction({ force: true });
     if (store.state.autoCompleteWorkTimer && cardCtrl && cardCtrl.completeActiveTimedSet(wt.exerciseId)) {
       showToast(`⚡ [${label}] ${wt.totalSides === 2 ? `좌우 각 ${wt.duration}초` : `${wt.duration}초`} 완료 · 세트 자동 체크!`);
     } else {
@@ -143,6 +162,31 @@ const uiHistory = createUiHistory(() => {
 
 modals = createModalController({ store, sync, uiHistory, onRenderAll: renderAll, showToast });
 cardCtrl = createCardController({ store, timerCtrl, workTimerCtrl, sync, modals, onRenderAll: renderAll, showToast });
+powerSaveCtrl = createPowerSaveController(store, {
+  getRuntimeContext: () => {
+    const items = store.getTodayRoutineExercises();
+    const allDone =
+      items.length > 0 &&
+      items.every(ex => {
+        const rec = store.getRecord(ex);
+        return rec.isCompleted || rec.skipped;
+      });
+    const workActive =
+      workTimerCtrl &&
+      workTimerCtrl.workTimer &&
+      ["prep", "running", "switch_prep"].includes(workTimerCtrl.workTimer.phase);
+    const guidePlaying = modals && typeof modals.isGuideAutoPlaying === "function" && modals.isGuideAutoPlaying();
+    return {
+      activeTab: store.state.activeTab,
+      todayScreen: store.state.todayScreen,
+      allExercisesDone: allDone,
+      hasRunningTimer: Boolean((timerCtrl && timerCtrl.timer && timerCtrl.timer.running) || workActive || guidePlaying)
+    };
+  },
+  onAutoSleepTransition: () => {
+    showToast("🔋 미조작 유휴 상태 · 자동 절전 모드로 전환되었습니다.");
+  }
+});
 
 // Hook called by Android MainActivity.onResume() when returning to WebView
 let lastAutoSyncAt = 0;
@@ -231,6 +275,7 @@ document.addEventListener("DOMContentLoaded", () => {
     store.state.todayScreen = "card";
     store.state.todayCardIndex = firstIncomplete !== -1 ? firstIncomplete : 0;
     if (prevScreen !== "card") uiHistory.push("card");
+    if (powerSaveCtrl) powerSaveCtrl.markInteraction({ force: true });
     renderAll();
   });
 
@@ -342,6 +387,18 @@ document.addEventListener("DOMContentLoaded", () => {
     showToast(store.state.autoCompleteWorkTimer ? "⚡ 시간제 수행 완료 시 세트 자동 체크 켜짐" : "수동 확인 후 세트 체크 모드");
   });
 
+  document.getElementById("autoPowerSaveToggleBtn")?.addEventListener("click", () => {
+    store.state.autoPowerSave = !(store.state.autoPowerSave !== false);
+    store.persistState();
+    if (powerSaveCtrl) powerSaveCtrl.markInteraction({ force: true });
+    renderSyncTab(store);
+    showToast(
+      store.state.autoPowerSave
+        ? "🔋 자동 절전 켜짐 (유휴·비운동 화면 시 화면 자동 꺼짐)"
+        : "🔆 항상 켜짐 모드 (앱 실행 중 화면 꺼짐 방지)"
+    );
+  });
+
   document.getElementById("saveGasUrlBtn")?.addEventListener("click", () => {
     store.state.gasUrl = document.getElementById("gasUrlInput").value.trim();
     store.persistState();
@@ -359,6 +416,7 @@ document.addEventListener("DOMContentLoaded", () => {
       bodyCondition: store.state.bodyCondition,
       dislikedExercises: store.state.dislikedExercises,
       soundEnabled: store.state.soundEnabled,
+      autoPowerSave: store.state.autoPowerSave,
       weightStepKg: store.state.weightStepKg,
       autoCompleteWorkTimer: store.state.autoCompleteWorkTimer,
       bilateralWorkTimer: store.state.bilateralWorkTimer,
@@ -395,6 +453,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
         if (typeof data.soundEnabled === "boolean") store.state.soundEnabled = data.soundEnabled;
         syncNativeSoundEnabled(store.state.soundEnabled);
+        if (typeof data.autoPowerSave === "boolean") store.state.autoPowerSave = data.autoPowerSave;
         if (typeof data.weightStepKg === "number") store.state.weightStepKg = data.weightStepKg;
         if (typeof data.autoCompleteWorkTimer === "boolean") store.state.autoCompleteWorkTimer = data.autoCompleteWorkTimer;
         if (typeof data.bilateralWorkTimer === "boolean") store.state.bilateralWorkTimer = data.bilateralWorkTimer;
@@ -417,6 +476,10 @@ document.addEventListener("DOMContentLoaded", () => {
     updateSyncBadge(`자동 동기화 ${store.state.lastSyncAt}`);
   }
   syncNativeSoundEnabled(store.state.soundEnabled);
+  if (powerSaveCtrl) {
+    powerSaveCtrl.attachWindowListeners();
+    powerSaveCtrl.sync({ reason: "init" });
+  }
   renderAll();
 
   if (hasGasBridge() || store.state.gasUrl) {

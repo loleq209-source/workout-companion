@@ -331,6 +331,19 @@ export function renderSyncTab(store) {
     autoBtn.className = `btn-tap badge ${autoOn ? "badge-lime" : "badge-muted"}`;
   }
 
+  const powerBtn = document.getElementById("autoPowerSaveToggleBtn");
+  const powerHint = document.getElementById("powerSaveHint");
+  if (powerBtn) {
+    const pwrOn = store.state.autoPowerSave !== false;
+    powerBtn.textContent = pwrOn ? "켜짐 (ON)" : "항상 켜짐 (OFF)";
+    powerBtn.className = `btn-tap badge ${pwrOn ? "badge-lime" : "badge-amber"}`;
+    if (powerHint) {
+      powerHint.textContent = pwrOn
+        ? "대시보드·기록 화면 및 90초 미조작 시 자동 절전 전환 (타이머 동작 중 유지)"
+        : "앱이 켜진 동안 화면 꺼짐을 방지합니다 (배터리 소모 증가)";
+    }
+  }
+
   const syncBox = document.getElementById("syncStatusBox");
   if (syncBox && store.state.lastSyncAt) {
     syncBox.textContent = `☁️ Google Drive 자동 동기화됨 · ${store.state.lastSyncAt}`;

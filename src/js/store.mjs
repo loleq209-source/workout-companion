@@ -36,6 +36,7 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
     searchQuery: "",
     catalogFilter: (saved && saved.catalogFilter) || "all", // "all" | "like" | "dislike" | "completed"
     soundEnabled: saved && typeof saved.soundEnabled === "boolean" ? saved.soundEnabled : true,
+    autoPowerSave: saved && typeof saved.autoPowerSave === "boolean" ? saved.autoPowerSave : true,
     weightStepKg: saved && typeof saved.weightStepKg === "number" ? saved.weightStepKg : 2,
     autoCompleteWorkTimer: saved && typeof saved.autoCompleteWorkTimer === "boolean" ? saved.autoCompleteWorkTimer : false,
     bilateralWorkTimer: saved && typeof saved.bilateralWorkTimer === "boolean" ? saved.bilateralWorkTimer : true,
@@ -117,6 +118,7 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
           preset: state.preset,
           catalogFilter: state.catalogFilter,
           soundEnabled: state.soundEnabled,
+          autoPowerSave: state.autoPowerSave,
           weightStepKg: state.weightStepKg,
           autoCompleteWorkTimer: state.autoCompleteWorkTimer,
           bilateralWorkTimer: state.bilateralWorkTimer,

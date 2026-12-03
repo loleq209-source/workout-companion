@@ -1074,6 +1074,7 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
     openRpeBottomSheet,
     finalizeFinishWithRpe,
     moveToNextIncompleteExercise,
+    isGuideAutoPlaying: () => guidePlaying,
     bindModalEvents
   };
 }

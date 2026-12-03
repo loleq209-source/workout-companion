@@ -18,7 +18,8 @@ import { mapExerciseToMuscleRegions, buildTodayReportData } from "../src/js/musc
 import { getSwapCandidates, HOME_TO_GYM_MAP, GYM_TO_HOME_MAP } from "../src/js/swapEngine.mjs";
 import { getVolumePresetsForExercise, recommendExtraExercises } from "../src/js/recommendEngine.mjs";
 import { createUiHistory } from "../src/js/uiHistory.mjs";
-import { playTapSound, triggerNativeHaptic, playCountdownBeep, triggerCompletionFeedback, syncNativeSoundEnabled } from "../src/js/bridge.mjs";
+import { playTapSound, triggerNativeHaptic, playCountdownBeep, triggerCompletionFeedback, syncNativeSoundEnabled, syncNativePowerSave } from "../src/js/bridge.mjs";
+import { evaluateShouldKeepScreenOn, createPowerSaveController } from "../src/js/powerSave.mjs";
 
 function makeMemoryStorage(initial = null) {
   const map = new Map();
@@ -1283,4 +1284,95 @@ test("Separate training methodology rules apply cleanly between stretches/SMR an
   assert.equal(strCal.isRecoveryOnly, false);
   assert.equal(strCal.completedStrengthSets, 4);
   assert.equal(strCal.completedStretchRounds, 2);
+});
+
+test("Adaptive auto power-save releases screen wake lock on idle/non-card screens and preserves it during timers", async () => {
+  // 1. Default store autoPowerSave is enabled (true) and persists cleanly
+  const mem = makeMemoryStorage();
+  const s1 = createStore(mem);
+  assert.equal(s1.state.autoPowerSave, true);
+  s1.state.autoPowerSave = false;
+  s1.persistState();
+  const s2 = createStore(mem);
+  assert.equal(s2.state.autoPowerSave, false);
+
+  // 2. Pure policy evaluation across all workout states
+  // Dashboard / Catalog / Sync without active timer -> allow tablet sleep immediately (false)
+  assert.equal(evaluateShouldKeepScreenOn({ autoPowerSave: true, isVisible: true, hasRunningTimer: false, activeTab: "today", todayScreen: "dashboard" }), false);
+  assert.equal(evaluateShouldKeepScreenOn({ autoPowerSave: true, isVisible: true, hasRunningTimer: false, activeTab: "catalog", todayScreen: "card" }), false);
+  assert.equal(evaluateShouldKeepScreenOn({ autoPowerSave: true, isVisible: true, hasRunningTimer: false, activeTab: "sync", todayScreen: "dashboard" }), false);
+
+  // Active running timer keeps screen on even if browsing dashboard or away from card
+  assert.equal(evaluateShouldKeepScreenOn({ autoPowerSave: true, isVisible: true, hasRunningTimer: true, activeTab: "today", todayScreen: "dashboard" }), true);
+
+  // Incomplete workout card stays awake for 90s after interaction, then releases at >= 90s
+  assert.equal(evaluateShouldKeepScreenOn({ autoPowerSave: true, isVisible: true, hasRunningTimer: false, activeTab: "today", todayScreen: "card", allExercisesDone: false, elapsedSinceInteractionMs: 45_000 }), true);
+  assert.equal(evaluateShouldKeepScreenOn({ autoPowerSave: true, isVisible: true, hasRunningTimer: false, activeTab: "today", todayScreen: "card", allExercisesDone: false, elapsedSinceInteractionMs: 90_000 }), false);
+
+  // Completed workout card tightens grace period to 15s
+  assert.equal(evaluateShouldKeepScreenOn({ autoPowerSave: true, isVisible: true, hasRunningTimer: false, activeTab: "today", todayScreen: "card", allExercisesDone: true, elapsedSinceInteractionMs: 10_000 }), true);
+  assert.equal(evaluateShouldKeepScreenOn({ autoPowerSave: true, isVisible: true, hasRunningTimer: false, activeTab: "today", todayScreen: "card", allExercisesDone: true, elapsedSinceInteractionMs: 15_000 }), false);
+
+  // Explicit opt-out keeps foreground awake, background always releases
+  assert.equal(evaluateShouldKeepScreenOn({ autoPowerSave: false, isVisible: true, activeTab: "today", todayScreen: "dashboard" }), true);
+  assert.equal(evaluateShouldKeepScreenOn({ autoPowerSave: false, isVisible: false, hasRunningTimer: true, activeTab: "today", todayScreen: "card" }), false);
+
+  // 3. Bridge & Web WakeLock + idle transition timer integration
+  const bridgeCalls = [];
+  let sleepToasts = 0;
+  let now = 1000;
+  let runningTimer = false;
+  let curScreen = "dashboard";
+  const prevWindow = globalThis.window;
+  try {
+    globalThis.window = {
+      AndroidBridge: {
+        setPowerSaveConfig: (keepOn, autoSave) => bridgeCalls.push(["setPowerSaveConfig", keepOn, autoSave])
+      }
+    };
+
+    const store = createStore(makeMemoryStorage());
+    const ctrl = createPowerSaveController(store, {
+      nowFn: () => now,
+      cardIdleTimeoutMs: 60,
+      getRuntimeContext: () => ({
+        isVisible: true,
+        hasRunningTimer: runningTimer,
+        activeTab: "today",
+        todayScreen: curScreen,
+        allExercisesDone: false
+      }),
+      onAutoSleepTransition: () => {
+        sleepToasts++;
+      }
+    });
+
+    // Dashboard launch -> keepScreenOn=false immediately
+    ctrl.sync({ reason: "init" });
+    assert.deepEqual(bridgeCalls.at(-1), ["setPowerSaveConfig", false, true]);
+
+    // Enter card -> keepScreenOn=true, then wait out short idle -> auto-sleep fires cleanly
+    curScreen = "card";
+    ctrl.markInteraction({ force: true });
+    assert.deepEqual(bridgeCalls.at(-1), ["setPowerSaveConfig", true, true]);
+    now += 80;
+    await new Promise(r => setTimeout(r, 130));
+    assert.deepEqual(bridgeCalls.at(-1), ["setPowerSaveConfig", false, true]);
+    assert.equal(sleepToasts, 1);
+
+    // Start running timer -> keeps awake again, then disable autoPowerSave -> always keeps awake
+    runningTimer = true;
+    ctrl.sync({ reason: "timer" });
+    assert.deepEqual(bridgeCalls.at(-1), ["setPowerSaveConfig", true, true]);
+    runningTimer = false;
+    curScreen = "dashboard";
+    store.state.autoPowerSave = false;
+    syncNativePowerSave(true, false);
+    ctrl.sync({ reason: "toggle_off" });
+    assert.deepEqual(bridgeCalls.at(-1), ["setPowerSaveConfig", true, false]);
+    ctrl.destroy();
+  } finally {
+    if (prevWindow === undefined) delete globalThis.window;
+    else globalThis.window = prevWindow;
+  }
 });
