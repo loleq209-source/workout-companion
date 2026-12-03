@@ -15,6 +15,7 @@ const MODULE_ORDER = [
   "js/recommendEngine.mjs",
   "js/uiHistory.mjs",
   "js/bridge.mjs",
+  "js/powerSave.mjs",
   "js/metrics.mjs",
   "js/muscleMap.mjs",
   "js/store.mjs",
@@ -126,7 +127,13 @@ ${moduleDefs}
   __req("js/main.mjs");
 })();`;
 
-  // Verify JS syntax strictly before writing output artifacts
+  // Verify all internal __req dependencies exist & JS syntax strictly before writing output artifacts
+  const modSet = new Set(MODULE_ORDER);
+  for (const m of runtimeJs.matchAll(/__req\("([^"]+)"\)/g)) {
+    if (!modSet.has(m[1])) {
+      throw new Error(`Module listed in import but missing from MODULE_ORDER: ${m[1]}`);
+    }
+  }
   new Function(runtimeJs);
 
   const builtHtml = template
