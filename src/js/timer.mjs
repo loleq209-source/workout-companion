@@ -1,7 +1,7 @@
 /**
  * Wall-clock accurate rest timer (drift-free across background / screen lock).
  */
-import { triggerNativeTimer, cancelNativeTimer, triggerCompletionFeedback, playCountdownBeep } from "./bridge.mjs";
+import { triggerNativeTimer, cancelNativeTimer, triggerCompletionFeedback, triggerRestCompletionFeedback, playCountdownBeep, unlockWebAudio } from "./bridge.mjs";
 
 export function createTimerController(store, callbacks = {}) {
   const timer = {
@@ -9,6 +9,7 @@ export function createTimerController(store, callbacks = {}) {
     duration: 60,
     remaining: 60,
     endTimestamp: 0,
+    lastCountdownAnnounced: 0,
     running: false,
     intervalId: null,
     label: "휴식"
@@ -32,11 +33,16 @@ export function createTimerController(store, callbacks = {}) {
       timer.running = false;
       timer.endTimestamp = 0;
       timer.remaining = 0;
+      timer.lastCountdownAnnounced = 0;
       const completedLabel = timer.label;
       emitTick();
-      triggerCompletionFeedback(store.state.soundEnabled);
+      triggerRestCompletionFeedback(store.state.soundEnabled);
       emitComplete(completedLabel);
       return true;
+    }
+    if (rem <= 3 && rem !== timer.lastCountdownAnnounced) {
+      timer.lastCountdownAnnounced = rem;
+      playCountdownBeep(store.state.soundEnabled, false);
     }
     emitTick();
     return false;
@@ -44,12 +50,14 @@ export function createTimerController(store, callbacks = {}) {
 
   function start(durationSec, label, exerciseId = null) {
     clearInterval(timer.intervalId);
+    unlockWebAudio();
     const sec = Math.max(1, Number(durationSec) || 60);
     timer.exerciseId = exerciseId;
     timer.duration = sec;
     timer.remaining = sec;
     timer.label = label || "휴식";
     timer.endTimestamp = Date.now() + sec * 1000;
+    timer.lastCountdownAnnounced = 0;
     timer.running = true;
 
     triggerNativeTimer(sec, timer.label);
@@ -99,6 +107,7 @@ export function createTimerController(store, callbacks = {}) {
     const s = Math.max(1, Number(sec) || 60);
     timer.remaining = s;
     timer.duration = s;
+    timer.lastCountdownAnnounced = 0;
     timer.label = "휴식";
     cancelNativeTimer();
     emitTick();
@@ -109,6 +118,7 @@ export function createTimerController(store, callbacks = {}) {
     timer.intervalId = null;
     timer.running = false;
     timer.endTimestamp = 0;
+    timer.lastCountdownAnnounced = 0;
     const s = Math.max(1, Number(defaultSec || timer.duration) || 60);
     timer.duration = s;
     timer.remaining = s;

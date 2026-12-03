@@ -14,11 +14,11 @@ import { calculateWorkoutMetrics, computeSessionStss, computeHistoryAnalytics } 
 import { createStore } from "../src/js/store.mjs";
 import { upsertTodayHistory, applyLoadedDriveData } from "../src/js/sync.mjs";
 import { createTimerController, createWorkTimerController } from "../src/js/timer.mjs";
-import { mapExerciseToMuscleRegions, buildTodayReportData } from "../src/js/muscleMap.mjs";
+import { mapExerciseToMuscleRegions, buildTodayReportData, MUSCLE_REGIONS, BODY_MAP_PICKER_ORDER, REGION_ELLIPSES } from "../src/js/muscleMap.mjs";
 import { getSwapCandidates, HOME_TO_GYM_MAP, GYM_TO_HOME_MAP } from "../src/js/swapEngine.mjs";
-import { getVolumePresetsForExercise, recommendExtraExercises } from "../src/js/recommendEngine.mjs";
+import { getVolumePresetsForExercise, recommendExtraExercises, recommendExercisesByMuscleRegion } from "../src/js/recommendEngine.mjs";
 import { createUiHistory } from "../src/js/uiHistory.mjs";
-import { playTapSound, triggerNativeHaptic, playCountdownBeep, triggerCompletionFeedback, syncNativeSoundEnabled, syncNativePowerSave } from "../src/js/bridge.mjs";
+import { playTapSound, triggerNativeHaptic, playCountdownBeep, triggerCompletionFeedback, playRestCompleteSound, triggerRestCompletionFeedback, syncNativeSoundEnabled, syncNativePowerSave } from "../src/js/bridge.mjs";
 import { evaluateShouldKeepScreenOn, createPowerSaveController } from "../src/js/powerSave.mjs";
 
 function makeMemoryStorage(initial = null) {
@@ -1375,4 +1375,81 @@ test("Adaptive auto power-save releases screen wake lock on idle/non-card screen
     if (prevWindow === undefined) delete globalThis.window;
     else globalThis.window = prevWindow;
   }
+});
+
+test("Rest timer end sound plays dedicated chime cleanly & body-diagram region picker covers all 13 regions", () => {
+  // 1. Rest completion sound routes through AndroidBridge.playRestCompleteSound (or fallback) & 3-2-1 warning ticks
+  const soundEvents = [];
+  const prevWindow = globalThis.window;
+  try {
+    globalThis.window = {
+      AndroidBridge: {
+        startTimerWithKind: (s, l, k) => soundEvents.push(["startTimerWithKind", s, l, k]),
+        cancelRestTimer: () => soundEvents.push(["cancelRestTimer"]),
+        playCountdownSound: go => soundEvents.push(["playCountdownSound", go]),
+        playRestCompleteSound: () => soundEvents.push(["playRestCompleteSound"])
+      }
+    };
+
+    const store = createStore(makeMemoryStorage());
+    let doneLabel = "";
+    const restCtrl = createTimerController(store, {
+      onComplete: lbl => {
+        doneLabel = lbl;
+      }
+    });
+    restCtrl.start(5, "케틀벨 스윙 휴식", "home_kb_swing");
+
+    // Simulate 3s left -> 2s left -> 0s end
+    restCtrl.timer.endTimestamp = Date.now() + 2600;
+    restCtrl.syncWithClock();
+    restCtrl.timer.endTimestamp = Date.now() + 1600;
+    restCtrl.syncWithClock();
+    restCtrl.timer.endTimestamp = Date.now() - 100;
+    assert.equal(restCtrl.syncWithClock(), true);
+    assert.equal(doneLabel, "케틀벨 스윙 휴식");
+    assert.deepEqual(soundEvents.filter(e => e[0] === "playCountdownSound"), [
+      ["playCountdownSound", false],
+      ["playCountdownSound", false]
+    ]);
+    assert.ok(soundEvents.some(e => e[0] === "playRestCompleteSound"));
+
+    // Muted mode suppresses rest completion chime & countdown
+    const beforeCount = soundEvents.length;
+    playRestCompleteSound(false);
+    triggerRestCompletionFeedback(false);
+    assert.equal(soundEvents.length, beforeCount);
+  } finally {
+    if (prevWindow === undefined) delete globalThis.window;
+    else globalThis.window = prevWindow;
+  }
+
+  // 2. Anatomical body-map picker covers all 13 MUSCLE_REGIONS with shared SVG ellipses & matches exercises cleanly
+  assert.equal(BODY_MAP_PICKER_ORDER.length, 13);
+  for (const rid of BODY_MAP_PICKER_ORDER) {
+    assert.ok(MUSCLE_REGIONS[rid], `Missing MUSCLE_REGIONS entry for ${rid}`);
+    assert.ok(Array.isArray(REGION_ELLIPSES[rid]) && REGION_ELLIPSES[rid].length > 0, `Missing REGION_ELLIPSES for ${rid}`);
+    const list = recommendExercisesByMuscleRegion({ regionId: rid, typeFilter: "all" });
+    assert.ok(list.length > 0, `Expected at least 1 exercise for region ${rid}`);
+  }
+
+  const latsAll = recommendExercisesByMuscleRegion({
+    regionId: "lats",
+    painAreas: ["허리"],
+    dislikedExercises: ["home_band_chinup"]
+  });
+  assert.ok(latsAll.some(r => r.ex.id === "home_band_pullup"));
+  // Disliked / pain-burdened items are pushed behind safe options
+  const unsafeIdx = latsAll.findIndex(r => r.painAlert || r.isDisliked);
+  if (unsafeIdx > 0) {
+    assert.ok(latsAll.slice(0, unsafeIdx).every(r => !r.painAlert && !r.isDisliked));
+  }
+
+  const gluteStretches = recommendExercisesByMuscleRegion({ regionId: "glutes", typeFilter: "stretch" });
+  assert.ok(gluteStretches.length > 0);
+  assert.ok(gluteStretches.every(r => r.isStretch && isWarmupOrStretch(r.ex)));
+
+  const chestStrength = recommendExercisesByMuscleRegion({ regionId: "chest", typeFilter: "strength" });
+  assert.ok(chestStrength.length > 0);
+  assert.ok(chestStrength.every(r => !r.isStretch && !isWarmupOrStretch(r.ex)));
 });

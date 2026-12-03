@@ -6,7 +6,7 @@ import { EXERCISES } from "./data.mjs";
 import { createTimerController, createWorkTimerController } from "./timer.mjs";
 import { createSyncService } from "./sync.mjs";
 import { createUiHistory } from "./uiHistory.mjs";
-import { hasGasBridge, syncNativeSoundEnabled, playTapSound } from "./bridge.mjs";
+import { hasGasBridge, syncNativeSoundEnabled, playTapSound, unlockWebAudio } from "./bridge.mjs";
 import { createPowerSaveController } from "./powerSave.mjs";
 import { showToast, updateSyncBadge, setSyncStatusMsg } from "./ui/toast.mjs";
 import { createModalController } from "./ui/modals.mjs";
@@ -480,6 +480,7 @@ document.addEventListener("DOMContentLoaded", () => {
     powerSaveCtrl.attachWindowListeners();
     powerSaveCtrl.sync({ reason: "init" });
   }
+  document.addEventListener("pointerdown", unlockWebAudio, { passive: true, once: true });
   renderAll();
 
   if (hasGasBridge() || store.state.gasUrl) {

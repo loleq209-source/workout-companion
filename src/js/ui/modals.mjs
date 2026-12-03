@@ -1,10 +1,11 @@
 /**
  * Modals controller: RPE Bottom Sheet, Rich 3-Step Guide & Frame Player Modal, and Custom Exercise Modal.
  */
-import { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, getAllExercises, findPainAlertAlternative, getExerciseTags, getExerciseEffect, renderTagBadgesHtml, getTrainingProfile } from "../data.mjs";
+import { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, getAllExercises, findPainAlertAlternative, getExerciseTags, getExerciseEffect, renderTagBadgesHtml, getTrainingProfile, resolveAssetBase } from "../data.mjs";
 import { getTodayStr, getWorkoutDateStr } from "../date.mjs";
 import { getSwapCandidates } from "../swapEngine.mjs";
-import { EXTRA_MODES, getVolumePresetsForExercise, recommendExtraExercises } from "../recommendEngine.mjs";
+import { EXTRA_MODES, getVolumePresetsForExercise, recommendExtraExercises, recommendExercisesByMuscleRegion } from "../recommendEngine.mjs";
+import { MUSCLE_REGIONS, BODY_MAP_PICKER_ORDER, REGION_ELLIPSES } from "../muscleMap.mjs";
 import { renderCompletionReportModal } from "./report.mjs";
 
 export function createModalController({ store, sync, uiHistory = null, onRenderAll, showToast }) {
@@ -18,10 +19,12 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
   let swapTabMode = "home";
   let swapReason = "variation";
   let swapReasonManual = false;
-  let quickAddRecMode = "custom";
+  let quickAddRecMode = "body_map";
+  let quickAddSelectedRegion = "chest";
+  let quickAddBodyTypeFilter = "all"; // "all" | "strength" | "stretch"
   let quickAddSearchQuery = "";
   let quickAddSelectedId = null;
-  let quickAddSelectedReason = "맞춤 추천";
+  let quickAddSelectedReason = "부위 그림 선택";
   let quickAddActivePreset = "default";
 
   function stopGuideAutoPlay() {
@@ -431,8 +434,54 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
     return sortedEx;
   }
 
+  function renderQuickAddBodyMapSvg(selectedRegionId, isStretchFilter) {
+    const toneCls = isStretchFilter ? "is-stretch-tone" : "";
+    const fillId = isStretchFilter ? "qaGradStretch" : "qaGradStrength";
+    const zones = BODY_MAP_PICKER_ORDER.map(regionId => {
+      const ellipses = REGION_ELLIPSES[regionId] || [];
+      const regionMeta = MUSCLE_REGIONS[regionId];
+      const isSel = regionId === selectedRegionId;
+      const glowShapes = ellipses
+        .map(e => {
+          const tf = e.rot ? ` transform="rotate(${e.rot} ${e.cx} ${e.cy})"` : "";
+          return `<ellipse class="body-pick-glow" cx="${e.cx}" cy="${e.cy}" rx="${e.rx + 4}" ry="${e.ry + 4}" fill="url(#${fillId})"${tf} />`;
+        })
+        .join("");
+      const hitShapes = ellipses
+        .map(e => {
+          const tf = e.rot ? ` transform="rotate(${e.rot} ${e.cx} ${e.cy})"` : "";
+          return `<ellipse class="body-pick-hit" cx="${e.cx}" cy="${e.cy}" rx="${e.rx + 10}" ry="${e.ry + 10}"${tf} />`;
+        })
+        .join("");
+      return `
+        <g class="body-pick-zone ${isSel ? "is-selected" : ""} ${toneCls}" data-pick-region="${regionId}" role="button" tabindex="0" aria-label="${(regionMeta && regionMeta.label) || regionId} 부위 선택">
+          ${glowShapes}
+          ${hitShapes}
+        </g>
+      `;
+    }).join("");
+
+    return `
+      <svg viewBox="0 0 1200 896" class="body-picker-svg" aria-label="전면·후면 운동 부위 선택 그림">
+        <defs>
+          <radialGradient id="qaGradStrength" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#a3e635" stop-opacity="0.95" />
+            <stop offset="68%" stop-color="#a3e635" stop-opacity="0.55" />
+            <stop offset="100%" stop-color="#a3e635" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient id="qaGradStretch" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.95" />
+            <stop offset="68%" stop-color="#38bdf8" stop-opacity="0.55" />
+            <stop offset="100%" stop-color="#38bdf8" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+        ${zones}
+      </svg>
+    `;
+  }
+
   function renderQuickAddSheet(autoPickTopRec = false) {
-    // 1. Update 4 purpose chips
+    // 1. Update 5 mode chips (🧍 부위 그림 + 4 AI purpose modes)
     document.querySelectorAll("#quickAddModeChips [data-rec-mode]").forEach(btn => {
       btn.classList.toggle("active-ok", btn.dataset.recMode === quickAddRecMode);
     });
@@ -445,13 +494,14 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
     const routineItems = store.getTodayRoutineExercises();
     const metrics = store.refreshMetrics();
     const routineMode = store.getRoutineEffectiveMode ? store.getRoutineEffectiveMode() : "home";
+    const isBodyMapMode = quickAddRecMode === "body_map";
 
     const statusBanner = document.getElementById("quickAddFilterStatus");
     if (statusBanner) {
       const notes = [];
       if (painAreas.length > 0) notes.push(`🩺 [${painAreas.join("·")}] 부담 종목 제외`);
       if (disliked.length > 0) notes.push(`👎 비선호 ${disliked.length}종 제외`);
-      if (notes.length > 0) {
+      if (notes.length > 0 && !isBodyMapMode) {
         statusBanner.textContent = `자동 안전 필터링 적용 중: ${notes.join(" · ")}`;
         statusBanner.classList.remove("hidden");
       } else {
@@ -459,17 +509,90 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
       }
     }
 
-    const recs = recommendExtraExercises({
-      mode: quickAddRecMode,
-      routineItems,
-      records: store.state.records,
-      metrics,
-      painAreas,
-      dislikedExercises: disliked,
-      customExercises: store.state.customExercises,
-      routineMode,
-      limit: 4
-    });
+    let recs = [];
+    const bodyMapBox = document.getElementById("quickAddBodyMapBox");
+    if (isBodyMapMode) {
+      recs = recommendExercisesByMuscleRegion({
+        regionId: quickAddSelectedRegion,
+        typeFilter: quickAddBodyTypeFilter,
+        routineItems,
+        records: store.state.records,
+        metrics,
+        painAreas,
+        dislikedExercises: disliked,
+        customExercises: store.state.customExercises,
+        routineMode
+      });
+
+      if (bodyMapBox) {
+        bodyMapBox.classList.remove("hidden");
+        const regionMeta = MUSCLE_REGIONS[quickAddSelectedRegion] || MUSCLE_REGIONS.chest;
+        const baseImgSrc = `${resolveAssetBase()}assets/muscle_map_base.webp`;
+        const isStretchFilter = quickAddBodyTypeFilter === "stretch";
+        bodyMapBox.innerHTML = `
+          <div class="row-between" style="gap:6px; flex-wrap:wrap;">
+            <span style="font-size:12px; font-weight:900; color:#fff;">
+              🧍 <span style="color:${isStretchFilter ? "#7dd3fc" : "var(--accent)"};">${regionMeta.label}</span>
+              <span style="font-size:10.5px; color:var(--text-muted); font-weight:700;">· ${recs.length}종</span>
+            </span>
+            <div class="row-gap" style="gap:4px;">
+              <button type="button" class="btn-tap quick-body-filter-pill ${quickAddBodyTypeFilter === "all" ? "active" : ""}" data-body-type-filter="all">전체</button>
+              <button type="button" class="btn-tap quick-body-filter-pill ${quickAddBodyTypeFilter === "strength" ? "active" : ""}" data-body-type-filter="strength">💪 근력</button>
+              <button type="button" class="btn-tap quick-body-filter-pill ${quickAddBodyTypeFilter === "stretch" ? "active is-stretch" : ""}" data-body-type-filter="stretch">🧘 이완</button>
+            </div>
+          </div>
+
+          <div class="quick-body-map-stage">
+            <img src="${baseImgSrc}" alt="전면·후면 운동 부위 해부도" class="heatmap-base-img" loading="eager">
+            ${renderQuickAddBodyMapSvg(regionMeta.id, isStretchFilter)}
+            <span class="heatmap-corner-label" style="left:6px;">FRONT 전면</span>
+            <span class="heatmap-corner-label" style="right:6px;">BACK 후면</span>
+            <span style="position:absolute; bottom:5px; left:50%; transform:translateX(-50%); font-size:9px; font-weight:800; color:rgba(255,255,255,0.72); background:rgba(0,0,0,0.68); border:1px solid rgba(255,255,255,0.14); border-radius:999px; padding:1.5px 8px; pointer-events:none; white-space:nowrap;">그림 속 원하는 부위를 탭하세요</span>
+          </div>
+
+          <div class="quick-region-chips-row">
+            ${BODY_MAP_PICKER_ORDER.map(rid => {
+              const rm = MUSCLE_REGIONS[rid];
+              const active = rid === regionMeta.id;
+              return `<button type="button" class="btn-tap quick-preset-chip ${active ? "active" : ""}" data-pick-region="${rid}" style="height:24px; padding:0 8px; font-size:10.5px;">${rm.short}</button>`;
+            }).join("")}
+          </div>
+        `;
+
+        bodyMapBox.querySelectorAll("[data-pick-region]").forEach(el => {
+          el.addEventListener("click", () => {
+            const nextRegion = el.dataset.pickRegion;
+            if (!nextRegion || !MUSCLE_REGIONS[nextRegion]) return;
+            quickAddSelectedRegion = nextRegion;
+            quickAddSelectedReason = `${MUSCLE_REGIONS[nextRegion].short} 부위 선택`;
+            renderQuickAddSheet(true);
+          });
+        });
+
+        bodyMapBox.querySelectorAll("[data-body-type-filter]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            quickAddBodyTypeFilter = btn.dataset.bodyTypeFilter || "all";
+            renderQuickAddSheet(true);
+          });
+        });
+      }
+    } else {
+      if (bodyMapBox) {
+        bodyMapBox.classList.add("hidden");
+        bodyMapBox.innerHTML = "";
+      }
+      recs = recommendExtraExercises({
+        mode: quickAddRecMode,
+        routineItems,
+        records: store.state.records,
+        metrics,
+        painAreas,
+        dislikedExercises: disliked,
+        customExercises: store.state.customExercises,
+        routineMode,
+        limit: 4
+      });
+    }
 
     if (autoPickTopRec && recs.length > 0) {
       syncQuickAddDefaults(recs[0].ex.id, recs[0].modeName);
@@ -478,24 +601,29 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
     const recList = document.getElementById("quickAddRecList");
     if (recList) {
       if (!recs.length) {
-        recList.innerHTML = `<div style="font-size:12px; color:var(--text-muted); text-align:center; padding:12px;">조건에 맞는 추천 종목이 없습니다. 아래 전체 검색에서 직접 선택해 보세요.</div>`;
+        recList.innerHTML = `<div style="font-size:12px; color:var(--text-muted); text-align:center; padding:12px;">조건에 맞는 종목이 없습니다. 다른 부위·필터를 선택하거나 아래 전체 검색을 이용해 보세요.</div>`;
       } else {
         recList.innerHTML = recs
           .map(r => {
             const ex = r.ex;
+            const profile = getTrainingProfile(ex);
             const isSel = ex.id === quickAddSelectedId;
-            const wText = ex.defaultWeightKg > 0 ? `${ex.defaultWeightKg}kg · ` : "";
+            const wText = profile.usesWeight && ex.defaultWeightKg > 0 ? `${ex.defaultWeightKg}kg · ` : "";
+            const roleBadge = r.matchRole
+              ? `<span class="badge ${profile.isStretch ? "badge-cyan" : r.matchRole === "primary" ? "badge-lime" : "badge-muted"}" style="font-size:9px; padding:1px 5px;">${profile.isStretch ? "🧘 이완" : r.matchRole === "primary" ? "주 자극" : "보조"}</span>`
+              : "";
             return `
               <button type="button" class="btn-tap quick-rec-card ${isSel ? "is-selected" : ""}" data-rec-pick="${ex.id}" data-rec-mode-name="${r.modeName}">
                 <div class="row-between" style="width:100%; gap:6px;">
                   <div class="row-gap" style="gap:4px; min-width:0;">
                     <span class="badge ${ex.mode === "gym" ? "badge-purple" : "badge-lime"}" style="font-size:9.5px; padding:1px 6px;">${ex.mode === "gym" ? "🏋️ 기구" : "🏠 홈트"}</span>
+                    ${roleBadge}
                     <span style="font-size:10.5px; color:var(--text-muted); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${ex.category}</span>
                   </div>
-                  <span class="tabular-nums" style="font-size:10.5px; color:var(--text-soft); font-weight:700; flex-shrink:0;">${wText}${ex.defaultSets}세트 × ${ex.defaultReps}</span>
+                  <span class="tabular-nums" style="font-size:10.5px; color:var(--text-soft); font-weight:700; flex-shrink:0;">${wText}${ex.defaultSets}${profile.unitLabel} × ${ex.defaultReps}</span>
                 </div>
                 <div style="font-size:14px; font-weight:900; color:#ffffff;">${ex.name}</div>
-                <div class="quick-rec-reason">✨ ${r.reason}</div>
+                <div class="quick-rec-reason" style="${profile.isStretch ? "color:#7dd3fc;" : ""}">✨ ${r.reason}</div>
               </button>
             `;
           })
@@ -512,8 +640,22 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
     renderQuickAddCatalogOptions();
   }
 
+  function pickSmartDefaultRegion(metrics) {
+    const f = (metrics && metrics.muscleFreshness) || {};
+    const candidates = [
+      { region: "chest", fresh: f.push ?? 100 },
+      { region: "lats", fresh: f.pull ?? 100 },
+      { region: "core", fresh: f.core ?? 100 },
+      { region: "quads_hip", fresh: f.legs ?? 100 }
+    ];
+    candidates.sort((a, b) => b.fresh - a.fresh);
+    return candidates[0].region;
+  }
+
   function openQuickAddModal(preselectExId = null, options = {}) {
-    quickAddRecMode = "custom";
+    quickAddRecMode = (options && options.initialMode) || "body_map";
+    quickAddBodyTypeFilter = "all";
+    quickAddSelectedRegion = pickSmartDefaultRegion(store.refreshMetrics());
     quickAddSearchQuery = "";
     const searchInput = document.getElementById("quickAddSearchInput");
     if (searchInput) searchInput.value = "";
@@ -524,7 +666,10 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
       renderQuickAddSheet(false);
     } else {
       quickAddSelectedId = null;
-      quickAddSelectedReason = EXTRA_MODES[0].name;
+      quickAddSelectedReason =
+        quickAddRecMode === "body_map"
+          ? `${MUSCLE_REGIONS[quickAddSelectedRegion].short} 부위 선택`
+          : EXTRA_MODES[0].name;
       renderQuickAddSheet(true);
       if (!quickAddSelectedId) {
         const sorted = renderQuickAddCatalogOptions();
@@ -865,9 +1010,14 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
     });
     document.querySelectorAll("#quickAddModeChips [data-rec-mode]").forEach(btn => {
       btn.addEventListener("click", () => {
-        quickAddRecMode = btn.dataset.recMode || "custom";
-        const modeMeta = EXTRA_MODES.find(m => m.id === quickAddRecMode) || EXTRA_MODES[0];
-        quickAddSelectedReason = modeMeta.name;
+        quickAddRecMode = btn.dataset.recMode || "body_map";
+        if (quickAddRecMode === "body_map") {
+          const rm = MUSCLE_REGIONS[quickAddSelectedRegion] || MUSCLE_REGIONS.chest;
+          quickAddSelectedReason = `${rm.short} 부위 선택`;
+        } else {
+          const modeMeta = EXTRA_MODES.find(m => m.id === quickAddRecMode) || EXTRA_MODES[0];
+          quickAddSelectedReason = modeMeta.name;
+        }
         renderQuickAddSheet(true);
       });
     });

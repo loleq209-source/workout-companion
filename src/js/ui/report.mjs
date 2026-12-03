@@ -3,69 +3,13 @@
  * Anatomical Base Image (1200x896) + Dual-Layer SVG Glow Overlay (mix-blend-mode: screen),
  * 3-Column KPI, Region Breakdown Bars, & Recovery Guide.
  */
-import { buildTodayReportData } from "../muscleMap.mjs";
+import { buildTodayReportData, REGION_ELLIPSES } from "../muscleMap.mjs";
 import { resolveAssetBase } from "../data.mjs";
 
 const LEVEL_OPACITY = {
   primary: 0.85,
   secondary: 0.6,
   stretch: 0.65
-};
-
-const REGION_ELLIPSES = {
-  chest: [
-    { cx: 265, cy: 240, rx: 40, ry: 32, rot: -6 },
-    { cx: 345, cy: 240, rx: 40, ry: 32, rot: 6 }
-  ],
-  front_delts: [
-    { cx: 200, cy: 225, rx: 28, ry: 24, rot: -20 },
-    { cx: 410, cy: 225, rx: 28, ry: 24, rot: 20 }
-  ],
-  biceps: [
-    { cx: 180, cy: 295, rx: 18, ry: 32, rot: 16 },
-    { cx: 430, cy: 295, rx: 18, ry: 32, rot: -16 }
-  ],
-  forearms: [
-    { cx: 138, cy: 385, rx: 16, ry: 36, rot: 24 },
-    { cx: 472, cy: 385, rx: 16, ry: 36, rot: -24 }
-  ],
-  core: [
-    { cx: 305, cy: 345, rx: 28, ry: 52, rot: 0 },
-    { cx: 255, cy: 345, rx: 16, ry: 38, rot: -6 },
-    { cx: 355, cy: 345, rx: 16, ry: 38, rot: 6 }
-  ],
-  quads_hip: [
-    { cx: 258, cy: 530, rx: 28, ry: 72, rot: 6 },
-    { cx: 352, cy: 530, rx: 28, ry: 72, rot: -6 }
-  ],
-  traps_rear_delts: [
-    { cx: 895, cy: 200, rx: 48, ry: 26, rot: 0 },
-    { cx: 795, cy: 225, rx: 26, ry: 22, rot: -20 },
-    { cx: 995, cy: 225, rx: 26, ry: 22, rot: 20 }
-  ],
-  lats: [
-    { cx: 845, cy: 295, rx: 34, ry: 48, rot: -14 },
-    { cx: 945, cy: 295, rx: 34, ry: 48, rot: 14 }
-  ],
-  triceps: [
-    { cx: 772, cy: 295, rx: 18, ry: 32, rot: 16 },
-    { cx: 1018, cy: 295, rx: 18, ry: 32, rot: -16 }
-  ],
-  lower_back: [
-    { cx: 895, cy: 375, rx: 26, ry: 36, rot: 0 }
-  ],
-  glutes: [
-    { cx: 860, cy: 445, rx: 30, ry: 32, rot: 0 },
-    { cx: 930, cy: 445, rx: 30, ry: 32, rot: 0 }
-  ],
-  hamstrings: [
-    { cx: 850, cy: 560, rx: 26, ry: 60, rot: 4 },
-    { cx: 940, cy: 560, rx: 26, ry: 60, rot: -4 }
-  ],
-  calves: [
-    { cx: 840, cy: 725, rx: 20, ry: 44, rot: 4 },
-    { cx: 950, cy: 725, rx: 20, ry: 44, rot: -4 }
-  ]
 };
 
 function renderMuscleGlowOverlay(regionStats) {

@@ -907,6 +907,91 @@ body {
   background: rgba(163, 230, 53, 0.18);
   color: #a3e635;
 }
+.quick-body-map-box {
+  background: #0e0e11;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 8px 10px;
+  gap: 7px;
+}
+.quick-body-map-stage {
+  position: relative;
+  width: min(100%, 312px);
+  margin: 0 auto;
+  aspect-ratio: 1200 / 896;
+  background: #000000;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  overflow: hidden;
+}
+.body-picker-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: manipulation;
+}
+.body-pick-zone {
+  cursor: pointer;
+}
+.body-pick-hit {
+  fill: transparent;
+  stroke: rgba(255, 255, 255, 0.14);
+  stroke-width: 2;
+  stroke-dasharray: 5 5;
+  transition: stroke 0.15s ease, fill 0.15s ease;
+}
+.body-pick-glow {
+  opacity: 0.16;
+  transition: opacity 0.16s ease;
+  pointer-events: none;
+}
+.body-pick-zone:hover .body-pick-glow {
+  opacity: 0.45;
+}
+.body-pick-zone.is-selected .body-pick-hit {
+  stroke: #bef264;
+  stroke-width: 3.5;
+  stroke-dasharray: none;
+}
+.body-pick-zone.is-selected.is-stretch-tone .body-pick-hit {
+  stroke: #7dd3fc;
+}
+.body-pick-zone.is-selected .body-pick-glow {
+  opacity: 0.88;
+}
+.quick-region-chips-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 1px 0;
+}
+.quick-region-chips-row::-webkit-scrollbar {
+  display: none;
+}
+.quick-body-filter-pill {
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--card-2);
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.quick-body-filter-pill.active {
+  border-color: rgba(163, 230, 53, 0.5);
+  background: rgba(163, 230, 53, 0.15);
+  color: var(--accent);
+}
+.quick-body-filter-pill.active.is-stretch {
+  border-color: rgba(56, 189, 248, 0.55);
+  background: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
+}
 .report-extra-cta-btn {
   width: 100%;
   height: 40px;
@@ -2183,13 +2268,17 @@ body {
         <button id="quickAddCloseBtn" type="button" class="btn-tap badge badge-muted" style="padding: 5px 10px; font-size: 11.5px;">닫기 ✕</button>
       </div>
 
-      <!-- 4 Purpose Recommendation Chips -->
+      <!-- Source Mode Chips: Body Map + 4 Purpose Recommendation Chips -->
       <div id="quickAddModeChips" class="condition-chips-row">
-        <button type="button" class="btn-tap condition-chip active-ok" data-rec-mode="custom">🎯 맞춤 추천</button>
+        <button type="button" class="btn-tap condition-chip active-ok" data-rec-mode="body_map">🧍 부위 그림</button>
+        <button type="button" class="btn-tap condition-chip" data-rec-mode="custom">🎯 맞춤 추천</button>
         <button type="button" class="btn-tap condition-chip" data-rec-mode="burning">🔥 칼로리 버닝</button>
-        <button type="button" class="btn-tap condition-chip" data-rec-mode="tv">📺 TV 보며 가볍게</button>
-        <button type="button" class="btn-tap condition-chip" data-rec-mode="care">🩹 허리·거북목 케어</button>
+        <button type="button" class="btn-tap condition-chip" data-rec-mode="tv">📺 TV 보며</button>
+        <button type="button" class="btn-tap condition-chip" data-rec-mode="care">🩹 허리·거북목</button>
       </div>
+
+      <!-- Interactive Front/Back Body Muscle Map Picker (Shown in body_map mode) -->
+      <div id="quickAddBodyMapBox" class="quick-body-map-box stack-2"></div>
 
       <!-- Active Pain / Dislike Auto-Filter Notice -->
       <div id="quickAddFilterStatus" class="hidden quick-filter-banner"></div>
@@ -4436,7 +4525,8 @@ body {
      *   3) tv      ("📺 TV 보며 가볍게"): Silent, low-impact, floor/grip exercises.
      *   4) care    ("🩹 허리·거북목 케어"): Spinal decompression & thoracic/neck mobility.
      */
-    const { ENRICHED_DB, getAllExercises, getMuscleGroup, isWarmupOrStretch, findPainAlertAlternative } = __req("js/data.mjs");
+    const { ENRICHED_DB, getAllExercises, getMuscleGroup, isWarmupOrStretch, findPainAlertAlternative, getTrainingProfile } = __req("js/data.mjs");
+    const { MUSCLE_REGIONS, mapExerciseToMuscleRegions } = __req("js/muscleMap.mjs");
     
     const EXTRA_MODES = [
       { id: "custom", label: "🎯 맞춤 추천", name: "맞춤 추천", desc: "회복도·주간 볼륨·통증 분석 TOP 4" },
@@ -4777,9 +4867,116 @@ body {
       return selected;
     }
     
+    /**
+     * Finds and ranks exercises targeting a chosen anatomical muscle region (`MUSCLE_REGIONS` key),
+     * powering the interactive body-diagram picker in Quick-Add modal.
+     */
+    function recommendExercisesByMuscleRegion({
+      regionId = "chest",
+      typeFilter = "all", // "all" | "strength" | "stretch"
+      routineItems = [],
+      records = {},
+      metrics = null,
+      painAreas = [],
+      dislikedExercises = [],
+      customExercises = [],
+      routineMode = "home"
+    } = {}) {
+      const regionMeta = MUSCLE_REGIONS[regionId] || MUSCLE_REGIONS.chest;
+      const targetRegionId = regionMeta.id;
+      const allEx = getAllExercises(customExercises);
+      const freshness = (metrics && metrics.muscleFreshness) || { push: 100, pull: 100, legs: 100, core: 100 };
+      const weeklySets = (metrics && metrics.weeklyHardSets) || { push: 0, pull: 0, legs: 0, core: 0 };
+    
+      const inRoutineIds = new Set();
+      const completedIds = new Set();
+      for (const item of routineItems || []) {
+        if (!item || !item.id) continue;
+        inRoutineIds.add(item.id);
+        const rec = records && records[item.id];
+        if (rec && rec.isCompleted) completedIds.add(item.id);
+      }
+    
+      const dislikedSet = new Set(Array.isArray(dislikedExercises) ? dislikedExercises : []);
+      if (records) {
+        for (const [eid, rec] of Object.entries(records)) {
+          if (rec && rec.preference === "dislike") dislikedSet.add(eid);
+        }
+      }
+    
+      const matched = [];
+      allEx.forEach((ex, idx) => {
+        if (!ex) return;
+        const isStretch = isWarmupOrStretch(ex);
+        if (typeFilter === "strength" && isStretch) return;
+        if (typeFilter === "stretch" && !isStretch) return;
+    
+        const hm = mapExerciseToMuscleRegions(ex);
+        let matchRole = null;
+        if ((hm.stretch || []).includes(targetRegionId)) matchRole = "stretch";
+        else if ((hm.primary || []).includes(targetRegionId)) matchRole = "primary";
+        else if ((hm.secondary || []).includes(targetRegionId)) matchRole = "secondary";
+        if (!matchRole) return;
+    
+        const grp = getMuscleGroup(ex);
+        const fresh = grp ? (freshness[grp] ?? 100) : 100;
+        const weekly = grp ? (weeklySets[grp] ?? 0) : 0;
+        const painAlert = findPainAlertAlternative(ex, painAreas);
+        const isDisliked = dislikedSet.has(ex.id);
+        const isCompletedToday = completedIds.has(ex.id);
+        const alreadyInRoutine = inRoutineIds.has(ex.id);
+        const profile = getTrainingProfile(ex);
+    
+        let roleRank = 0;
+        if (!painAlert && !isDisliked) roleRank += 1000;
+        else if (!painAlert) roleRank += 400;
+        if (!isCompletedToday && !alreadyInRoutine) roleRank += 250;
+        else if (!isCompletedToday) roleRank += 100;
+        if (matchRole === "primary") roleRank += 80;
+        else if (matchRole === "stretch") roleRank += 65;
+        else roleRank += 20;
+        if (ex.mode === routineMode) roleRank += 30;
+        if (PRIORITY_HOME_IDS.has(ex.id)) roleRank += 8;
+        roleRank += fresh * 0.25;
+    
+        const roleTag = matchRole === "stretch" ? "이완·케어" : matchRole === "primary" ? "주 타깃" : "협응 자극";
+        let reason = isStretch
+          ? `${regionMeta.short} ${roleTag} · 피로 부담 0`
+          : `${regionMeta.short} ${roleTag} · 회복 ${fresh}%`;
+        if (painAlert) reason = `⚠️ ${painAlert.matchedArea} 부담 주의`;
+        else if (isDisliked) reason = `👎 비선호 표시됨 · ${reason}`;
+        else if (isCompletedToday) reason = `✓ 오늘 완료 (+보너스 추가 가능) · ${reason}`;
+    
+        matched.push({
+          ex,
+          regionId: targetRegionId,
+          regionLabel: regionMeta.label,
+          modeId: "body_map",
+          modeName: `${regionMeta.short} 부위 선택`,
+          matchRole,
+          isStretch,
+          profile,
+          muscleGroup: grp,
+          freshnessPct: fresh,
+          weeklySets: weekly,
+          painAlert,
+          isDisliked,
+          isCompletedToday,
+          alreadyInRoutine,
+          score: roleRank,
+          origIdx: idx,
+          reason
+        });
+      });
+    
+      matched.sort((a, b) => (b.score !== a.score ? b.score - a.score : a.origIdx - b.origIdx));
+      return matched;
+    }
+    
     __exp.getVolumePresetsForExercise = getVolumePresetsForExercise;
     __exp.isPainUnsafeForAreas = isPainUnsafeForAreas;
     __exp.recommendExtraExercises = recommendExtraExercises;
+    __exp.recommendExercisesByMuscleRegion = recommendExercisesByMuscleRegion;
     __exp.EXTRA_MODES = EXTRA_MODES;
     
   };
@@ -4900,30 +5097,48 @@ body {
       }
     }
     
+    function unlockWebAudio() {
+      const ctx = getAudioContext();
+      if (ctx && ctx.state === "suspended" && typeof ctx.resume === "function") {
+        ctx.resume().catch(() => {});
+      }
+    }
+    
     function playWebToneSequence(notes, peakGain = 0.16) {
       const ctx = getAudioContext();
       if (!ctx) return false;
+      // In Android WebView when AudioContext stays suspended asynchronously, fall back to AndroidBridge AudioTrack
+      if (hasAndroidBridge() && ctx.state !== "running") {
+        return false;
+      }
       try {
-        const baseTime = ctx.currentTime;
-        for (const note of notes) {
-          const freqStart = note.freqStart;
-          const freqEnd = note.freqEnd !== undefined ? note.freqEnd : note.freqStart;
-          const offset = note.offset || 0;
-          const dur = note.dur || 0.1;
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = note.type || "sine";
-          osc.frequency.setValueAtTime(freqStart, baseTime + offset);
-          if (freqEnd !== freqStart) {
-            osc.frequency.exponentialRampToValueAtTime(freqEnd, baseTime + offset + dur);
+        const schedule = () => {
+          const baseTime = ctx.currentTime;
+          for (const note of notes) {
+            const freqStart = note.freqStart;
+            const freqEnd = note.freqEnd !== undefined ? note.freqEnd : note.freqStart;
+            const offset = note.offset || 0;
+            const dur = note.dur || 0.1;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = note.type || "sine";
+            osc.frequency.setValueAtTime(freqStart, baseTime + offset);
+            if (freqEnd !== freqStart) {
+              osc.frequency.exponentialRampToValueAtTime(freqEnd, baseTime + offset + dur);
+            }
+            gain.gain.setValueAtTime(0.001, baseTime + offset);
+            gain.gain.exponentialRampToValueAtTime(peakGain, baseTime + offset + Math.min(0.015, dur * 0.25));
+            gain.gain.exponentialRampToValueAtTime(0.001, baseTime + offset + dur);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(baseTime + offset);
+            osc.stop(baseTime + offset + dur + 0.02);
           }
-          gain.gain.setValueAtTime(0.001, baseTime + offset);
-          gain.gain.exponentialRampToValueAtTime(peakGain, baseTime + offset + Math.min(0.015, dur * 0.25));
-          gain.gain.exponentialRampToValueAtTime(0.001, baseTime + offset + dur);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(baseTime + offset);
-          osc.stop(baseTime + offset + dur + 0.02);
+        };
+        if (ctx.state === "suspended" && typeof ctx.resume === "function") {
+          ctx.resume().then(schedule).catch(() => {});
+        } else {
+          schedule();
         }
         return true;
       } catch (e) {
@@ -5052,10 +5267,41 @@ body {
       }
     }
     
+    function playRestCompleteSound(soundEnabled = true) {
+      if (!soundEnabled) return;
+      if (hasAndroidBridge()) {
+        const b = window.AndroidBridge;
+        try {
+          if (typeof b.playRestCompleteSound === "function") {
+            b.playRestCompleteSound();
+            return;
+          }
+          if (typeof b.playCompletionSound === "function") {
+            b.playCompletionSound();
+            return;
+          }
+        } catch (e) {}
+      }
+      playWebToneSequence(
+        [
+          { freqStart: 783.99, offset: 0, dur: 0.11 },
+          { freqStart: 987.77, offset: 0.1, dur: 0.11 },
+          { freqStart: 1174.66, offset: 0.2, dur: 0.13 },
+          { freqStart: 1567.98, offset: 0.32, dur: 0.28 }
+        ],
+        0.22
+      );
+    }
+    
     function triggerCompletionFeedback(soundEnabled = true) {
       playCompletionChime(soundEnabled);
     }
     
+    function triggerRestCompletionFeedback(soundEnabled = true) {
+      playRestCompleteSound(soundEnabled);
+    }
+    
+    __exp.unlockWebAudio = unlockWebAudio;
     __exp.hasAndroidBridge = hasAndroidBridge;
     __exp.hasGasBridge = hasGasBridge;
     __exp.syncNativeSoundEnabled = syncNativeSoundEnabled;
@@ -5066,7 +5312,9 @@ body {
     __exp.triggerNativeHaptic = triggerNativeHaptic;
     __exp.playCountdownBeep = playCountdownBeep;
     __exp.playCompletionChime = playCompletionChime;
+    __exp.playRestCompleteSound = playRestCompleteSound;
     __exp.triggerCompletionFeedback = triggerCompletionFeedback;
+    __exp.triggerRestCompletionFeedback = triggerRestCompletionFeedback;
     
   };
 
@@ -5612,6 +5860,78 @@ body {
       calves: { id: "calves", side: "back", label: "종아리", short: "종아리", group: "legs" }
     };
     
+    const BODY_MAP_PICKER_ORDER = [
+      "chest",
+      "front_delts",
+      "biceps",
+      "forearms",
+      "core",
+      "quads_hip",
+      "traps_rear_delts",
+      "lats",
+      "triceps",
+      "lower_back",
+      "glutes",
+      "hamstrings",
+      "calves"
+    ];
+    
+    const REGION_ELLIPSES = {
+      chest: [
+        { cx: 265, cy: 240, rx: 40, ry: 32, rot: -6 },
+        { cx: 345, cy: 240, rx: 40, ry: 32, rot: 6 }
+      ],
+      front_delts: [
+        { cx: 200, cy: 225, rx: 28, ry: 24, rot: -20 },
+        { cx: 410, cy: 225, rx: 28, ry: 24, rot: 20 }
+      ],
+      biceps: [
+        { cx: 180, cy: 295, rx: 18, ry: 32, rot: 16 },
+        { cx: 430, cy: 295, rx: 18, ry: 32, rot: -16 }
+      ],
+      forearms: [
+        { cx: 138, cy: 385, rx: 16, ry: 36, rot: 24 },
+        { cx: 472, cy: 385, rx: 16, ry: 36, rot: -24 }
+      ],
+      core: [
+        { cx: 305, cy: 345, rx: 28, ry: 52, rot: 0 },
+        { cx: 255, cy: 345, rx: 16, ry: 38, rot: -6 },
+        { cx: 355, cy: 345, rx: 16, ry: 38, rot: 6 }
+      ],
+      quads_hip: [
+        { cx: 258, cy: 530, rx: 28, ry: 72, rot: 6 },
+        { cx: 352, cy: 530, rx: 28, ry: 72, rot: -6 }
+      ],
+      traps_rear_delts: [
+        { cx: 895, cy: 200, rx: 48, ry: 26, rot: 0 },
+        { cx: 795, cy: 225, rx: 26, ry: 22, rot: -20 },
+        { cx: 995, cy: 225, rx: 26, ry: 22, rot: 20 }
+      ],
+      lats: [
+        { cx: 845, cy: 295, rx: 34, ry: 48, rot: -14 },
+        { cx: 945, cy: 295, rx: 34, ry: 48, rot: 14 }
+      ],
+      triceps: [
+        { cx: 772, cy: 295, rx: 18, ry: 32, rot: 16 },
+        { cx: 1018, cy: 295, rx: 18, ry: 32, rot: -16 }
+      ],
+      lower_back: [
+        { cx: 895, cy: 375, rx: 26, ry: 36, rot: 0 }
+      ],
+      glutes: [
+        { cx: 860, cy: 445, rx: 30, ry: 32, rot: 0 },
+        { cx: 930, cy: 445, rx: 30, ry: 32, rot: 0 }
+      ],
+      hamstrings: [
+        { cx: 850, cy: 560, rx: 26, ry: 60, rot: 4 },
+        { cx: 940, cy: 560, rx: 26, ry: 60, rot: -4 }
+      ],
+      calves: [
+        { cx: 840, cy: 725, rx: 20, ry: 44, rot: 4 },
+        { cx: 950, cy: 725, rx: 20, ry: 44, rot: -4 }
+      ]
+    };
+    
     const EXACT_MAP = {
       // Warmup / Stretch
       home_smr: { stretch: ["traps_rear_delts", "lats"] },
@@ -5897,6 +6217,8 @@ body {
     __exp.mapExerciseToMuscleRegions = mapExerciseToMuscleRegions;
     __exp.buildTodayReportData = buildTodayReportData;
     __exp.MUSCLE_REGIONS = MUSCLE_REGIONS;
+    __exp.BODY_MAP_PICKER_ORDER = BODY_MAP_PICKER_ORDER;
+    __exp.REGION_ELLIPSES = REGION_ELLIPSES;
     
   };
 
@@ -6999,7 +7321,7 @@ body {
     /**
      * Wall-clock accurate rest timer (drift-free across background / screen lock).
      */
-    const { triggerNativeTimer, cancelNativeTimer, triggerCompletionFeedback, playCountdownBeep } = __req("js/bridge.mjs");
+    const { triggerNativeTimer, cancelNativeTimer, triggerCompletionFeedback, triggerRestCompletionFeedback, playCountdownBeep, unlockWebAudio } = __req("js/bridge.mjs");
     
     function createTimerController(store, callbacks = {}) {
       const timer = {
@@ -7007,6 +7329,7 @@ body {
         duration: 60,
         remaining: 60,
         endTimestamp: 0,
+        lastCountdownAnnounced: 0,
         running: false,
         intervalId: null,
         label: "휴식"
@@ -7030,11 +7353,16 @@ body {
           timer.running = false;
           timer.endTimestamp = 0;
           timer.remaining = 0;
+          timer.lastCountdownAnnounced = 0;
           const completedLabel = timer.label;
           emitTick();
-          triggerCompletionFeedback(store.state.soundEnabled);
+          triggerRestCompletionFeedback(store.state.soundEnabled);
           emitComplete(completedLabel);
           return true;
+        }
+        if (rem <= 3 && rem !== timer.lastCountdownAnnounced) {
+          timer.lastCountdownAnnounced = rem;
+          playCountdownBeep(store.state.soundEnabled, false);
         }
         emitTick();
         return false;
@@ -7042,12 +7370,14 @@ body {
     
       function start(durationSec, label, exerciseId = null) {
         clearInterval(timer.intervalId);
+        unlockWebAudio();
         const sec = Math.max(1, Number(durationSec) || 60);
         timer.exerciseId = exerciseId;
         timer.duration = sec;
         timer.remaining = sec;
         timer.label = label || "휴식";
         timer.endTimestamp = Date.now() + sec * 1000;
+        timer.lastCountdownAnnounced = 0;
         timer.running = true;
     
         triggerNativeTimer(sec, timer.label);
@@ -7097,6 +7427,7 @@ body {
         const s = Math.max(1, Number(sec) || 60);
         timer.remaining = s;
         timer.duration = s;
+        timer.lastCountdownAnnounced = 0;
         timer.label = "휴식";
         cancelNativeTimer();
         emitTick();
@@ -7107,6 +7438,7 @@ body {
         timer.intervalId = null;
         timer.running = false;
         timer.endTimestamp = 0;
+        timer.lastCountdownAnnounced = 0;
         const s = Math.max(1, Number(defaultSec || timer.duration) || 60);
         timer.duration = s;
         timer.remaining = s;
@@ -7951,69 +8283,13 @@ body {
      * Anatomical Base Image (1200x896) + Dual-Layer SVG Glow Overlay (mix-blend-mode: screen),
      * 3-Column KPI, Region Breakdown Bars, & Recovery Guide.
      */
-    const { buildTodayReportData } = __req("js/muscleMap.mjs");
+    const { buildTodayReportData, REGION_ELLIPSES } = __req("js/muscleMap.mjs");
     const { resolveAssetBase } = __req("js/data.mjs");
     
     const LEVEL_OPACITY = {
       primary: 0.85,
       secondary: 0.6,
       stretch: 0.65
-    };
-    
-    const REGION_ELLIPSES = {
-      chest: [
-        { cx: 265, cy: 240, rx: 40, ry: 32, rot: -6 },
-        { cx: 345, cy: 240, rx: 40, ry: 32, rot: 6 }
-      ],
-      front_delts: [
-        { cx: 200, cy: 225, rx: 28, ry: 24, rot: -20 },
-        { cx: 410, cy: 225, rx: 28, ry: 24, rot: 20 }
-      ],
-      biceps: [
-        { cx: 180, cy: 295, rx: 18, ry: 32, rot: 16 },
-        { cx: 430, cy: 295, rx: 18, ry: 32, rot: -16 }
-      ],
-      forearms: [
-        { cx: 138, cy: 385, rx: 16, ry: 36, rot: 24 },
-        { cx: 472, cy: 385, rx: 16, ry: 36, rot: -24 }
-      ],
-      core: [
-        { cx: 305, cy: 345, rx: 28, ry: 52, rot: 0 },
-        { cx: 255, cy: 345, rx: 16, ry: 38, rot: -6 },
-        { cx: 355, cy: 345, rx: 16, ry: 38, rot: 6 }
-      ],
-      quads_hip: [
-        { cx: 258, cy: 530, rx: 28, ry: 72, rot: 6 },
-        { cx: 352, cy: 530, rx: 28, ry: 72, rot: -6 }
-      ],
-      traps_rear_delts: [
-        { cx: 895, cy: 200, rx: 48, ry: 26, rot: 0 },
-        { cx: 795, cy: 225, rx: 26, ry: 22, rot: -20 },
-        { cx: 995, cy: 225, rx: 26, ry: 22, rot: 20 }
-      ],
-      lats: [
-        { cx: 845, cy: 295, rx: 34, ry: 48, rot: -14 },
-        { cx: 945, cy: 295, rx: 34, ry: 48, rot: 14 }
-      ],
-      triceps: [
-        { cx: 772, cy: 295, rx: 18, ry: 32, rot: 16 },
-        { cx: 1018, cy: 295, rx: 18, ry: 32, rot: -16 }
-      ],
-      lower_back: [
-        { cx: 895, cy: 375, rx: 26, ry: 36, rot: 0 }
-      ],
-      glutes: [
-        { cx: 860, cy: 445, rx: 30, ry: 32, rot: 0 },
-        { cx: 930, cy: 445, rx: 30, ry: 32, rot: 0 }
-      ],
-      hamstrings: [
-        { cx: 850, cy: 560, rx: 26, ry: 60, rot: 4 },
-        { cx: 940, cy: 560, rx: 26, ry: 60, rot: -4 }
-      ],
-      calves: [
-        { cx: 840, cy: 725, rx: 20, ry: 44, rot: 4 },
-        { cx: 950, cy: 725, rx: 20, ry: 44, rot: -4 }
-      ]
     };
     
     function renderMuscleGlowOverlay(regionStats) {
@@ -8172,10 +8448,11 @@ body {
     /**
      * Modals controller: RPE Bottom Sheet, Rich 3-Step Guide & Frame Player Modal, and Custom Exercise Modal.
      */
-    const { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, getAllExercises, findPainAlertAlternative, getExerciseTags, getExerciseEffect, renderTagBadgesHtml, getTrainingProfile } = __req("js/data.mjs");
+    const { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, getAllExercises, findPainAlertAlternative, getExerciseTags, getExerciseEffect, renderTagBadgesHtml, getTrainingProfile, resolveAssetBase } = __req("js/data.mjs");
     const { getTodayStr, getWorkoutDateStr } = __req("js/date.mjs");
     const { getSwapCandidates } = __req("js/swapEngine.mjs");
-    const { EXTRA_MODES, getVolumePresetsForExercise, recommendExtraExercises } = __req("js/recommendEngine.mjs");
+    const { EXTRA_MODES, getVolumePresetsForExercise, recommendExtraExercises, recommendExercisesByMuscleRegion } = __req("js/recommendEngine.mjs");
+    const { MUSCLE_REGIONS, BODY_MAP_PICKER_ORDER, REGION_ELLIPSES } = __req("js/muscleMap.mjs");
     const { renderCompletionReportModal } = __req("js/ui/report.mjs");
     
     function createModalController({ store, sync, uiHistory = null, onRenderAll, showToast }) {
@@ -8189,10 +8466,12 @@ body {
       let swapTabMode = "home";
       let swapReason = "variation";
       let swapReasonManual = false;
-      let quickAddRecMode = "custom";
+      let quickAddRecMode = "body_map";
+      let quickAddSelectedRegion = "chest";
+      let quickAddBodyTypeFilter = "all"; // "all" | "strength" | "stretch"
       let quickAddSearchQuery = "";
       let quickAddSelectedId = null;
-      let quickAddSelectedReason = "맞춤 추천";
+      let quickAddSelectedReason = "부위 그림 선택";
       let quickAddActivePreset = "default";
     
       function stopGuideAutoPlay() {
@@ -8602,8 +8881,54 @@ body {
         return sortedEx;
       }
     
+      function renderQuickAddBodyMapSvg(selectedRegionId, isStretchFilter) {
+        const toneCls = isStretchFilter ? "is-stretch-tone" : "";
+        const fillId = isStretchFilter ? "qaGradStretch" : "qaGradStrength";
+        const zones = BODY_MAP_PICKER_ORDER.map(regionId => {
+          const ellipses = REGION_ELLIPSES[regionId] || [];
+          const regionMeta = MUSCLE_REGIONS[regionId];
+          const isSel = regionId === selectedRegionId;
+          const glowShapes = ellipses
+            .map(e => {
+              const tf = e.rot ? ` transform="rotate(${e.rot} ${e.cx} ${e.cy})"` : "";
+              return `<ellipse class="body-pick-glow" cx="${e.cx}" cy="${e.cy}" rx="${e.rx + 4}" ry="${e.ry + 4}" fill="url(#${fillId})"${tf} />`;
+            })
+            .join("");
+          const hitShapes = ellipses
+            .map(e => {
+              const tf = e.rot ? ` transform="rotate(${e.rot} ${e.cx} ${e.cy})"` : "";
+              return `<ellipse class="body-pick-hit" cx="${e.cx}" cy="${e.cy}" rx="${e.rx + 10}" ry="${e.ry + 10}"${tf} />`;
+            })
+            .join("");
+          return `
+            <g class="body-pick-zone ${isSel ? "is-selected" : ""} ${toneCls}" data-pick-region="${regionId}" role="button" tabindex="0" aria-label="${(regionMeta && regionMeta.label) || regionId} 부위 선택">
+              ${glowShapes}
+              ${hitShapes}
+            </g>
+          `;
+        }).join("");
+    
+        return `
+          <svg viewBox="0 0 1200 896" class="body-picker-svg" aria-label="전면·후면 운동 부위 선택 그림">
+            <defs>
+              <radialGradient id="qaGradStrength" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#a3e635" stop-opacity="0.95" />
+                <stop offset="68%" stop-color="#a3e635" stop-opacity="0.55" />
+                <stop offset="100%" stop-color="#a3e635" stop-opacity="0" />
+              </radialGradient>
+              <radialGradient id="qaGradStretch" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.95" />
+                <stop offset="68%" stop-color="#38bdf8" stop-opacity="0.55" />
+                <stop offset="100%" stop-color="#38bdf8" stop-opacity="0" />
+              </radialGradient>
+            </defs>
+            ${zones}
+          </svg>
+        `;
+      }
+    
       function renderQuickAddSheet(autoPickTopRec = false) {
-        // 1. Update 4 purpose chips
+        // 1. Update 5 mode chips (🧍 부위 그림 + 4 AI purpose modes)
         document.querySelectorAll("#quickAddModeChips [data-rec-mode]").forEach(btn => {
           btn.classList.toggle("active-ok", btn.dataset.recMode === quickAddRecMode);
         });
@@ -8616,13 +8941,14 @@ body {
         const routineItems = store.getTodayRoutineExercises();
         const metrics = store.refreshMetrics();
         const routineMode = store.getRoutineEffectiveMode ? store.getRoutineEffectiveMode() : "home";
+        const isBodyMapMode = quickAddRecMode === "body_map";
     
         const statusBanner = document.getElementById("quickAddFilterStatus");
         if (statusBanner) {
           const notes = [];
           if (painAreas.length > 0) notes.push(`🩺 [${painAreas.join("·")}] 부담 종목 제외`);
           if (disliked.length > 0) notes.push(`👎 비선호 ${disliked.length}종 제외`);
-          if (notes.length > 0) {
+          if (notes.length > 0 && !isBodyMapMode) {
             statusBanner.textContent = `자동 안전 필터링 적용 중: ${notes.join(" · ")}`;
             statusBanner.classList.remove("hidden");
           } else {
@@ -8630,17 +8956,90 @@ body {
           }
         }
     
-        const recs = recommendExtraExercises({
-          mode: quickAddRecMode,
-          routineItems,
-          records: store.state.records,
-          metrics,
-          painAreas,
-          dislikedExercises: disliked,
-          customExercises: store.state.customExercises,
-          routineMode,
-          limit: 4
-        });
+        let recs = [];
+        const bodyMapBox = document.getElementById("quickAddBodyMapBox");
+        if (isBodyMapMode) {
+          recs = recommendExercisesByMuscleRegion({
+            regionId: quickAddSelectedRegion,
+            typeFilter: quickAddBodyTypeFilter,
+            routineItems,
+            records: store.state.records,
+            metrics,
+            painAreas,
+            dislikedExercises: disliked,
+            customExercises: store.state.customExercises,
+            routineMode
+          });
+    
+          if (bodyMapBox) {
+            bodyMapBox.classList.remove("hidden");
+            const regionMeta = MUSCLE_REGIONS[quickAddSelectedRegion] || MUSCLE_REGIONS.chest;
+            const baseImgSrc = `${resolveAssetBase()}assets/muscle_map_base.webp`;
+            const isStretchFilter = quickAddBodyTypeFilter === "stretch";
+            bodyMapBox.innerHTML = `
+              <div class="row-between" style="gap:6px; flex-wrap:wrap;">
+                <span style="font-size:12px; font-weight:900; color:#fff;">
+                  🧍 <span style="color:${isStretchFilter ? "#7dd3fc" : "var(--accent)"};">${regionMeta.label}</span>
+                  <span style="font-size:10.5px; color:var(--text-muted); font-weight:700;">· ${recs.length}종</span>
+                </span>
+                <div class="row-gap" style="gap:4px;">
+                  <button type="button" class="btn-tap quick-body-filter-pill ${quickAddBodyTypeFilter === "all" ? "active" : ""}" data-body-type-filter="all">전체</button>
+                  <button type="button" class="btn-tap quick-body-filter-pill ${quickAddBodyTypeFilter === "strength" ? "active" : ""}" data-body-type-filter="strength">💪 근력</button>
+                  <button type="button" class="btn-tap quick-body-filter-pill ${quickAddBodyTypeFilter === "stretch" ? "active is-stretch" : ""}" data-body-type-filter="stretch">🧘 이완</button>
+                </div>
+              </div>
+    
+              <div class="quick-body-map-stage">
+                <img src="${baseImgSrc}" alt="전면·후면 운동 부위 해부도" class="heatmap-base-img" loading="eager">
+                ${renderQuickAddBodyMapSvg(regionMeta.id, isStretchFilter)}
+                <span class="heatmap-corner-label" style="left:6px;">FRONT 전면</span>
+                <span class="heatmap-corner-label" style="right:6px;">BACK 후면</span>
+                <span style="position:absolute; bottom:5px; left:50%; transform:translateX(-50%); font-size:9px; font-weight:800; color:rgba(255,255,255,0.72); background:rgba(0,0,0,0.68); border:1px solid rgba(255,255,255,0.14); border-radius:999px; padding:1.5px 8px; pointer-events:none; white-space:nowrap;">그림 속 원하는 부위를 탭하세요</span>
+              </div>
+    
+              <div class="quick-region-chips-row">
+                ${BODY_MAP_PICKER_ORDER.map(rid => {
+                  const rm = MUSCLE_REGIONS[rid];
+                  const active = rid === regionMeta.id;
+                  return `<button type="button" class="btn-tap quick-preset-chip ${active ? "active" : ""}" data-pick-region="${rid}" style="height:24px; padding:0 8px; font-size:10.5px;">${rm.short}</button>`;
+                }).join("")}
+              </div>
+            `;
+    
+            bodyMapBox.querySelectorAll("[data-pick-region]").forEach(el => {
+              el.addEventListener("click", () => {
+                const nextRegion = el.dataset.pickRegion;
+                if (!nextRegion || !MUSCLE_REGIONS[nextRegion]) return;
+                quickAddSelectedRegion = nextRegion;
+                quickAddSelectedReason = `${MUSCLE_REGIONS[nextRegion].short} 부위 선택`;
+                renderQuickAddSheet(true);
+              });
+            });
+    
+            bodyMapBox.querySelectorAll("[data-body-type-filter]").forEach(btn => {
+              btn.addEventListener("click", () => {
+                quickAddBodyTypeFilter = btn.dataset.bodyTypeFilter || "all";
+                renderQuickAddSheet(true);
+              });
+            });
+          }
+        } else {
+          if (bodyMapBox) {
+            bodyMapBox.classList.add("hidden");
+            bodyMapBox.innerHTML = "";
+          }
+          recs = recommendExtraExercises({
+            mode: quickAddRecMode,
+            routineItems,
+            records: store.state.records,
+            metrics,
+            painAreas,
+            dislikedExercises: disliked,
+            customExercises: store.state.customExercises,
+            routineMode,
+            limit: 4
+          });
+        }
     
         if (autoPickTopRec && recs.length > 0) {
           syncQuickAddDefaults(recs[0].ex.id, recs[0].modeName);
@@ -8649,24 +9048,29 @@ body {
         const recList = document.getElementById("quickAddRecList");
         if (recList) {
           if (!recs.length) {
-            recList.innerHTML = `<div style="font-size:12px; color:var(--text-muted); text-align:center; padding:12px;">조건에 맞는 추천 종목이 없습니다. 아래 전체 검색에서 직접 선택해 보세요.</div>`;
+            recList.innerHTML = `<div style="font-size:12px; color:var(--text-muted); text-align:center; padding:12px;">조건에 맞는 종목이 없습니다. 다른 부위·필터를 선택하거나 아래 전체 검색을 이용해 보세요.</div>`;
           } else {
             recList.innerHTML = recs
               .map(r => {
                 const ex = r.ex;
+                const profile = getTrainingProfile(ex);
                 const isSel = ex.id === quickAddSelectedId;
-                const wText = ex.defaultWeightKg > 0 ? `${ex.defaultWeightKg}kg · ` : "";
+                const wText = profile.usesWeight && ex.defaultWeightKg > 0 ? `${ex.defaultWeightKg}kg · ` : "";
+                const roleBadge = r.matchRole
+                  ? `<span class="badge ${profile.isStretch ? "badge-cyan" : r.matchRole === "primary" ? "badge-lime" : "badge-muted"}" style="font-size:9px; padding:1px 5px;">${profile.isStretch ? "🧘 이완" : r.matchRole === "primary" ? "주 자극" : "보조"}</span>`
+                  : "";
                 return `
                   <button type="button" class="btn-tap quick-rec-card ${isSel ? "is-selected" : ""}" data-rec-pick="${ex.id}" data-rec-mode-name="${r.modeName}">
                     <div class="row-between" style="width:100%; gap:6px;">
                       <div class="row-gap" style="gap:4px; min-width:0;">
                         <span class="badge ${ex.mode === "gym" ? "badge-purple" : "badge-lime"}" style="font-size:9.5px; padding:1px 6px;">${ex.mode === "gym" ? "🏋️ 기구" : "🏠 홈트"}</span>
+                        ${roleBadge}
                         <span style="font-size:10.5px; color:var(--text-muted); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${ex.category}</span>
                       </div>
-                      <span class="tabular-nums" style="font-size:10.5px; color:var(--text-soft); font-weight:700; flex-shrink:0;">${wText}${ex.defaultSets}세트 × ${ex.defaultReps}</span>
+                      <span class="tabular-nums" style="font-size:10.5px; color:var(--text-soft); font-weight:700; flex-shrink:0;">${wText}${ex.defaultSets}${profile.unitLabel} × ${ex.defaultReps}</span>
                     </div>
                     <div style="font-size:14px; font-weight:900; color:#ffffff;">${ex.name}</div>
-                    <div class="quick-rec-reason">✨ ${r.reason}</div>
+                    <div class="quick-rec-reason" style="${profile.isStretch ? "color:#7dd3fc;" : ""}">✨ ${r.reason}</div>
                   </button>
                 `;
               })
@@ -8683,8 +9087,22 @@ body {
         renderQuickAddCatalogOptions();
       }
     
+      function pickSmartDefaultRegion(metrics) {
+        const f = (metrics && metrics.muscleFreshness) || {};
+        const candidates = [
+          { region: "chest", fresh: f.push ?? 100 },
+          { region: "lats", fresh: f.pull ?? 100 },
+          { region: "core", fresh: f.core ?? 100 },
+          { region: "quads_hip", fresh: f.legs ?? 100 }
+        ];
+        candidates.sort((a, b) => b.fresh - a.fresh);
+        return candidates[0].region;
+      }
+    
       function openQuickAddModal(preselectExId = null, options = {}) {
-        quickAddRecMode = "custom";
+        quickAddRecMode = (options && options.initialMode) || "body_map";
+        quickAddBodyTypeFilter = "all";
+        quickAddSelectedRegion = pickSmartDefaultRegion(store.refreshMetrics());
         quickAddSearchQuery = "";
         const searchInput = document.getElementById("quickAddSearchInput");
         if (searchInput) searchInput.value = "";
@@ -8695,7 +9113,10 @@ body {
           renderQuickAddSheet(false);
         } else {
           quickAddSelectedId = null;
-          quickAddSelectedReason = EXTRA_MODES[0].name;
+          quickAddSelectedReason =
+            quickAddRecMode === "body_map"
+              ? `${MUSCLE_REGIONS[quickAddSelectedRegion].short} 부위 선택`
+              : EXTRA_MODES[0].name;
           renderQuickAddSheet(true);
           if (!quickAddSelectedId) {
             const sorted = renderQuickAddCatalogOptions();
@@ -9036,9 +9457,14 @@ body {
         });
         document.querySelectorAll("#quickAddModeChips [data-rec-mode]").forEach(btn => {
           btn.addEventListener("click", () => {
-            quickAddRecMode = btn.dataset.recMode || "custom";
-            const modeMeta = EXTRA_MODES.find(m => m.id === quickAddRecMode) || EXTRA_MODES[0];
-            quickAddSelectedReason = modeMeta.name;
+            quickAddRecMode = btn.dataset.recMode || "body_map";
+            if (quickAddRecMode === "body_map") {
+              const rm = MUSCLE_REGIONS[quickAddSelectedRegion] || MUSCLE_REGIONS.chest;
+              quickAddSelectedReason = `${rm.short} 부위 선택`;
+            } else {
+              const modeMeta = EXTRA_MODES.find(m => m.id === quickAddRecMode) || EXTRA_MODES[0];
+              quickAddSelectedReason = modeMeta.name;
+            }
             renderQuickAddSheet(true);
           });
         });
@@ -11119,7 +11545,7 @@ body {
     const { createTimerController, createWorkTimerController } = __req("js/timer.mjs");
     const { createSyncService } = __req("js/sync.mjs");
     const { createUiHistory } = __req("js/uiHistory.mjs");
-    const { hasGasBridge, syncNativeSoundEnabled, playTapSound } = __req("js/bridge.mjs");
+    const { hasGasBridge, syncNativeSoundEnabled, playTapSound, unlockWebAudio } = __req("js/bridge.mjs");
     const { createPowerSaveController } = __req("js/powerSave.mjs");
     const { showToast, updateSyncBadge, setSyncStatusMsg } = __req("js/ui/toast.mjs");
     const { createModalController } = __req("js/ui/modals.mjs");
@@ -11593,6 +12019,7 @@ body {
         powerSaveCtrl.attachWindowListeners();
         powerSaveCtrl.sync({ reason: "init" });
       }
+      document.addEventListener("pointerdown", unlockWebAudio, { passive: true, once: true });
       renderAll();
     
       if (hasGasBridge() || store.state.gasUrl) {

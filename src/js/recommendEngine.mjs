@@ -7,7 +7,8 @@
  *   3) tv      ("📺 TV 보며 가볍게"): Silent, low-impact, floor/grip exercises.
  *   4) care    ("🩹 허리·거북목 케어"): Spinal decompression & thoracic/neck mobility.
  */
-import { ENRICHED_DB, getAllExercises, getMuscleGroup, isWarmupOrStretch, findPainAlertAlternative } from "./data.mjs";
+import { ENRICHED_DB, getAllExercises, getMuscleGroup, isWarmupOrStretch, findPainAlertAlternative, getTrainingProfile } from "./data.mjs";
+import { MUSCLE_REGIONS, mapExerciseToMuscleRegions } from "./muscleMap.mjs";
 
 export const EXTRA_MODES = [
   { id: "custom", label: "🎯 맞춤 추천", name: "맞춤 추천", desc: "회복도·주간 볼륨·통증 분석 TOP 4" },
@@ -346,4 +347,110 @@ export function recommendExtraExercises({
   }
 
   return selected;
+}
+
+/**
+ * Finds and ranks exercises targeting a chosen anatomical muscle region (`MUSCLE_REGIONS` key),
+ * powering the interactive body-diagram picker in Quick-Add modal.
+ */
+export function recommendExercisesByMuscleRegion({
+  regionId = "chest",
+  typeFilter = "all", // "all" | "strength" | "stretch"
+  routineItems = [],
+  records = {},
+  metrics = null,
+  painAreas = [],
+  dislikedExercises = [],
+  customExercises = [],
+  routineMode = "home"
+} = {}) {
+  const regionMeta = MUSCLE_REGIONS[regionId] || MUSCLE_REGIONS.chest;
+  const targetRegionId = regionMeta.id;
+  const allEx = getAllExercises(customExercises);
+  const freshness = (metrics && metrics.muscleFreshness) || { push: 100, pull: 100, legs: 100, core: 100 };
+  const weeklySets = (metrics && metrics.weeklyHardSets) || { push: 0, pull: 0, legs: 0, core: 0 };
+
+  const inRoutineIds = new Set();
+  const completedIds = new Set();
+  for (const item of routineItems || []) {
+    if (!item || !item.id) continue;
+    inRoutineIds.add(item.id);
+    const rec = records && records[item.id];
+    if (rec && rec.isCompleted) completedIds.add(item.id);
+  }
+
+  const dislikedSet = new Set(Array.isArray(dislikedExercises) ? dislikedExercises : []);
+  if (records) {
+    for (const [eid, rec] of Object.entries(records)) {
+      if (rec && rec.preference === "dislike") dislikedSet.add(eid);
+    }
+  }
+
+  const matched = [];
+  allEx.forEach((ex, idx) => {
+    if (!ex) return;
+    const isStretch = isWarmupOrStretch(ex);
+    if (typeFilter === "strength" && isStretch) return;
+    if (typeFilter === "stretch" && !isStretch) return;
+
+    const hm = mapExerciseToMuscleRegions(ex);
+    let matchRole = null;
+    if ((hm.stretch || []).includes(targetRegionId)) matchRole = "stretch";
+    else if ((hm.primary || []).includes(targetRegionId)) matchRole = "primary";
+    else if ((hm.secondary || []).includes(targetRegionId)) matchRole = "secondary";
+    if (!matchRole) return;
+
+    const grp = getMuscleGroup(ex);
+    const fresh = grp ? (freshness[grp] ?? 100) : 100;
+    const weekly = grp ? (weeklySets[grp] ?? 0) : 0;
+    const painAlert = findPainAlertAlternative(ex, painAreas);
+    const isDisliked = dislikedSet.has(ex.id);
+    const isCompletedToday = completedIds.has(ex.id);
+    const alreadyInRoutine = inRoutineIds.has(ex.id);
+    const profile = getTrainingProfile(ex);
+
+    let roleRank = 0;
+    if (!painAlert && !isDisliked) roleRank += 1000;
+    else if (!painAlert) roleRank += 400;
+    if (!isCompletedToday && !alreadyInRoutine) roleRank += 250;
+    else if (!isCompletedToday) roleRank += 100;
+    if (matchRole === "primary") roleRank += 80;
+    else if (matchRole === "stretch") roleRank += 65;
+    else roleRank += 20;
+    if (ex.mode === routineMode) roleRank += 30;
+    if (PRIORITY_HOME_IDS.has(ex.id)) roleRank += 8;
+    roleRank += fresh * 0.25;
+
+    const roleTag = matchRole === "stretch" ? "이완·케어" : matchRole === "primary" ? "주 타깃" : "협응 자극";
+    let reason = isStretch
+      ? `${regionMeta.short} ${roleTag} · 피로 부담 0`
+      : `${regionMeta.short} ${roleTag} · 회복 ${fresh}%`;
+    if (painAlert) reason = `⚠️ ${painAlert.matchedArea} 부담 주의`;
+    else if (isDisliked) reason = `👎 비선호 표시됨 · ${reason}`;
+    else if (isCompletedToday) reason = `✓ 오늘 완료 (+보너스 추가 가능) · ${reason}`;
+
+    matched.push({
+      ex,
+      regionId: targetRegionId,
+      regionLabel: regionMeta.label,
+      modeId: "body_map",
+      modeName: `${regionMeta.short} 부위 선택`,
+      matchRole,
+      isStretch,
+      profile,
+      muscleGroup: grp,
+      freshnessPct: fresh,
+      weeklySets: weekly,
+      painAlert,
+      isDisliked,
+      isCompletedToday,
+      alreadyInRoutine,
+      score: roleRank,
+      origIdx: idx,
+      reason
+    });
+  });
+
+  matched.sort((a, b) => (b.score !== a.score ? b.score - a.score : a.origIdx - b.origIdx));
+  return matched;
 }

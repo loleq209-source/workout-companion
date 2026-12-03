@@ -21,30 +21,48 @@ function getAudioContext() {
   }
 }
 
+export function unlockWebAudio() {
+  const ctx = getAudioContext();
+  if (ctx && ctx.state === "suspended" && typeof ctx.resume === "function") {
+    ctx.resume().catch(() => {});
+  }
+}
+
 function playWebToneSequence(notes, peakGain = 0.16) {
   const ctx = getAudioContext();
   if (!ctx) return false;
+  // In Android WebView when AudioContext stays suspended asynchronously, fall back to AndroidBridge AudioTrack
+  if (hasAndroidBridge() && ctx.state !== "running") {
+    return false;
+  }
   try {
-    const baseTime = ctx.currentTime;
-    for (const note of notes) {
-      const freqStart = note.freqStart;
-      const freqEnd = note.freqEnd !== undefined ? note.freqEnd : note.freqStart;
-      const offset = note.offset || 0;
-      const dur = note.dur || 0.1;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = note.type || "sine";
-      osc.frequency.setValueAtTime(freqStart, baseTime + offset);
-      if (freqEnd !== freqStart) {
-        osc.frequency.exponentialRampToValueAtTime(freqEnd, baseTime + offset + dur);
+    const schedule = () => {
+      const baseTime = ctx.currentTime;
+      for (const note of notes) {
+        const freqStart = note.freqStart;
+        const freqEnd = note.freqEnd !== undefined ? note.freqEnd : note.freqStart;
+        const offset = note.offset || 0;
+        const dur = note.dur || 0.1;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = note.type || "sine";
+        osc.frequency.setValueAtTime(freqStart, baseTime + offset);
+        if (freqEnd !== freqStart) {
+          osc.frequency.exponentialRampToValueAtTime(freqEnd, baseTime + offset + dur);
+        }
+        gain.gain.setValueAtTime(0.001, baseTime + offset);
+        gain.gain.exponentialRampToValueAtTime(peakGain, baseTime + offset + Math.min(0.015, dur * 0.25));
+        gain.gain.exponentialRampToValueAtTime(0.001, baseTime + offset + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(baseTime + offset);
+        osc.stop(baseTime + offset + dur + 0.02);
       }
-      gain.gain.setValueAtTime(0.001, baseTime + offset);
-      gain.gain.exponentialRampToValueAtTime(peakGain, baseTime + offset + Math.min(0.015, dur * 0.25));
-      gain.gain.exponentialRampToValueAtTime(0.001, baseTime + offset + dur);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(baseTime + offset);
-      osc.stop(baseTime + offset + dur + 0.02);
+    };
+    if (ctx.state === "suspended" && typeof ctx.resume === "function") {
+      ctx.resume().then(schedule).catch(() => {});
+    } else {
+      schedule();
     }
     return true;
   } catch (e) {
@@ -173,6 +191,36 @@ export function playCompletionChime(soundEnabled = true) {
   }
 }
 
+export function playRestCompleteSound(soundEnabled = true) {
+  if (!soundEnabled) return;
+  if (hasAndroidBridge()) {
+    const b = window.AndroidBridge;
+    try {
+      if (typeof b.playRestCompleteSound === "function") {
+        b.playRestCompleteSound();
+        return;
+      }
+      if (typeof b.playCompletionSound === "function") {
+        b.playCompletionSound();
+        return;
+      }
+    } catch (e) {}
+  }
+  playWebToneSequence(
+    [
+      { freqStart: 783.99, offset: 0, dur: 0.11 },
+      { freqStart: 987.77, offset: 0.1, dur: 0.11 },
+      { freqStart: 1174.66, offset: 0.2, dur: 0.13 },
+      { freqStart: 1567.98, offset: 0.32, dur: 0.28 }
+    ],
+    0.22
+  );
+}
+
 export function triggerCompletionFeedback(soundEnabled = true) {
   playCompletionChime(soundEnabled);
+}
+
+export function triggerRestCompletionFeedback(soundEnabled = true) {
+  playRestCompleteSound(soundEnabled);
 }
