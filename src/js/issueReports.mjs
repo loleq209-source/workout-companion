@@ -5,7 +5,7 @@
 import { getGuideMedia, resolveAssetBase, resolveExerciseId } from "./data.mjs";
 
 export const ISSUE_REPORTS_STORAGE_KEY = "wc_issue_reports_v1";
-export const APP_VERSION = "3.6";
+export const APP_VERSION = "3.7";
 
 export const ISSUE_TAG_META = [
   { id: "image_missing", icon: "🖼️", label: "이미지 누락" },

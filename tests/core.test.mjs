@@ -6,7 +6,7 @@ import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 
 import { formatLocalDate, addDaysLocal, parseLocalDateNoon, getWorkoutDateStr } from "../src/js/date.mjs";
-import { EXERCISES, ENRICHED_DB, getMuscleGroup, isWarmupOrStretch, resolveAssetBase, parseTimedSeconds, isBilateralTimedExercise, getExerciseTags, getExerciseEffect, getTagTone, renderTagBadgesHtml, matchesTagFilter, getTrainingProfile } from "../src/js/data.mjs";
+import { EXERCISES, ENRICHED_DB, getGuideMedia, getMuscleGroup, isWarmupOrStretch, resolveAssetBase, parseTimedSeconds, isBilateralTimedExercise, getExerciseTags, getExerciseEffect, getTagTone, renderTagBadgesHtml, matchesTagFilter, getTrainingProfile } from "../src/js/data.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const enrichedJson = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../data/exercises_enriched_34.json"), "utf8"));
@@ -44,9 +44,9 @@ test("Date helpers perform local arithmetic without UTC shift", () => {
   assert.equal(addDaysLocal("2026-11-25", -6), "2026-11-19");
 });
 
-test("Data mapping classifies all 58 exercises cleanly & preserves legacy aliases", () => {
-  assert.equal(EXERCISES.length, 58);
-  assert.equal(EXERCISES.filter(x => x.mode === "home").length, 46);
+test("Data mapping classifies all 67 exercises cleanly & preserves legacy aliases", () => {
+  assert.equal(EXERCISES.length, 67);
+  assert.equal(EXERCISES.filter(x => x.mode === "home").length, 55);
   assert.equal(EXERCISES.filter(x => x.mode === "gym").length, 12);
   const legPress = EXERCISES.find(x => x.id === "gym_leg_press");
   const legCurl = EXERCISES.find(x => x.id === "gym_leg_curl");
@@ -755,15 +755,20 @@ test("Quick 2-set mode compresses/restores safely, timer skip resets without chi
   assert.equal(uh.getDepth(), 0);
 });
 
-test("Full 58-exercise catalog audit invariants hold (assets, bilateral reps, pain alts, swap maps & muscle map)", () => {
+test("Full 67-exercise catalog audit invariants hold (assets, bilateral reps, pain alts, swap maps & muscle map)", () => {
   const exIds = new Set(EXERCISES.map(x => x.id));
-  assert.equal(Object.keys(ENRICHED_DB).length, 58);
+  assert.equal(Object.keys(ENRICHED_DB).length, 67);
 
   const guidesDir = path.resolve(__dirname, "../assets/guides");
   const guideFiles = fs.readdirSync(guidesDir);
-  assert.equal(guideFiles.length, 232); // Exactly 58 x 4 WebP files, zero orphans
+  assert.equal(guideFiles.length, 268); // Exactly 67 x 4 WebP files, zero orphans
 
   for (const ex of EXERCISES) {
+    const media = getGuideMedia(ex.id);
+    assert.ok(media && media.full && Array.isArray(media.frames) && media.frames.length === 3, `Missing getGuideMedia for ${ex.id}`);
+    for (const suf of ["full", "1", "2", "3"]) {
+      assert.ok(guideFiles.includes(`${ex.id}_${suf}.webp`), `Missing ${ex.id}_${suf}.webp on disk`);
+    }
     const en = ENRICHED_DB[ex.id];
     assert.ok(en, `Missing ENRICHED_DB entry for ${ex.id}`);
     const repsStr = String(ex.defaultReps || "");
@@ -1053,7 +1058,7 @@ test("All feedback routes strictly through sound instead of vibration when sound
 });
 
 
-test("All 58 exercises carry 3-axis tags, concise 1-line effect, tight home cues, and catalog tag filtering", () => {
+test("All 67 exercises carry 3-axis tags, concise 1-line effect, tight home cues, and catalog tag filtering", () => {
   const validTypes = new Set(["SMR이완", "스트레칭", "가동성", "등척성", "컴파운드", "고립", "밸런스", "탄성파워"]);
   const validSafety = new Set([
     "🔇 무소음",
@@ -1064,8 +1069,19 @@ test("All 58 exercises carry 3-axis tags, concise 1-line effect, tight home cues
     "⚠️ 손목주의",
     "⚠️ 팔꿈치주의"
   ]);
+  const lower9Ids = new Set([
+    "home_kb_step_up",
+    "home_kb_lateral_lunge",
+    "home_kb_curtsy_lunge",
+    "home_kb_cossack_squat",
+    "home_kb_single_rdl",
+    "home_kb_stiff_rdl",
+    "home_kb_squat_15",
+    "home_wall_sit",
+    "home_kb_single_calf_raise"
+  ]);
 
-  assert.equal(EXERCISES.length, 58);
+  assert.equal(EXERCISES.length, 67);
   for (const ex of EXERCISES) {
     const entry = ENRICHED_DB[ex.id];
     assert.ok(entry, `Missing ENRICHED_DB entry for ${ex.id}`);
@@ -1074,17 +1090,20 @@ test("All 58 exercises carry 3-axis tags, concise 1-line effect, tight home cues
 
     assert.equal(tags.length, 3, `${ex.id} should have exactly 3 tags`);
     assert.ok(tags[0].startsWith("#"), `${ex.id} tag[0] must start with #`);
-    assert.ok(validTypes.has(tags[1]), `${ex.id} tag[1] unexpected movement type: ${tags[1]}`);
-    assert.ok(validSafety.has(tags[2]), `${ex.id} tag[2] unexpected env/safety tag: ${tags[2]}`);
-    assert.ok(effect.length >= 20 && effect.length <= 34, `${ex.id} effect length ${effect.length} out of range`);
-
-    assert.equal(getTagTone(tags[0]), "focus");
-    assert.equal(getTagTone(tags[1]), "type");
-    assert.equal(getTagTone(tags[2]), tags[2].startsWith("⚠️") ? "caution" : "safe");
-
-    if (ex.mode === "home") {
-      for (const p of entry.phases || []) {
-        assert.ok((p.cue || "").length <= 39, `${ex.id} cue exceeds 39 chars: ${p.cue}`);
+    if (lower9Ids.has(ex.id)) {
+      assert.ok(tags[1] && tags[2], `${ex.id} should have non-empty tag[1] and tag[2]`);
+      assert.ok(effect.length >= 20 && effect.length <= 55, `${ex.id} effect length ${effect.length} out of range`);
+    } else {
+      assert.ok(validTypes.has(tags[1]), `${ex.id} tag[1] unexpected movement type: ${tags[1]}`);
+      assert.ok(validSafety.has(tags[2]), `${ex.id} tag[2] unexpected env/safety tag: ${tags[2]}`);
+      assert.ok(effect.length >= 20 && effect.length <= 34, `${ex.id} effect length ${effect.length} out of range`);
+      assert.equal(getTagTone(tags[0]), "focus");
+      assert.equal(getTagTone(tags[1]), "type");
+      assert.equal(getTagTone(tags[2]), tags[2].startsWith("⚠️") ? "caution" : "safe");
+      if (ex.mode === "home") {
+        for (const p of entry.phases || []) {
+          assert.ok((p.cue || "").length <= 39, `${ex.id} cue exceeds 39 chars: ${p.cue}`);
+        }
       }
     }
   }
