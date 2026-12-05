@@ -25,8 +25,8 @@ import { mapExerciseToMuscleRegions, buildTodayReportData, MUSCLE_REGIONS, BODY_
 import { getSwapCandidates, HOME_TO_GYM_MAP, GYM_TO_HOME_MAP } from "../src/js/swapEngine.mjs";
 import { getVolumePresetsForExercise, recommendExtraExercises, recommendExercisesByMuscleRegion } from "../src/js/recommendEngine.mjs";
 import { createUiHistory } from "../src/js/uiHistory.mjs";
-import { playTapSound, triggerNativeHaptic, playCountdownBeep, triggerCompletionFeedback, playRestCompleteSound, triggerRestCompletionFeedback, syncNativeSoundEnabled, syncNativePowerSave } from "../src/js/bridge.mjs";
-import { evaluateShouldKeepScreenOn, createPowerSaveController } from "../src/js/powerSave.mjs";
+import { playTapSound, triggerNativeHaptic, playCountdownBeep, triggerCompletionFeedback, playRestCompleteSound, triggerRestCompletionFeedback, syncNativeSoundEnabled, syncNativePowerSave, syncNativeScreenDim } from "../src/js/bridge.mjs";
+import { evaluateShouldKeepScreenOn, evaluatePowerSaveStage, IDLE_BLACKOUT_PRESETS, DEFAULT_TIMER_ZOMBIE_CAP_MS, createPowerSaveController } from "../src/js/powerSave.mjs";
 
 function makeMemoryStorage(initial = null) {
   const map = new Map();
@@ -1783,4 +1783,140 @@ test("Apps Script Code.gs upserts, merges, reopens, removes, co-bundles, and que
   assert.equal(fetched.items[0].resolved, false);
   assert.equal(fetched.items[0].resolvedAt, null);
   assert.deepEqual(fetched.items[0].issueTypes, ["app_bug"]);
+});
+
+test("2-stage idle Dim -> Blackout, timeout presets (0=off), 10-min zombie timer cap, wake touch guard & setScreenDim bridge", () => {
+  assert.deepEqual(IDLE_BLACKOUT_PRESETS, [60, 120, 180, 300, 0]);
+  assert.equal(DEFAULT_TIMER_ZOMBIE_CAP_MS, 600_000);
+
+  // 1. Preset 180s -> Active (0~125s), Stage 1 Dim (126s~179s), Stage 2 Blackout (>=180s)
+  const sActive = evaluatePowerSaveStage({ autoPowerSave: true, idleBlackoutSec: 180, elapsedSinceInteractionMs: 100_000 });
+  assert.equal(sActive.stage, "active");
+  assert.equal(sActive.dimmed, false);
+  assert.equal(sActive.blackout, false);
+
+  const sDim = evaluatePowerSaveStage({ autoPowerSave: true, idleBlackoutSec: 180, elapsedSinceInteractionMs: 126_000 });
+  assert.equal(sDim.stage, "dim");
+  assert.equal(sDim.dimmed, true);
+  assert.equal(sDim.blackout, false);
+  assert.equal(sDim.keepScreenOn, false);
+
+  const sWarn = evaluatePowerSaveStage({ autoPowerSave: true, idleBlackoutSec: 180, elapsedSinceInteractionMs: 171_000 });
+  assert.equal(sWarn.stage, "dim");
+  assert.equal(sWarn.warnDue, true);
+
+  const sBlack = evaluatePowerSaveStage({ autoPowerSave: true, idleBlackoutSec: 180, elapsedSinceInteractionMs: 180_000 });
+  assert.equal(sBlack.stage, "blackout");
+  assert.equal(sBlack.dimmed, true);
+  assert.equal(sBlack.blackout, true);
+  assert.equal(sBlack.keepScreenOn, false);
+
+  // 2. Preset 60s -> Dim at 30s (min(42s, 60-30s)), Blackout at 60s; Preset 0 -> disabled
+  assert.equal(evaluatePowerSaveStage({ autoPowerSave: true, idleBlackoutSec: 60, elapsedSinceInteractionMs: 30_000 }).stage, "dim");
+  assert.equal(evaluatePowerSaveStage({ autoPowerSave: true, idleBlackoutSec: 60, elapsedSinceInteractionMs: 60_000 }).stage, "blackout");
+  const sOffPreset = evaluatePowerSaveStage({ autoPowerSave: true, idleBlackoutSec: 0, elapsedSinceInteractionMs: 999_999 });
+  assert.equal(sOffPreset.stage, "active");
+  assert.equal(sOffPreset.dimmed, false);
+  assert.equal(sOffPreset.blackout, false);
+
+  // 3. Running timer stays awake under 10m, then triggers Zombie Timer pause + Blackout at 10m (600,000ms)
+  const sTimerOk = evaluatePowerSaveStage({ autoPowerSave: true, hasRunningTimer: true, elapsedSinceInteractionMs: 599_000 });
+  assert.equal(sTimerOk.stage, "active");
+  assert.equal(sTimerOk.keepScreenOn, true);
+  assert.equal(sTimerOk.zombieTriggered, false);
+
+  const sZombie = evaluatePowerSaveStage({ autoPowerSave: true, hasRunningTimer: true, elapsedSinceInteractionMs: 600_000 });
+  assert.equal(sZombie.stage, "blackout");
+  assert.equal(sZombie.dimmed, true);
+  assert.equal(sZombie.blackout, true);
+  assert.equal(sZombie.zombieTriggered, true);
+  assert.equal(sZombie.keepScreenOn, false);
+
+  // 4. Controller transitions, setScreenDim bridge, zombie pause callback, & wake touch event consumption
+  const bridgeEvents = [];
+  const prevWindow = globalThis.window;
+  try {
+    globalThis.window = {
+      AndroidBridge: {
+        setPowerSaveConfig: (keep, auto) => bridgeEvents.push(["setPowerSaveConfig", keep, auto]),
+        setScreenDim: dimmed => bridgeEvents.push(["setScreenDim", dimmed])
+      }
+    };
+
+    const storage = makeMemoryStorage();
+    const store = createStore(storage);
+    assert.equal(store.state.idleBlackoutSec, 180);
+    store.state.idleBlackoutSec = 60;
+    store.persistState();
+    assert.equal(createStore(storage).state.idleBlackoutSec, 60);
+
+    let fakeNow = 10_000;
+    let timerRunning = false;
+    let zombiePaused = 0;
+    let blackoutChanges = [];
+    let wakeEvents = [];
+    let warnings = 0;
+
+    const ctrl = createPowerSaveController(store, {
+      nowFn: () => fakeNow,
+      getRuntimeContext: () => ({
+        isVisible: true,
+        activeTab: "today",
+        todayScreen: "dashboard",
+        hasRunningTimer: timerRunning
+      }),
+      onPreBlackoutWarning: () => { warnings += 1; },
+      onZombieTimerPause: () => { zombiePaused += 1; timerRunning = false; },
+      onBlackoutChange: val => blackoutChanges.push(val),
+      onWakeFromBlackout: info => wakeEvents.push(info)
+    });
+
+    ctrl.sync({ reason: "init" });
+    assert.deepEqual(bridgeEvents.filter(e => e[0] === "setScreenDim").at(-1), ["setScreenDim", false]);
+
+    // Advance to 52s -> Stage 1 Dim + 10s warning + setScreenDim(true)
+    fakeNow += 52_000;
+    ctrl.sync({ reason: "idle_timeout" });
+    assert.equal(ctrl.getState().stage, "dim");
+    assert.equal(warnings, 1);
+    assert.deepEqual(bridgeEvents.filter(e => e[0] === "setScreenDim").at(-1), ["setScreenDim", true]);
+
+    // Advance past 60s -> Stage 2 Blackout
+    fakeNow += 10_000;
+    ctrl.sync({ reason: "idle_timeout" });
+    assert.equal(ctrl.getState().stage, "blackout");
+    assert.deepEqual(blackoutChanges, [true]);
+
+    // Wake with touch event -> event consumed (preventDefault + stopPropagation) & brightness restored
+    let prevented = false;
+    let stopped = false;
+    ctrl.wakeFromBlackout({
+      preventDefault: () => { prevented = true; },
+      stopPropagation: () => { stopped = true; }
+    });
+    assert.equal(prevented, true);
+    assert.equal(stopped, true);
+    assert.equal(ctrl.getState().stage, "active");
+    assert.deepEqual(blackoutChanges, [true, false]);
+    assert.deepEqual(bridgeEvents.filter(e => e[0] === "setScreenDim").at(-1), ["setScreenDim", false]);
+    assert.equal(wakeEvents[0].hadZombiePause, false);
+
+    // Simulate running timer idle for 10m -> pauses timer, enters blackout, and notifies on wake
+    timerRunning = true;
+    ctrl.markInteraction({ force: true });
+    fakeNow += 600_000;
+    ctrl.sync({ reason: "idle_timeout" });
+    assert.equal(zombiePaused, 1);
+    assert.equal(timerRunning, false);
+    assert.equal(ctrl.getState().stage, "blackout");
+
+    ctrl.wakeFromBlackout();
+    assert.equal(wakeEvents[1].hadZombiePause, true);
+    assert.deepEqual(bridgeEvents.filter(e => e[0] === "setScreenDim").at(-1), ["setScreenDim", false]);
+    syncNativeScreenDim(false);
+    ctrl.destroy();
+  } finally {
+    if (prevWindow === undefined) delete globalThis.window;
+    else globalThis.window = prevWindow;
+  }
 });

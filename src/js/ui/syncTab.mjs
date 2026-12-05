@@ -344,6 +344,24 @@ export function renderSyncTab(store) {
     }
   }
 
+  const blackoutSec = typeof store.state.idleBlackoutSec === "number" ? store.state.idleBlackoutSec : 180;
+  const pwrOn = store.state.autoPowerSave !== false;
+  const blackoutBadge = document.getElementById("idleBlackoutStatusBadge");
+  if (blackoutBadge) {
+    blackoutBadge.textContent = !pwrOn ? "절전 꺼짐" : blackoutSec <= 0 ? "사용 안 함" : `${Math.round(blackoutSec / 60)}분`;
+    blackoutBadge.className = `badge ${pwrOn && blackoutSec > 0 ? "badge-lime" : "badge-muted"}`;
+  }
+  const presetRow = document.getElementById("idleBlackoutPresetRow");
+  if (presetRow) {
+    presetRow.style.opacity = pwrOn ? "1" : "0.45";
+    presetRow.querySelectorAll("[data-blackout-sec]").forEach(btn => {
+      const val = Number(btn.dataset.blackoutSec);
+      const isSelected = val === blackoutSec;
+      btn.className = `btn-tap badge ${isSelected && pwrOn ? "badge-lime" : "badge-muted"}`;
+      btn.disabled = !pwrOn;
+    });
+  }
+
   const autoMissingBtn = document.getElementById("autoDetectMissingImgBtn");
   if (autoMissingBtn) {
     const detectOn = store.state.autoDetectMissingImage !== false;

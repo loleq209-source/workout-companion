@@ -183,6 +183,27 @@ powerSaveCtrl = createPowerSaveController(store, {
       hasRunningTimer: Boolean((timerCtrl && timerCtrl.timer && timerCtrl.timer.running) || workActive || guidePlaying)
     };
   },
+  onPreBlackoutWarning: () => {
+    showToast("🌙 곧 절전 모드로 전환됩니다 · 터치하여 연장");
+  },
+  onZombieTimerPause: () => {
+    if (timerCtrl && timerCtrl.timer && timerCtrl.timer.running) {
+      timerCtrl.toggle();
+    }
+    if (
+      workTimerCtrl &&
+      workTimerCtrl.workTimer &&
+      ["prep", "running", "switch_prep"].includes(workTimerCtrl.workTimer.phase)
+    ) {
+      workTimerCtrl.togglePause();
+    }
+    updateFloatingTimerPill();
+  },
+  onWakeFromBlackout: ({ hadZombiePause } = {}) => {
+    if (hadZombiePause) {
+      showToast("⏱️ 장시간 미조작으로 절전 전환되어 타이머가 일시정지되었습니다");
+    }
+  },
   onAutoSleepTransition: () => {
     showToast("🔋 미조작 유휴 상태 · 자동 절전 모드로 전환되었습니다.");
   }
@@ -399,6 +420,21 @@ document.addEventListener("DOMContentLoaded", () => {
     );
   });
 
+  document.querySelectorAll("#idleBlackoutPresetRow [data-blackout-sec]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const sec = Number(btn.dataset.blackoutSec);
+      store.state.idleBlackoutSec = Number.isFinite(sec) ? sec : 180;
+      store.persistState();
+      if (powerSaveCtrl) powerSaveCtrl.markInteraction({ force: true });
+      renderSyncTab(store);
+      showToast(
+        store.state.idleBlackoutSec <= 0
+          ? "🌙 무조작 자동 화면끄기 사용 안 함"
+          : `🌙 ${Math.round(store.state.idleBlackoutSec / 60)}분 무조작 시 자동 절전 전환`
+      );
+    });
+  });
+
   document.getElementById("autoDetectMissingImgBtn")?.addEventListener("click", () => {
     store.state.autoDetectMissingImage = !(store.state.autoDetectMissingImage !== false);
     store.persistState();
@@ -428,6 +464,7 @@ document.addEventListener("DOMContentLoaded", () => {
       dislikedExercises: store.state.dislikedExercises,
       soundEnabled: store.state.soundEnabled,
       autoPowerSave: store.state.autoPowerSave,
+      idleBlackoutSec: store.state.idleBlackoutSec,
       autoDetectMissingImage: store.state.autoDetectMissingImage,
       weightStepKg: store.state.weightStepKg,
       autoCompleteWorkTimer: store.state.autoCompleteWorkTimer,
@@ -466,6 +503,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (typeof data.soundEnabled === "boolean") store.state.soundEnabled = data.soundEnabled;
         syncNativeSoundEnabled(store.state.soundEnabled);
         if (typeof data.autoPowerSave === "boolean") store.state.autoPowerSave = data.autoPowerSave;
+        if (typeof data.idleBlackoutSec === "number") store.state.idleBlackoutSec = data.idleBlackoutSec;
         if (typeof data.autoDetectMissingImage === "boolean") store.state.autoDetectMissingImage = data.autoDetectMissingImage;
         if (typeof data.weightStepKg === "number") store.state.weightStepKg = data.weightStepKg;
         if (typeof data.autoCompleteWorkTimer === "boolean") store.state.autoCompleteWorkTimer = data.autoCompleteWorkTimer;
@@ -490,6 +528,10 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   syncNativeSoundEnabled(store.state.soundEnabled);
   if (powerSaveCtrl) {
+    powerSaveCtrl.attachBlackoutOverlay(
+      document.getElementById("blackoutOverlay"),
+      document.getElementById("blackoutClock")
+    );
     powerSaveCtrl.attachWindowListeners();
     powerSaveCtrl.sync({ reason: "init" });
   }

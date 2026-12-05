@@ -106,6 +106,16 @@ export function syncNativePowerSave(keepScreenOn = false, autoPowerSave = true) 
   } catch (e) {}
 }
 
+export function syncNativeScreenDim(dimmed = false) {
+  if (!hasAndroidBridge()) return;
+  const b = window.AndroidBridge;
+  try {
+    if (typeof b.setScreenDim === "function") {
+      b.setScreenDim(Boolean(dimmed));
+    }
+  } catch (e) {}
+}
+
 export function triggerNativeTimer(seconds, label, kind = "rest") {
   if (!hasAndroidBridge()) return;
   const b = window.AndroidBridge;
