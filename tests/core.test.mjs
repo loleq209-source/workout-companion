@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 
 import { formatLocalDate, addDaysLocal, parseLocalDateNoon, getWorkoutDateStr } from "../src/js/date.mjs";
@@ -12,7 +13,13 @@ const enrichedJson = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../data
 Object.assign(ENRICHED_DB, enrichedJson.exercises || {});
 import { calculateWorkoutMetrics, computeSessionStss, computeHistoryAnalytics } from "../src/js/metrics.mjs";
 import { createStore } from "../src/js/store.mjs";
-import { upsertTodayHistory, applyLoadedDriveData } from "../src/js/sync.mjs";
+import { createSyncService, upsertTodayHistory, applyLoadedDriveData } from "../src/js/sync.mjs";
+import {
+  ISSUE_REPORTS_STORAGE_KEY,
+  ISSUE_TAG_META,
+  normalizeIssueTypes,
+  createIssueReportStore
+} from "../src/js/issueReports.mjs";
 import { createTimerController, createWorkTimerController } from "../src/js/timer.mjs";
 import { mapExerciseToMuscleRegions, buildTodayReportData, MUSCLE_REGIONS, BODY_MAP_PICKER_ORDER, REGION_ELLIPSES } from "../src/js/muscleMap.mjs";
 import { getSwapCandidates, HOME_TO_GYM_MAP, GYM_TO_HOME_MAP } from "../src/js/swapEngine.mjs";
@@ -1452,4 +1459,309 @@ test("Rest timer end sound plays dedicated chime cleanly & body-diagram region p
   const chestStrength = recommendExercisesByMuscleRegion({ regionId: "chest", typeFilter: "strength" });
   assert.ok(chestStrength.length > 0);
   assert.ok(chestStrength.every(r => !r.isStretch && !isWarmupOrStretch(r.ex)));
+});
+
+test("Issue reports support quick save, duplicate union merge, needs_check cleanup, unreport, auto-detect, and offline retry", async () => {
+  const storage = makeMemoryStorage();
+  const store = createStore(storage);
+  assert.equal(store.state.autoDetectMissingImage, true);
+  assert.equal(ISSUE_TAG_META.length, 4);
+
+  const sq = EXERCISES.find(x => x.id === "home_goblet_squat");
+  const bp = EXERCISES.find(x => x.id === "home_deep_pushup");
+  assert.ok(sq && bp);
+
+  // 1. Short tap on unreported item saves ["needs_check"] with full unified schema in wc_issue_reports_v1
+  const quickRes = store.issueReports.reportQuickNeedsCheck(sq, { screen: "card" });
+  assert.equal(quickRes.alreadyReported, false);
+  assert.deepEqual(quickRes.item.issueTypes, ["needs_check"]);
+  assert.equal(quickRes.item.exerciseId, sq.id);
+  assert.equal(quickRes.item.exerciseName, sq.name);
+  assert.equal(quickRes.item.resolved, false);
+  assert.equal(quickRes.item.resolvedAt, null);
+  assert.equal(quickRes.item.autoDetected, false);
+  assert.ok(quickRes.item.reportedAt);
+  assert.ok(quickRes.item.appVersion);
+
+  const persisted1 = JSON.parse(storage.getItem(ISSUE_REPORTS_STORAGE_KEY));
+  assert.equal(persisted1.dirty, true);
+  assert.equal(persisted1.items.length, 1);
+
+  // Calling quick tap again does not duplicate & signals alreadyReported
+  const quickDup = store.issueReports.reportQuickNeedsCheck(sq, { screen: "catalog" });
+  assert.equal(quickDup.alreadyReported, true);
+  assert.equal(store.issueReports.state.items.length, 1);
+
+  // 2. Selecting >= 1 quick tag automatically strips temporary "needs_check" & clips note to 120 chars
+  assert.deepEqual(normalizeIssueTypes(["needs_check", "text_error", "text_error"]), ["text_error"]);
+  const longNote = "A".repeat(140);
+  store.issueReports.saveDetailedReport(sq, {
+    issueTypes: ["image_mismatch", "text_error"],
+    note: longNote,
+    screen: "card"
+  });
+  const sqItem = store.issueReports.getActiveReport(sq.id);
+  assert.equal(sqItem.issueTypes.includes("needs_check"), false);
+  assert.deepEqual(sqItem.issueTypes, ["image_mismatch", "text_error"]);
+  assert.equal(sqItem.note.length, 120);
+
+    // Merging active duplicate unions issueTypes & preserves manual note when auto-detect triggers
+  const autoMerge = store.issueReports.recordMissingImage(sq, {
+    screen: "detail_modal",
+    imageUrlOrPath: "./assets/guides/home_goblet_squat_full.webp"
+  });
+  assert.equal(autoMerge.added, true);
+  const sqMerged = store.issueReports.getActiveReport(sq.id);
+  assert.equal(store.issueReports.state.items.length, 1);
+  assert.deepEqual(sqMerged.issueTypes, ["image_mismatch", "text_error", "image_missing"]);
+  assert.equal(sqMerged.note.length, 120);
+
+  // Duplicate auto-detection of "image_missing" for the same exerciseId is ignored without duplication
+  const autoDup = store.issueReports.recordMissingImage(sq, {
+    screen: "card",
+    imageUrlOrPath: "./assets/guides/home_goblet_squat_full.webp"
+  });
+  assert.equal(autoDup.added, false);
+  assert.equal(autoDup.duplicate, true);
+  assert.equal(store.issueReports.state.items.length, 1);
+
+  // 3. Auto-detection on fresh exercise records autoDetected: true & imageKey
+  const bpAuto = store.issueReports.recordMissingImage(bp, {
+    screen: "card",
+    imageUrlOrPath: "./assets/guides/home_deep_pushup_full.webp"
+  });
+  assert.equal(bpAuto.added, true);
+  assert.equal(bpAuto.item.autoDetected, true);
+  assert.deepEqual(bpAuto.item.issueTypes, ["image_missing"]);
+  assert.equal(bpAuto.item.imageKey, "home_deep_pushup_full");
+
+  // 4. Unreporting queues removal in pendingRemoveIds; re-reporting clears from pendingRemoveIds
+  assert.equal(store.issueReports.removeReport(sq.id), true);
+  assert.equal(store.issueReports.isReported(sq.id), false);
+  assert.deepEqual(store.issueReports.state.pendingRemoveIds, [sq.id]);
+
+  // 5. Offline queue keeps dirty=true on network failure & bundles/retries on recovery
+  const sync = createSyncService(store, {});
+  const prevFetch = globalThis.fetch;
+  const requests = [];
+  let failNetwork = true;
+  globalThis.fetch = async (url, init = {}) => {
+    requests.push({ url, method: init.method || "GET", body: init.body ? JSON.parse(init.body) : null });
+    if (failNetwork) {
+      throw new Error("Offline");
+    }
+    return {
+      ok: true,
+      async json() {
+        if (init.body) {
+          return { ok: true, savedAt: new Date().toISOString(), items: store.issueReports.state.items };
+        }
+        return { ok: true, history: [], records: {} };
+      }
+    };
+  };
+
+  try {
+    // Offline saveIssueReports fails cleanly -> dirty stays true & pendingRemoveIds intact
+    const okOffline = await sync.pushIssueReportsNow();
+    assert.equal(okOffline, false);
+    assert.equal(store.issueReports.state.dirty, true);
+    assert.deepEqual(store.issueReports.state.pendingRemoveIds, [sq.id]);
+    assert.equal(requests[0].body.action, "saveIssueReports");
+    assert.deepEqual(requests[0].body.removeIds, [sq.id]);
+
+    // Back online -> regular workout_log sync co-bundles unsent issueReports & clears dirty + removeIds
+    failNetwork = false;
+    const okBundled = await sync.pushToGoogleDrive(true);
+    assert.equal(okBundled, true);
+    const bundledReq = requests[1].body;
+    assert.ok(bundledReq.issueReports);
+    assert.deepEqual(bundledReq.issueReports.removeIds, [sq.id]);
+    assert.equal(bundledReq.issueReports.items.length, 1);
+    assert.equal(bundledReq.issueReports.items[0].exerciseId, bp.id);
+    assert.equal(store.issueReports.state.dirty, false);
+    assert.deepEqual(store.issueReports.state.pendingRemoveIds, []);
+
+    // Reopening a resolved item pulled from server flips resolved back to false
+    store.issueReports.applyServerData({
+      items: [
+        {
+          exerciseId: bp.id,
+          exerciseName: bp.name,
+          issueTypes: ["image_missing"],
+          reportedAt: "2026-12-01T00:00:00.000Z",
+          resolved: true,
+          resolvedAt: "2026-12-02T00:00:00.000Z"
+        }
+      ]
+    });
+    assert.equal(store.issueReports.isReported(bp.id), false);
+    store.issueReports.saveReport(bp, { issueTypes: ["text_error"], note: "설명 재확인", screen: "card" });
+    const reopenedBp = store.issueReports.getActiveReport(bp.id);
+    assert.equal(reopenedBp.resolved, false);
+    assert.equal(reopenedBp.resolvedAt, null);
+    assert.deepEqual(reopenedBp.issueTypes, ["text_error"]);
+
+    // Reloading from same storage preserves wc_issue_reports_v1 across restarts
+    const storeReloaded = createStore(storage);
+    assert.equal(storeReloaded.issueReports.isReported(bp.id), true);
+    assert.equal(storeReloaded.issueReports.state.dirty, true);
+  } finally {
+    if (prevFetch === undefined) delete globalThis.fetch;
+    else globalThis.fetch = prevFetch;
+  }
+});
+
+test("Apps Script Code.gs upserts, merges, reopens, removes, co-bundles, and queries issue_reports.json", () => {
+  const codeGsPath = path.resolve(__dirname, "../../workout-drive-sync/Code.gs");
+  assert.ok(fs.existsSync(codeGsPath), `Expected ${codeGsPath} to exist`);
+  const src = fs.readFileSync(codeGsPath, "utf8");
+
+  const driveFiles = new Map();
+  const makeMockFile = (id, name, initialText) => {
+    let text = initialText;
+    let trashed = false;
+    return {
+      getId: () => id,
+      getName: () => name,
+      setContent: c => { text = String(c); },
+      setTrashed: v => { trashed = Boolean(v); },
+      isTrashed: () => trashed,
+      getLastUpdated: () => new Date(),
+      getBlob: () => ({
+        getDataAsString: () => text,
+        getBytes: () => Buffer.from(text, "utf8")
+      })
+    };
+  };
+  let nextFid = 1;
+  const makeIter = arr => {
+    let idx = 0;
+    return { hasNext: () => idx < arr.length, next: () => arr[idx++] };
+  };
+  const mockFolder = {
+    getFiles: () => makeIter([...driveFiles.values()].filter(f => !f.isTrashed())),
+    getFilesByName: name => makeIter([...driveFiles.values()].filter(f => !f.isTrashed() && f.getName() === name)),
+    getFolders: () => makeIter([]),
+    getFoldersByName: () => makeIter([]),
+    createFile: (name, content) => {
+      const f = makeMockFile(`f_${nextFid++}`, typeof name === "string" ? name : name.getName(), content || "");
+      driveFiles.set(f.getName(), f);
+      return f;
+    }
+  };
+  const ctx = {
+    Logger: { log: () => {} },
+    DriveApp: {
+      getFolderById: () => mockFolder,
+      getFileById: id => [...driveFiles.values()].find(f => f.getId() === id)
+    },
+    ContentService: {
+      MimeType: { JSON: "JSON", TEXT: "TEXT" },
+      createTextOutput: str => ({ setMimeType: () => str })
+    },
+    MimeType: {
+      JSON: "application/json",
+      PLAIN_TEXT: "text/plain"
+    },
+    Utilities: {
+      formatDate: () => "2026-12-05"
+    },
+    HtmlService: {},
+    ScriptApp: {}
+  };
+  vm.runInNewContext(src, ctx);
+
+  // 1. saveIssueReports creates issue_reports.json with sorted items & unresolvedCount
+  const res1 = JSON.parse(ctx.doPost({
+    postData: {
+      contents: JSON.stringify({
+        action: "saveIssueReports",
+        items: [
+          {
+            exerciseId: "home_smr",
+            exerciseName: "폼롤러",
+            issueTypes: ["needs_check"],
+            note: "",
+            reportedAt: "2026-12-05T01:00:00.000Z"
+          },
+          {
+            exerciseId: "home_deep_pushup",
+            exerciseName: "딥 푸시업",
+            issueTypes: ["image_missing"],
+            autoDetected: true,
+            reportedAt: "2026-12-05T02:00:00.000Z"
+          }
+        ],
+        removeIds: []
+      })
+    }
+  }));
+  assert.equal(res1.ok, true);
+  assert.equal(res1.unresolvedCount, 2);
+  assert.equal(res1.items[0].exerciseId, "home_deep_pushup");
+
+  // 2. Union-merge & automatic removal of needs_check
+  const res2 = JSON.parse(ctx.doPost({
+    postData: {
+      contents: JSON.stringify({
+        action: "saveIssueReports",
+        items: [
+          {
+            exerciseId: "home_smr",
+            exerciseName: "폼롤러",
+            issueTypes: ["text_error", "image_mismatch"],
+            note: "설명 수정 필요",
+            reportedAt: "2026-12-05T03:00:00.000Z"
+          }
+        ],
+        removeIds: []
+      })
+    }
+  }));
+  assert.equal(res2.unresolvedCount, 2);
+  const smr = res2.items.find(x => x.exerciseId === "home_smr");
+  assert.deepEqual(smr.issueTypes, ["text_error", "image_mismatch"]);
+  assert.equal(smr.note, "설명 수정 필요");
+  assert.equal(res2.items[0].exerciseId, "home_smr");
+
+  // 3. Resolved item reopened when re-reported & co-bundled via workout_log POST
+  const storedFile = driveFiles.get("issue_reports.json");
+  const parsedStored = JSON.parse(storedFile.getBlob().getDataAsString());
+  parsedStored.items = parsedStored.items.map(it =>
+    it.exerciseId === "home_deep_pushup" ? Object.assign({}, it, { resolved: true, resolvedAt: "2026-12-05T03:30:00.000Z" }) : it
+  );
+  storedFile.setContent(JSON.stringify(parsedStored));
+
+  const resBundled = JSON.parse(ctx.doPost({
+    postData: {
+      contents: JSON.stringify({
+        updatedAt: "2026-12-05T04:00:00.000Z",
+        log: { date: "2026-12-05", exercises: [{ id: "home_smr", name: "폼롤러" }] },
+        issueReports: {
+          items: [
+            {
+              exerciseId: "home_deep_pushup",
+              exerciseName: "딥 푸시업",
+              issueTypes: ["app_bug"],
+              reportedAt: "2026-12-05T04:00:00.000Z"
+            }
+          ],
+          removeIds: ["home_smr"]
+        }
+      })
+    }
+  }));
+  assert.equal(resBundled.ok, true);
+  assert.equal(resBundled.issueReports.unresolvedCount, 1);
+
+  // 4. doGet action=getIssueReports verifies persisted reopened state & removal
+  const fetched = JSON.parse(ctx.doGet({ parameter: { action: "getIssueReports" } }));
+  assert.equal(fetched.ok, true);
+  assert.equal(fetched.unresolvedCount, 1);
+  assert.equal(fetched.items.length, 1);
+  assert.equal(fetched.items[0].exerciseId, "home_deep_pushup");
+  assert.equal(fetched.items[0].resolved, false);
+  assert.equal(fetched.items[0].resolvedAt, null);
+  assert.deepEqual(fetched.items[0].issueTypes, ["app_bug"]);
 });

@@ -344,6 +344,13 @@ export function renderSyncTab(store) {
     }
   }
 
+  const autoMissingBtn = document.getElementById("autoDetectMissingImgBtn");
+  if (autoMissingBtn) {
+    const detectOn = store.state.autoDetectMissingImage !== false;
+    autoMissingBtn.textContent = detectOn ? "켜짐 (ON)" : "꺼짐 (OFF)";
+    autoMissingBtn.className = `btn-tap badge ${detectOn ? "badge-lime" : "badge-muted"}`;
+  }
+
   const syncBox = document.getElementById("syncStatusBox");
   if (syncBox && store.state.lastSyncAt) {
     syncBox.textContent = `☁️ Google Drive 자동 동기화됨 · ${store.state.lastSyncAt}`;

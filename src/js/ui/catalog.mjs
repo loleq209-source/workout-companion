@@ -3,6 +3,8 @@
  * Custom Delete, Last Record Hints, and +Add to Today Mission.
  */
 import { PRESETS, getAllExercises, getExerciseTags, getExerciseEffect, renderTagBadgesHtml, getTrainingProfile } from "../data.mjs";
+import { renderFlagButtonHtml, bindFlagGestureButtons } from "./flagButton.mjs";
+import { showActionToast } from "./toast.mjs";
 
 export function renderCatalog({ store, sync, modals, uiHistory = null, onRenderAll, showToast }) {
   const state = store.state;
@@ -77,10 +79,11 @@ export function renderCatalog({ store, sync, modals, uiHistory = null, onRenderA
               <span class="badge badge-muted" style="max-width:120px; overflow:hidden; text-overflow:ellipsis;">${ex.equipment}</span>
               ${last ? `<span class="badge badge-muted" style="font-size:10px;">최근 ${last.date.slice(5)}</span>` : ""}
             </div>
-            <div class="row-gap" style="gap:4px; flex-shrink:0;">
+            <div class="row-gap" style="gap:5px; flex-shrink:0; align-items:center;">
               <button type="button" class="btn-tap badge ${pref === "like" ? "badge-lime" : "badge-muted"}" data-cat-act="pref-like" data-ex-id="${ex.id}" style="padding:3px 7px;" title="선호">⭐</button>
               <button type="button" class="btn-tap badge ${pref === "dislike" ? "badge-rose" : "badge-muted"}" data-cat-act="pref-dislike" data-ex-id="${ex.id}" style="padding:3px 7px;" title="비선호">👎</button>
               ${isCustom ? `<button type="button" class="btn-tap badge badge-rose" data-cat-act="delete-custom" data-ex-id="${ex.id}" style="padding:3px 7px;" title="삭제">🗑️</button>` : ""}
+              ${renderFlagButtonHtml(ex, store.issueReports, { screen: "catalog", extraClass: "flag-cat-corner" })}
             </div>
           </div>
 
@@ -102,10 +105,19 @@ export function renderCatalog({ store, sync, modals, uiHistory = null, onRenderA
 
   listContainer.querySelectorAll(".cat-card").forEach(card => {
     card.addEventListener("click", e => {
-      if (e.target.closest("[data-cat-act]")) return;
+      if (e.target.closest("[data-cat-act], [data-flag-btn]")) return;
       const ex = allEx.find(x => x.id === card.dataset.exId);
       if (ex) modals.openExerciseGuideModal(ex, "full");
     });
+  });
+
+  bindFlagGestureButtons(listContainer, {
+    issueStore: store.issueReports,
+    resolveExercise: id => allEx.find(x => x.id === id) || null,
+    modals,
+    sync,
+    showActionToast,
+    showToast
   });
 
   listContainer.querySelectorAll("[data-cat-act]").forEach(btn => {

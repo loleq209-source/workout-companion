@@ -399,6 +399,17 @@ document.addEventListener("DOMContentLoaded", () => {
     );
   });
 
+  document.getElementById("autoDetectMissingImgBtn")?.addEventListener("click", () => {
+    store.state.autoDetectMissingImage = !(store.state.autoDetectMissingImage !== false);
+    store.persistState();
+    renderSyncTab(store);
+    showToast(
+      store.state.autoDetectMissingImage
+        ? "🖼️ 이미지 누락 자동 기록 켜짐 (중복 없이 자동 큐 적재)"
+        : "🖼️ 이미지 누락 자동 기록 꺼짐 (버튼 클릭 시에만 저장)"
+    );
+  });
+
   document.getElementById("saveGasUrlBtn")?.addEventListener("click", () => {
     store.state.gasUrl = document.getElementById("gasUrlInput").value.trim();
     store.persistState();
@@ -417,6 +428,7 @@ document.addEventListener("DOMContentLoaded", () => {
       dislikedExercises: store.state.dislikedExercises,
       soundEnabled: store.state.soundEnabled,
       autoPowerSave: store.state.autoPowerSave,
+      autoDetectMissingImage: store.state.autoDetectMissingImage,
       weightStepKg: store.state.weightStepKg,
       autoCompleteWorkTimer: store.state.autoCompleteWorkTimer,
       bilateralWorkTimer: store.state.bilateralWorkTimer,
@@ -454,6 +466,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (typeof data.soundEnabled === "boolean") store.state.soundEnabled = data.soundEnabled;
         syncNativeSoundEnabled(store.state.soundEnabled);
         if (typeof data.autoPowerSave === "boolean") store.state.autoPowerSave = data.autoPowerSave;
+        if (typeof data.autoDetectMissingImage === "boolean") store.state.autoDetectMissingImage = data.autoDetectMissingImage;
         if (typeof data.weightStepKg === "number") store.state.weightStepKg = data.weightStepKg;
         if (typeof data.autoCompleteWorkTimer === "boolean") store.state.autoCompleteWorkTimer = data.autoCompleteWorkTimer;
         if (typeof data.bilateralWorkTimer === "boolean") store.state.bilateralWorkTimer = data.bilateralWorkTimer;
@@ -500,7 +513,8 @@ window.addEventListener("pageshow", () => {
 });
 
 window.addEventListener("online", () => {
-  if (store.state.pendingSync && (hasGasBridge() || store.state.gasUrl)) {
+  const hasUnsentIssues = Boolean(store.issueReports && store.issueReports.getSyncPayload().dirty);
+  if ((store.state.pendingSync || hasUnsentIssues) && (hasGasBridge() || store.state.gasUrl)) {
     sync.runAutoSync();
   }
 });

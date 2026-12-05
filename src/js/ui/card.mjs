@@ -5,6 +5,13 @@
 import { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, parseTimedSeconds, isBilateralTimedExercise, findPainAlertAlternative, getExerciseTags, getExerciseEffect, renderTagBadgesHtml, getTrainingProfile } from "../data.mjs";
 import { getTodayStr, getWorkoutDateStr } from "../date.mjs";
 import { playTapSound } from "../bridge.mjs";
+import { showActionToast } from "./toast.mjs";
+import {
+  renderFlagButtonHtml,
+  bindFlagGestureButtons,
+  attachMediaErrorDetector,
+  activateMissingImagePlaceholder
+} from "./flagButton.mjs";
 
 function stepRepsText(repsStr, delta) {
   const s = String(repsStr || "10회").trim();
@@ -414,6 +421,8 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
     const cardEffect = getExerciseEffect(ex);
     const hasWorkTimerBox = typeof middleControlsHtml === "string" && middleControlsHtml.includes("cardWorkTimer");
     const isDenseCard = hasWorkTimerBox || Boolean(ex.reason && rec.sets.length >= 3);
+    const isCustomEx = String(ex.id || "").startsWith("custom_");
+    const cardMediaUrl = media && media.full ? media.full : "";
 
     cardContainer.innerHTML = `
       <div class="card-viewport-shell ${isDenseCard ? "is-compact-viewport" : ""}">
@@ -424,11 +433,14 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
           media
             ? `
           <div id="card3CutImgBox" class="unified-hero-media">
-            <img src="${media.full}" alt="${ex.name} 3컷 동작" loading="eager" class="img-contain">
+            <img data-ex-media-img="1" src="${cardMediaUrl}" alt="${ex.name} 3컷 동작" loading="eager" class="img-contain">
+            ${renderFlagButtonHtml(ex, store.issueReports, { screen: "card", imageUrlOrPath: cardMediaUrl, extraClass: "flag-overlay-corner" })}
             <span style="position:absolute; right:8px; bottom:8px; font-size:10px; font-weight:800; background:rgba(0,0,0,0.8); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:6px; padding:2px 7px;">🔍 단계별 재생·확대</span>
           </div>
         `
-            : ""
+            : (!isCustomEx
+                ? `<div id="card3CutImgBox" class="unified-hero-media is-missing-media"></div>`
+                : "")
         }
 
         <div class="unified-coach-body">
@@ -438,9 +450,10 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
               <span class="card-coach-title">${ex.name}</span>
               ${ex.isExtra ? `<span class="badge-extra-mini">⚡ 추가</span>` : ""}
             </div>
-            <div style="display:flex; align-items:center; gap:4px; flex-shrink:0; margin-top:1px;">
+            <div style="display:flex; align-items:center; gap:6px; flex-shrink:0; margin-top:1px;">
               ${ex.swappedFrom ? `<button type="button" data-card-action="undo-swap" class="btn-tap card-undo-swap-btn">↩ 원래 종목 복구</button>` : ""}
               ${enriched && enriched.unilateral ? `<span class="badge badge-purple" style="font-size:9.5px; padding:1px 6px; white-space:nowrap;">↔ 양쪽</span>` : ""}
+              ${!media && isCustomEx ? renderFlagButtonHtml(ex, store.issueReports, { screen: "card" }) : ""}
             </div>
           </div>
 
@@ -536,16 +549,52 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
       </div>
     `;
 
-    bindCardActions(ex, rec);
+    bindCardActions(ex, rec, media, isCustomEx);
   }
 
-  function bindCardActions(ex, rec) {
+  function bindCardActions(ex, rec, media = null, isCustomEx = false) {
     const container = document.getElementById("cardMainContent");
     if (!container) return;
 
+    bindFlagGestureButtons(container, {
+      issueStore: store.issueReports,
+      resolveExercise: () => ex,
+      modals,
+      sync,
+      showActionToast,
+      showToast
+    });
+
     const imgWrap = document.getElementById("card3CutImgBox");
     if (imgWrap) {
-      imgWrap.addEventListener("click", () => {
+      if (media) {
+        attachMediaErrorDetector(imgWrap, {
+          ex,
+          screen: "card",
+          store,
+          issueStore: store.issueReports,
+          sync,
+          modals,
+          showToast,
+          includeCornerFlag: true
+        });
+      } else if (!isCustomEx) {
+        activateMissingImagePlaceholder(imgWrap, {
+          ex,
+          screen: "card",
+          imageUrlOrPath: "",
+          reasonText: "운동 이미지 리소스 매핑이 누락되었습니다",
+          store,
+          issueStore: store.issueReports,
+          sync,
+          modals,
+          showToast,
+          includeCornerFlag: true
+        });
+      }
+
+      imgWrap.addEventListener("click", e => {
+        if (e.target.closest('[data-flag-btn="1"], [data-missing-img-save="1"]')) return;
         modals.openExerciseGuideModal(ex, "full");
       });
     }
@@ -911,7 +960,8 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
         const reportOpen = !document.getElementById("reportModal")?.classList.contains("hidden");
         const swapOpen = !document.getElementById("swapModal")?.classList.contains("hidden");
         const qNumOpen = !document.getElementById("quickNumEditModal")?.classList.contains("hidden");
-        if (rpeOpen || zoomOpen || addOpen || quickAddOpen || reportOpen || swapOpen || qNumOpen) {
+        const issueOpen = !document.getElementById("issueReportModal")?.classList.contains("hidden");
+        if (rpeOpen || zoomOpen || addOpen || quickAddOpen || reportOpen || swapOpen || qNumOpen || issueOpen) {
           cancelled = true;
           return;
         }

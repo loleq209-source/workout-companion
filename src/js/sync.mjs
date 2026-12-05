@@ -270,6 +270,9 @@ export function applyLoadedDriveData(store, data, options = {}) {
     });
   }
   if (typeof store.syncDislikedList === "function") store.syncDislikedList();
+  if (data.issueReports && store.issueReports && typeof store.issueReports.applyServerData === "function") {
+    store.issueReports.applyServerData(data.issueReports);
+  }
   if (data.enrichedExercises && data.enrichedExercises.exercises && typeof data.enrichedExercises.exercises === "object") {
     Object.entries(data.enrichedExercises.exercises).forEach(([id, remoteEx]) => {
       if (!remoteEx || typeof remoteEx !== "object") return;
@@ -305,6 +308,74 @@ export function applyLoadedDriveData(store, data, options = {}) {
 export function createSyncService(store, uiHooks = {}) {
   let autoPushTimer = null;
   let activeAutoSyncPromise = null;
+  let issueReportPushTimer = null;
+  let activeIssueReportPromise = null;
+
+  async function pushIssueReportsNow() {
+    if (!store || !store.issueReports) return false;
+    const snap = store.issueReports.getSyncPayload();
+    if (!snap.dirty && snap.removeIds.length === 0) return true;
+    if (activeIssueReportPromise) return activeIssueReportPromise;
+
+    activeIssueReportPromise = (async () => {
+      const state = store.state || {};
+      const payload = {
+        action: "saveIssueReports",
+        items: snap.items,
+        removeIds: snap.removeIds
+      };
+
+      if (hasGasBridge()) {
+        return new Promise(resolve => {
+          window.google.script.run
+            .withSuccessHandler(res => {
+              if (res && res.ok) {
+                store.issueReports.markSynced(snap, res);
+                if (uiHooks.onIssueReportsSynced) uiHooks.onIssueReportsSynced(res);
+                resolve(true);
+              } else {
+                resolve(false);
+              }
+            })
+            .withFailureHandler(() => resolve(false))
+            .saveWorkoutDataFromClient(payload);
+        });
+      }
+
+      if (!state.gasUrl) return false;
+      try {
+        const res = await fetch(state.gasUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const resData = await res.json();
+        if (resData && resData.ok) {
+          store.issueReports.markSynced(snap, resData);
+          if (uiHooks.onIssueReportsSynced) uiHooks.onIssueReportsSynced(resData);
+          return true;
+        }
+        return false;
+      } catch (err) {
+        return false;
+      }
+    })();
+
+    try {
+      return await activeIssueReportPromise;
+    } finally {
+      activeIssueReportPromise = null;
+    }
+  }
+
+  function scheduleIssueReportSync(delay = 3000) {
+    if (issueReportPushTimer) clearTimeout(issueReportPushTimer);
+    issueReportPushTimer = setTimeout(() => {
+      issueReportPushTimer = null;
+      pushIssueReportsNow();
+    }, delay);
+  }
 
   async function pushToGoogleDrive(silent = true) {
     store.ensureCurrentSessionDate();
@@ -323,6 +394,11 @@ export function createSyncService(store, uiHooks = {}) {
       }
     }
 
+    const issueSnap =
+      store.issueReports && typeof store.issueReports.getSyncPayload === "function"
+        ? store.issueReports.getSyncPayload()
+        : null;
+
     const bodyObj = {
       updatedAt: new Date().toISOString(),
       history: state.history,
@@ -332,15 +408,21 @@ export function createSyncService(store, uiHooks = {}) {
       metrics: state.metrics,
       bodyCondition: state.bodyCondition || { status: "ok", painAreas: [], updatedAt: "" },
       dislikedExercises: Array.isArray(state.dislikedExercises) ? state.dislikedExercises.slice() : [],
-      log: payloadLog
+      log: payloadLog,
+      ...(issueSnap && (issueSnap.dirty || issueSnap.removeIds.length > 0)
+        ? { issueReports: { items: issueSnap.items, removeIds: issueSnap.removeIds } }
+        : {})
     };
 
     if (uiHooks.onBadge) uiHooks.onBadge("동기화 중...");
 
-    const markSuccess = () => {
+    const markSuccess = (resData = null) => {
       const hhmm = formatLocalTimeHHMM(new Date());
       state.lastSyncAt = hhmm;
       store.clearPendingSync();
+      if (issueSnap && (issueSnap.dirty || issueSnap.removeIds.length > 0) && store.issueReports) {
+        store.issueReports.markSynced(issueSnap, (resData && resData.issueReports) || null);
+      }
       if (uiHooks.onBadge) uiHooks.onBadge(`자동 동기화 ${hhmm}`);
       if (uiHooks.onStatus) uiHooks.onStatus(`☁️ Google Drive 자동 동기화됨 · ${hhmm}`, false);
     };
@@ -350,7 +432,7 @@ export function createSyncService(store, uiHooks = {}) {
         window.google.script.run
           .withSuccessHandler(res => {
             if (res && res.ok) {
-              markSuccess();
+              markSuccess(res);
               resolve(true);
             } else {
               if (uiHooks.onBadge) uiHooks.onBadge("동기화 실패");
@@ -379,7 +461,7 @@ export function createSyncService(store, uiHooks = {}) {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const resData = await res.json();
       if (resData && resData.ok) {
-        markSuccess();
+        markSuccess(resData);
         return true;
       }
       if (uiHooks.onBadge) uiHooks.onBadge("동기화 실패");
@@ -412,6 +494,9 @@ export function createSyncService(store, uiHooks = {}) {
         store.ensureCurrentSessionDate();
         if (store.state.pendingSync) {
           await pushToGoogleDrive(true);
+        }
+        if (store.issueReports && store.issueReports.getSyncPayload().dirty) {
+          await pushIssueReportsNow();
         }
         return await pullFromGoogleDrive(true);
       } finally {
@@ -479,9 +564,41 @@ export function createSyncService(store, uiHooks = {}) {
     return metrics;
   }
 
+  async function fetchIssueReportsFromDrive() {
+    if (!store || !store.issueReports) return null;
+    const state = store.state || {};
+    if (hasGasBridge()) {
+      return new Promise(resolve => {
+        window.google.script.run
+          .withSuccessHandler(res => {
+            if (res && res.ok) store.issueReports.applyServerData(res);
+            resolve(res || null);
+          })
+          .withFailureHandler(() => resolve(null))
+          .getIssueReportsForClient();
+      });
+    }
+    if (!state.gasUrl) return null;
+    try {
+      const res = await fetch(`${state.gasUrl}?action=getIssueReports`);
+      if (!res.ok) return null;
+      const data = await res.json();
+      if (data && data.ok) {
+        store.issueReports.applyServerData(data);
+        return data;
+      }
+      return null;
+    } catch (e) {
+      return null;
+    }
+  }
+
   return {
     pushToGoogleDrive,
     scheduleAutoPush,
+    pushIssueReportsNow,
+    scheduleIssueReportSync,
+    fetchIssueReportsFromDrive,
     pullFromGoogleDrive,
     runAutoSync,
     commitTodayHistory

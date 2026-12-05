@@ -7,6 +7,14 @@ import { getSwapCandidates } from "../swapEngine.mjs";
 import { EXTRA_MODES, getVolumePresetsForExercise, recommendExtraExercises, recommendExercisesByMuscleRegion } from "../recommendEngine.mjs";
 import { MUSCLE_REGIONS, BODY_MAP_PICKER_ORDER, REGION_ELLIPSES } from "../muscleMap.mjs";
 import { renderCompletionReportModal } from "./report.mjs";
+import {
+  renderFlagButtonHtml,
+  bindFlagGestureButtons,
+  syncFlagButtonsInDom,
+  activateMissingImagePlaceholder,
+  attachMediaErrorDetector
+} from "./flagButton.mjs";
+import { showActionToast } from "./toast.mjs";
 
 export function createModalController({ store, sync, uiHistory = null, onRenderAll, showToast }) {
   let pendingRpeExerciseId = null;
@@ -51,10 +59,12 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
     const ex = activeGuideEx;
     const body = document.getElementById("zoomModalBody");
     const titleEl = document.getElementById("zoomModalTitle");
+    const flagSlot = document.getElementById("zoomModalFlagSlot");
     if (!ex || !body) return;
 
     const enriched = ENRICHED_DB[ex.id] || null;
     const media = getGuideMedia(ex.id);
+    const isCustomEx = String(ex.id || "").startsWith("custom_");
     const rec = store.getRecord(ex);
     const lastRec = store.getLastRecord(ex.id, ex.name);
     const phases = enriched && Array.isArray(enriched.phases) ? enriched.phases : [];
@@ -70,6 +80,22 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
         : media.frames[guideFrameIdx] || media.full
       : null;
 
+    if (flagSlot) {
+      flagSlot.innerHTML = renderFlagButtonHtml(ex, store.issueReports, {
+        id: "zoomModalFlagBtn",
+        screen: "detail_modal",
+        imageUrlOrPath: currentImgSrc || ""
+      });
+      bindFlagGestureButtons(flagSlot, {
+        issueStore: store.issueReports,
+        resolveExercise: () => activeGuideEx,
+        modals: { openIssueReportModal },
+        sync,
+        showActionToast,
+        showToast
+      });
+    }
+
     const pref = rec.preference;
 
     body.innerHTML = `
@@ -77,8 +103,8 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
         currentImgSrc
           ? `
         <div style="background:#000; border:1px solid var(--border); border-radius:14px; overflow:hidden;">
-          <div style="position:relative; width:100%; aspect-ratio:16/9; display:flex; align-items:center; justify-content:center;">
-            <img src="${currentImgSrc}" alt="${ex.name}" style="width:100%; height:100%; object-fit:contain; display:block;">
+          <div id="zoomGuideMediaBox" style="position:relative; width:100%; aspect-ratio:16/9; display:flex; align-items:center; justify-content:center;">
+            <img data-ex-media-img="1" src="${currentImgSrc}" alt="${ex.name}" style="width:100%; height:100%; object-fit:contain; display:block;">
             <span style="position:absolute; top:8px; left:8px; background:rgba(0,0,0,0.78); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:8px; padding:2px 8px; font-size:10.5px; font-weight:800;">
               ${guideViewMode === "full" ? "전체 3컷 보기" : `${guideFrameIdx + 1}단계${activePhase ? ` · ${activePhase.title}` : ""}`}
             </span>
@@ -92,7 +118,7 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
           </div>
         </div>
       `
-          : ""
+          : (!isCustomEx ? `<div id="zoomGuideMediaBox" style="background:#000; border:1px solid var(--border); border-radius:14px; overflow:hidden; min-height:170px;"></div>` : "")
       }
 
       <div class="modal-tag-summary">
@@ -156,6 +182,35 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
         🎯 오늘 미션으로 이동 / 추가
       </button>
     `;
+
+    const zoomMediaBox = document.getElementById("zoomGuideMediaBox");
+    if (zoomMediaBox) {
+      if (currentImgSrc) {
+        attachMediaErrorDetector(zoomMediaBox, {
+          ex,
+          screen: "detail_modal",
+          store,
+          issueStore: store.issueReports,
+          sync,
+          modals: { openIssueReportModal },
+          showToast,
+          includeCornerFlag: false
+        });
+      } else if (!isCustomEx) {
+        activateMissingImagePlaceholder(zoomMediaBox, {
+          ex,
+          screen: "detail_modal",
+          imageUrlOrPath: "",
+          reasonText: "운동 이미지 리소스 매핑이 누락되었습니다",
+          store,
+          issueStore: store.issueReports,
+          sync,
+          modals: { openIssueReportModal },
+          showToast,
+          includeCornerFlag: false
+        });
+      }
+    }
 
     body.querySelectorAll("[data-gm-action]").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -910,11 +965,88 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
     }
   }
 
+  let issueModalCtx = null;
+
+  function renderIssueReportModalBody() {
+    if (!issueModalCtx) return;
+    const { ex, selectedTags, note } = issueModalCtx;
+    const issueStore = store.issueReports;
+    const active = issueStore ? issueStore.getActiveReport(ex.id) : null;
+
+    const titleEl = document.getElementById("issueReportExTitle");
+    const statusPill = document.getElementById("issueReportStatusPill");
+    const noteInput = document.getElementById("issueReportNoteInput");
+    const noteCount = document.getElementById("issueReportNoteCount");
+    const removeBtn = document.getElementById("issueReportRemoveBtn");
+
+    if (titleEl) titleEl.textContent = ex.name || ex.id;
+    if (statusPill) {
+      if (!active) {
+        statusPill.textContent = "새 오류 신고";
+        statusPill.className = "badge badge-muted";
+      } else if (active.issueTypes && active.issueTypes.length === 1 && active.issueTypes[0] === "needs_check") {
+        statusPill.textContent = "확인필요(임시 저장됨)";
+        statusPill.className = "badge badge-amber";
+      } else {
+        statusPill.textContent = active.autoDetected ? "자동 감지 기록" : `신고됨 · ${active.issueTypes.length}건`;
+        statusPill.className = "badge issue-badge-orange";
+      }
+    }
+
+    document.querySelectorAll("#issueTagChipsGrid [data-issue-tag]").forEach(btn => {
+      btn.classList.toggle("active", selectedTags.has(btn.dataset.issueTag));
+    });
+
+    if (noteInput && noteInput.value !== note) noteInput.value = note;
+    if (noteCount) noteCount.textContent = `${String(note || "").length}/120`;
+    if (removeBtn) removeBtn.disabled = !active;
+  }
+
+  function closeIssueReportModal(fromPopState = false) {
+    issueModalCtx = null;
+    const modal = document.getElementById("issueReportModal");
+    const wasOpen = modal && !modal.classList.contains("hidden");
+    if (modal) modal.classList.add("hidden");
+    if (wasOpen && uiHistory) {
+      if (fromPopState) uiHistory.clearTag("issueReportModal");
+      else uiHistory.pop("issueReportModal");
+    }
+  }
+
+  function openIssueReportModal(ex, ctx = {}) {
+    if (!ex) return;
+    const issueStore = store.issueReports;
+    const active = issueStore ? issueStore.getActiveReport(ex.id) : null;
+    const initialTags = new Set(
+      active && Array.isArray(active.issueTypes)
+        ? active.issueTypes.filter(t => t && t !== "needs_check")
+        : []
+    );
+    if (ctx.preselectTag) initialTags.add(ctx.preselectTag);
+
+    issueModalCtx = {
+      ex,
+      screen: ctx.screen || "card",
+      imageUrlOrPath: ctx.imageUrlOrPath || (active && active.imageUrlOrPath) || "",
+      selectedTags: initialTags,
+      note: (active && active.note) || ""
+    };
+
+    renderIssueReportModalBody();
+    const modal = document.getElementById("issueReportModal");
+    if (modal) {
+      const alreadyOpen = !modal.classList.contains("hidden");
+      modal.classList.remove("hidden");
+      if (!alreadyOpen && uiHistory) uiHistory.push("issueReportModal");
+    }
+  }
+
   function closeTopModal(fromPopState = false) {
     const isVis = id => {
       const el = document.getElementById(id);
       return el && !el.classList.contains("hidden");
     };
+    if (isVis("issueReportModal")) { closeIssueReportModal(fromPopState); return true; }
     if (isVis("quickNumEditModal")) { closeQuickNumEditModal(fromPopState); return true; }
     if (isVis("zoomModal")) { closeGuideModal(fromPopState); return true; }
     if (isVis("rpeBottomSheet")) { closeRpeBottomSheet(fromPopState); return true; }
@@ -1212,6 +1344,58 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
       closeQuickNumEditModal();
       onRenderAll();
     });
+
+    document.getElementById("issueReportCloseBtn")?.addEventListener("click", () => closeIssueReportModal());
+    document.getElementById("issueReportModal")?.addEventListener("click", e => {
+      if (e.target.id === "issueReportModal") closeIssueReportModal();
+    });
+    document.querySelectorAll("#issueTagChipsGrid [data-issue-tag]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (!issueModalCtx) return;
+        const tag = btn.dataset.issueTag;
+        if (issueModalCtx.selectedTags.has(tag)) issueModalCtx.selectedTags.delete(tag);
+        else issueModalCtx.selectedTags.add(tag);
+        btn.classList.toggle("active", issueModalCtx.selectedTags.has(tag));
+      });
+    });
+    document.getElementById("issueReportNoteInput")?.addEventListener("input", e => {
+      if (!issueModalCtx) return;
+      const val = String(e.target.value || "").slice(0, 120);
+      if (e.target.value !== val) e.target.value = val;
+      issueModalCtx.note = val;
+      const countEl = document.getElementById("issueReportNoteCount");
+      if (countEl) countEl.textContent = `${val.length}/120`;
+    });
+    document.getElementById("issueReportSaveBtn")?.addEventListener("click", () => {
+      if (!issueModalCtx || !store.issueReports) return;
+      const { ex, screen, imageUrlOrPath, selectedTags, note } = issueModalCtx;
+      const chosenTags = [...selectedTags];
+      store.issueReports.saveDetailedReport(ex, {
+        issueTypes: chosenTags.length > 0 ? chosenTags : ["needs_check"],
+        note,
+        screen,
+        imageUrlOrPath
+      });
+      syncFlagButtonsInDom(store.issueReports, ex.id);
+      if (sync && typeof sync.scheduleIssueReportSync === "function") {
+        sync.scheduleIssueReportSync(3000);
+      }
+      const name = ex.name;
+      closeIssueReportModal();
+      if (typeof showToast === "function") showToast(`🚩 '${name}' 오류 신고 저장됨`);
+    });
+    document.getElementById("issueReportRemoveBtn")?.addEventListener("click", () => {
+      if (!issueModalCtx || !store.issueReports) return;
+      const { ex } = issueModalCtx;
+      store.issueReports.removeReport(ex.id);
+      syncFlagButtonsInDom(store.issueReports, ex.id);
+      if (sync && typeof sync.scheduleIssueReportSync === "function") {
+        sync.scheduleIssueReportSync(3000);
+      }
+      const name = ex.name;
+      closeIssueReportModal();
+      if (typeof showToast === "function") showToast(`✓ '${name}' 신고 해제됨`);
+    });
   }
 
   return {
@@ -1224,6 +1408,8 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
     closeSwapModal,
     openQuickNumEditModal,
     closeQuickNumEditModal,
+    openIssueReportModal,
+    closeIssueReportModal,
     closeTopModal,
     directFinishExercise,
     openRpeBottomSheet,

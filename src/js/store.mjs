@@ -6,6 +6,7 @@ import { getTodayStr, getWorkoutDateStr } from "./date.mjs";
 import { EXERCISES, getAllExercises, isWarmupOrStretch, resolveExerciseId, getLegacyAliasForNewId, findPainAlertAlternative, getExerciseTags, getExerciseEffect, matchesTagFilter } from "./data.mjs";
 import { pickModeConversionTarget } from "./swapEngine.mjs";
 import { calculateWorkoutMetrics } from "./metrics.mjs";
+import { createIssueReportStore } from "./issueReports.mjs";
 
 const STORAGE_KEY_V9 = "workout_companion_state_v9";
 const STORAGE_KEY_V8 = "workout_companion_state_v8";
@@ -37,6 +38,7 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
     catalogFilter: (saved && saved.catalogFilter) || "all", // "all" | "like" | "dislike" | "completed"
     soundEnabled: saved && typeof saved.soundEnabled === "boolean" ? saved.soundEnabled : true,
     autoPowerSave: saved && typeof saved.autoPowerSave === "boolean" ? saved.autoPowerSave : true,
+    autoDetectMissingImage: saved && typeof saved.autoDetectMissingImage === "boolean" ? saved.autoDetectMissingImage : true,
     weightStepKg: saved && typeof saved.weightStepKg === "number" ? saved.weightStepKg : 2,
     autoCompleteWorkTimer: saved && typeof saved.autoCompleteWorkTimer === "boolean" ? saved.autoCompleteWorkTimer : false,
     bilateralWorkTimer: saved && typeof saved.bilateralWorkTimer === "boolean" ? saved.bilateralWorkTimer : true,
@@ -119,6 +121,7 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
           catalogFilter: state.catalogFilter,
           soundEnabled: state.soundEnabled,
           autoPowerSave: state.autoPowerSave,
+          autoDetectMissingImage: state.autoDetectMissingImage,
           weightStepKg: state.weightStepKg,
           autoCompleteWorkTimer: state.autoCompleteWorkTimer,
           bilateralWorkTimer: state.bilateralWorkTimer,
@@ -1053,11 +1056,14 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
     return state.metrics;
   }
 
+  const issueReports = createIssueReportStore(storage);
+
   // Run rollover check immediately upon store creation
   ensureCurrentSessionDate(today);
 
   return {
     state,
+    issueReports,
     persistState,
     resetExerciseCompletion,
     ensureCurrentSessionDate,

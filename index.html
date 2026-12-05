@@ -279,12 +279,40 @@ body {
   opacity: 0;
   transition: transform 0.22s ease, opacity 0.22s ease;
   z-index: 2000;
-  max-width: 90vw;
+  max-width: 92vw;
   text-align: center;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+#toast.has-action {
+  border-color: rgba(234, 88, 12, 0.78);
+  padding: 6px 10px 6px 14px;
+}
+#toast.show.has-action {
+  pointer-events: auto;
+}
+#toast .toast-msg {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+#toast .toast-action-btn {
+  flex-shrink: 0;
+  border: 1px solid rgba(234, 88, 12, 0.75);
+  background: rgba(234, 88, 12, 0.22);
+  color: #fdba74;
+  border-radius: 9999px;
+  padding: 4px 9px;
+  font-size: 11.5px;
+  font-weight: 900;
+  cursor: pointer;
+  font-family: inherit;
 }
 #toast.show {
   transform: translateX(-50%) translateY(0);
@@ -1908,6 +1936,135 @@ body {
   color: #d9f99d;
 }
 
+/* Flag Error Report Button (>= 36x36dp touch area) & Missing-Image Placeholder */
+.flag-report-btn {
+  min-width: 36px;
+  min-height: 36px;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.62);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  color: #94A3B8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.flag-report-btn.is-reported {
+  background: rgba(234, 88, 12, 0.2);
+  border-color: rgba(234, 88, 12, 0.8);
+  color: #EA580C;
+  box-shadow: 0 0 0 1px rgba(234, 88, 12, 0.25);
+}
+.flag-report-btn.flag-overlay-corner {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 4;
+  background: rgba(10, 12, 16, 0.78);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.flag-report-btn.flag-cat-corner {
+  margin-left: 6px;
+}
+
+.unified-hero-media.is-missing-media {
+  cursor: default;
+  background: linear-gradient(180deg, #16181f 0%, #101218 100%);
+}
+.img-missing-placeholder {
+  width: 100%;
+  height: 100%;
+  min-height: 150px;
+  padding: 12px 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+  border: 1px dashed rgba(148, 163, 184, 0.35);
+  border-radius: 12px;
+  box-sizing: border-box;
+}
+.img-missing-icon {
+  font-size: 24px;
+  line-height: 1;
+}
+.img-missing-title {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #cbd5e1;
+}
+.img-missing-key {
+  font-size: 10px;
+  color: #64748b;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.img-missing-save-btn {
+  margin-top: 2px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  background: rgba(234, 88, 12, 0.22);
+  border: 1px solid rgba(234, 88, 12, 0.78);
+  color: #fdba74;
+  font-size: 12px;
+  font-weight: 900;
+}
+.img-missing-status {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #a3e635;
+}
+
+.issue-badge-orange {
+  background: rgba(234, 88, 12, 0.2);
+  color: #fb923c;
+  border: 1px solid rgba(234, 88, 12, 0.5);
+}
+.issue-tag-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.issue-tag-chip {
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--card-2);
+  border: 1px solid var(--border);
+  color: var(--text-soft);
+  font-size: 12.5px;
+  font-weight: 800;
+  justify-content: flex-start;
+  gap: 6px;
+}
+.issue-tag-chip.active {
+  background: rgba(234, 88, 12, 0.22);
+  border-color: #EA580C;
+  color: #fff;
+  box-shadow: 0 0 0 1px rgba(234, 88, 12, 0.35);
+}
+.issue-save-btn {
+  border-radius: 12px;
+  background: #EA580C;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 900;
+}
+.issue-save-btn:disabled,
+#issueReportRemoveBtn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
   </style>
 </head>
 <body>
@@ -2091,6 +2248,13 @@ body {
           </div>
           <button id="autoPowerSaveToggleBtn" type="button" class="btn-tap badge badge-lime" style="padding: 5px 12px; font-size: 11.5px; flex-shrink:0;">켜짐 (ON)</button>
         </div>
+        <div class="row-between">
+          <div style="min-width:0; padding-right:8px;">
+            <div style="font-size: 12.5px; font-weight: 700; color: var(--text-soft);">🖼️ 이미지 누락 자동 기록</div>
+            <div id="autoDetectMissingImgHint" style="font-size: 10.5px; color: var(--text-muted); margin-top: 1px;">이미지 로드 실패·누락 감지 시 중복 없이 자동으로 오류 큐에 기록</div>
+          </div>
+          <button id="autoDetectMissingImgBtn" type="button" class="btn-tap badge badge-lime" style="padding: 5px 12px; font-size: 11.5px; flex-shrink:0;">켜짐 (ON)</button>
+        </div>
         <div style="font-size: 11.5px; color: var(--text-muted); line-height: 1.45;">
           앱 실행, 복귀 및 세트·RPE 기록 시 Google Drive와 자동으로 동기화됩니다.
         </div>
@@ -2181,9 +2345,12 @@ body {
   <!-- Rich Exercise Detail & 3-Step Frame Player Modal -->
   <div id="zoomModal" class="modal-backdrop hidden">
     <div style="width: 100%; max-width: 500px; max-height: 90vh; overflow-y: auto; background: #141416; border: 1px solid var(--border); border-radius: 20px;" class="stack-2">
-      <div class="row-between" style="padding: 12px 16px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: #141416; z-index: 2;">
-        <strong id="zoomModalTitle" style="color: #fff; font-size: 14px;">동작 가이드</strong>
-        <button id="zoomModalCloseBtn" type="button" class="btn-tap badge badge-muted" style="padding: 6px 10px;">✕ 닫기</button>
+      <div class="row-between" style="padding: 10px 14px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: #141416; z-index: 2; gap: 8px;">
+        <strong id="zoomModalTitle" style="color: #fff; font-size: 14px; min-width: 0; flex: 1;">동작 가이드</strong>
+        <div id="zoomModalHeaderActions" class="row-gap" style="gap: 8px; flex-shrink: 0;">
+          <span id="zoomModalFlagSlot"></span>
+          <button id="zoomModalCloseBtn" type="button" class="btn-tap badge badge-muted" style="padding: 6px 10px;">✕ 닫기</button>
+        </div>
       </div>
       <div id="zoomModalBody" class="stack-2" style="padding: 12px 14px 16px;"></div>
     </div>
@@ -2383,6 +2550,44 @@ body {
       <input id="quickNumEditInput" type="text" class="input-dark" style="height: 42px; font-size: 16px; font-weight: 900; text-align: center;">
       <div style="font-size: 11px; color: var(--text-muted); text-align: center;" id="quickNumEditHint">이미 완료된 세트 기록은 그대로 보존되며 남은 세트에 적용됩니다.</div>
       <button id="quickNumEditApplyBtn" type="button" class="btn-tap btn-primary" style="height: 42px;">적용하기</button>
+    </div>
+  </div>
+
+  <!-- 4-Tag Quick Issue Report Bottom Sheet -->
+  <div id="issueReportModal" class="modal-backdrop hidden" style="align-items: flex-end; padding: 0; z-index: 1120;">
+    <div class="modal-panel stack-3" style="max-width: 540px; border-radius: 24px 24px 0 0; padding: 18px 18px calc(24px + env(safe-area-inset-bottom, 0px));">
+      <div class="row-between" style="gap: 8px;">
+        <div style="min-width: 0; flex: 1;">
+          <div class="row-gap" style="gap: 6px;">
+            <span class="badge issue-badge-orange">🚩 오류 신고</span>
+            <span id="issueReportStatusPill" class="badge badge-muted" style="font-size: 10px;">유형 선택</span>
+          </div>
+          <div id="issueReportExTitle" style="font-size: 16px; font-weight: 900; color: #fff; margin-top: 4px; word-break: keep-all;">운동 오류 신고</div>
+        </div>
+        <button id="issueReportCloseBtn" type="button" class="btn-tap badge badge-muted" style="padding: 6px 10px; font-size: 11.5px;">닫기 ✕</button>
+      </div>
+
+      <div style="font-size: 11.5px; color: var(--text-muted); line-height: 1.4;" id="issueReportSubHint">해당되는 항목을 모두 선택해 주세요. 저장 시 Drive의 <code>issue_reports.json</code>에 동기화됩니다.</div>
+
+      <div id="issueTagChipsGrid" class="issue-tag-grid">
+        <button type="button" class="btn-tap issue-tag-chip" data-issue-tag="image_missing">🖼️ 이미지 누락</button>
+        <button type="button" class="btn-tap issue-tag-chip" data-issue-tag="image_mismatch">🔄 이미지 불일치</button>
+        <button type="button" class="btn-tap issue-tag-chip" data-issue-tag="text_error">📝 설명·이름 오류</button>
+        <button type="button" class="btn-tap issue-tag-chip" data-issue-tag="app_bug">⏱️ 타이머·동작 버그</button>
+      </div>
+
+      <div class="stack-1">
+        <div class="row-between">
+          <label for="issueReportNoteInput" style="font-size: 11px; color: var(--text-muted); font-weight: 700;">1줄 메모 (선택)</label>
+          <span id="issueReportNoteCount" class="tabular-nums" style="font-size: 10.5px; color: var(--text-muted);">0/120</span>
+        </div>
+        <input id="issueReportNoteInput" type="text" maxlength="120" class="input-dark" placeholder="예: 2컷째 동작 방향이 반대로 보임">
+      </div>
+
+      <div class="row-gap" style="gap: 8px;">
+        <button id="issueReportRemoveBtn" type="button" class="btn-tap btn-secondary" style="height: 44px; padding: 0 14px; color: var(--rose); border-color: rgba(251,113,133,0.4);">신고 해제</button>
+        <button id="issueReportSaveBtn" type="button" class="btn-tap issue-save-btn" style="flex: 1; height: 44px;">저장</button>
+      </div>
     </div>
   </div>
 
@@ -4305,6 +4510,382 @@ body {
     __exp.ENRICHED_DB = ENRICHED_DB;
     __exp.PRESETS = PRESETS;
     __exp.LEGACY_EXERCISE_ALIASES = LEGACY_EXERCISE_ALIASES;
+    
+  };
+
+  __mods["js/issueReports.mjs"] = function(__req, __exp) {
+    /**
+     * Local issue report store (wc_issue_reports_v1), quick-tag normalization,
+     * duplicate active-report merging, missing-image auto-detection, and sync queue state.
+     */
+    const { getGuideMedia, resolveAssetBase, resolveExerciseId } = __req("js/data.mjs");
+    
+    const ISSUE_REPORTS_STORAGE_KEY = "wc_issue_reports_v1";
+    const APP_VERSION = "3.6";
+    
+    const ISSUE_TAG_META = [
+      { id: "image_missing", icon: "🖼️", label: "이미지 누락" },
+      { id: "image_mismatch", icon: "🔄", label: "이미지 불일치" },
+      { id: "text_error", icon: "📝", label: "설명·이름 오류" },
+      { id: "app_bug", icon: "⏱️", label: "타이머·동작 버그" }
+    ];
+    
+    function getRuntimeAppVersion() {
+      if (typeof navigator !== "undefined" && typeof navigator.userAgent === "string") {
+        const m = navigator.userAgent.match(/WorkoutCompanionApp\/([\d.]+)/);
+        if (m && m[1]) return `WorkoutCompanionApp/${m[1]}`;
+      }
+      return `web-${APP_VERSION}`;
+    }
+    
+    /**
+     * Deduplicates tags and removes temporary "needs_check" once >= 1 specific tag is chosen.
+     */
+    function normalizeIssueTypes(tags) {
+      const list = Array.isArray(tags) ? tags : [];
+      const deduped = [];
+      for (const raw of list) {
+        const t = String(raw || "").trim();
+        if (t && !deduped.includes(t)) deduped.push(t);
+      }
+      const specifics = deduped.filter(t => t !== "needs_check");
+      if (specifics.length > 0) return specifics;
+      return deduped.length > 0 ? deduped : ["needs_check"];
+    }
+    
+    function extractImageKeyFromUrl(urlOrPath) {
+      const clean = String(urlOrPath || "").split("?")[0].split("#")[0];
+      if (!clean) return "";
+      const seg = clean.split("/").pop() || "";
+      return seg.replace(/\.[a-z0-9]+$/i, "");
+    }
+    
+    function resolveExerciseImageMeta(ex, overrideUrlOrPath = "") {
+      const exId = (ex && ex.id) || "";
+      const isCustom = String(exId).startsWith("custom_");
+      const resolvedId = isCustom ? exId : resolveExerciseId(exId);
+      const media = exId ? getGuideMedia(resolvedId) : null;
+      let imageUrlOrPath = String(overrideUrlOrPath || "").trim();
+      if (!imageUrlOrPath) {
+        if (media && media.full) {
+          imageUrlOrPath = media.full;
+        } else if (ex && ex.imageUrlOrPath) {
+          imageUrlOrPath = String(ex.imageUrlOrPath);
+        } else if (resolvedId && !isCustom) {
+          imageUrlOrPath = `${resolveAssetBase()}assets/guides/${resolvedId}_full.webp`;
+        }
+      }
+      const imageKey = (ex && ex.imageKey) || extractImageKeyFromUrl(imageUrlOrPath);
+      return { media, imageUrlOrPath, imageKey, isCustom };
+    }
+    
+    function loadRawReports(storage) {
+      if (!storage || typeof storage.getItem !== "function") {
+        return { items: [], pendingRemoveIds: [], dirty: false };
+      }
+      try {
+        const raw = storage.getItem(ISSUE_REPORTS_STORAGE_KEY);
+        if (!raw) return { items: [], pendingRemoveIds: [], dirty: false };
+        const parsed = JSON.parse(raw);
+        return {
+          items: Array.isArray(parsed && parsed.items) ? parsed.items : [],
+          pendingRemoveIds: Array.isArray(parsed && parsed.pendingRemoveIds) ? parsed.pendingRemoveIds.filter(Boolean) : [],
+          dirty: Boolean(parsed && parsed.dirty)
+        };
+      } catch (e) {
+        return { items: [], pendingRemoveIds: [], dirty: false };
+      }
+    }
+    
+    function sortItemsDesc(items) {
+      return items.sort((a, b) => String((b && b.reportedAt) || "").localeCompare(String((a && a.reportedAt) || "")));
+    }
+    
+    function createIssueReportStore(
+      storage = typeof localStorage !== "undefined" ? localStorage : null,
+      options = {}
+    ) {
+      const getAppVersion = typeof options.getAppVersion === "function" ? options.getAppVersion : getRuntimeAppVersion;
+      const loaded = loadRawReports(storage);
+      const state = {
+        items: loaded.items.map(it => Object.assign({}, it)),
+        pendingRemoveIds: [...new Set(loaded.pendingRemoveIds)],
+        dirty: loaded.dirty
+      };
+      let revision = 0;
+    
+      function persist() {
+        if (!storage || typeof storage.setItem !== "function") return;
+        try {
+          storage.setItem(
+            ISSUE_REPORTS_STORAGE_KEY,
+            JSON.stringify({
+              items: state.items,
+              pendingRemoveIds: state.pendingRemoveIds,
+              dirty: state.dirty
+            })
+          );
+        } catch (e) {}
+      }
+    
+      function canonicalIdFor(exOrId) {
+        const raw = typeof exOrId === "string" ? exOrId : exOrId && (exOrId.exerciseId || exOrId.id);
+        if (!raw) return "";
+        return String(raw).startsWith("custom_") ? String(raw) : resolveExerciseId(String(raw));
+      }
+    
+      function getReport(exOrId) {
+        const exId = canonicalIdFor(exOrId);
+        if (!exId) return null;
+        return state.items.find(it => it && canonicalIdFor(it.exerciseId || it.id) === exId) || null;
+      }
+    
+      function getActiveReport(exOrId) {
+        const found = getReport(exOrId);
+        return found && found.resolved !== true ? found : null;
+      }
+    
+      function isReported(exOrId) {
+        return Boolean(getActiveReport(exOrId));
+      }
+    
+      function saveReport(exOrId, opts = {}) {
+        const exObj = typeof exOrId === "object" && exOrId ? exOrId : { id: exOrId, name: opts.exerciseName || exOrId };
+        const exId = canonicalIdFor(exObj);
+        if (!exId) return null;
+    
+        const existingIdx = state.items.findIndex(it => it && canonicalIdFor(it.exerciseId || it.id) === exId);
+        const existing = existingIdx >= 0 ? state.items[existingIdx] : null;
+        const isReopen = Boolean(existing && existing.resolved === true);
+        const isActiveExisting = Boolean(existing && existing.resolved !== true);
+    
+        const incomingTags = normalizeIssueTypes(opts.issueTypes || ["needs_check"]);
+        const mergedTags =
+          isActiveExisting && !opts.replaceTags
+            ? normalizeIssueTypes([...(existing.issueTypes || []), ...incomingTags])
+            : incomingTags;
+    
+        const hasNoteField = opts.note !== undefined && opts.note !== null;
+        const cleanIncomingNote = hasNoteField ? String(opts.note).trim().slice(0, 120) : "";
+        let mergedNote = cleanIncomingNote;
+        if (isActiveExisting && !opts.replaceNote) {
+          if (!cleanIncomingNote && existing.note) {
+            mergedNote = String(existing.note).slice(0, 120);
+          }
+        }
+    
+        const imgMeta = resolveExerciseImageMeta(exObj, opts.imageUrlOrPath || "");
+        const nowIso = opts.reportedAt || new Date().toISOString();
+        const record = {
+          exerciseId: exId,
+          exerciseName: exObj.name || exObj.label || exObj.exerciseName || (existing && existing.exerciseName) || exId,
+          mode: exObj.mode || (existing && existing.mode) || "home",
+          category: exObj.category || (existing && existing.category) || "",
+          equipment: exObj.equipment || (existing && existing.equipment) || "",
+          imageKey: opts.imageKey !== undefined ? String(opts.imageKey) : (imgMeta.imageKey || (existing && existing.imageKey) || ""),
+          imageUrlOrPath: imgMeta.imageUrlOrPath || (existing && existing.imageUrlOrPath) || "",
+          issueTypes: mergedTags,
+          note: mergedNote,
+          autoDetected:
+            opts.autoDetected !== undefined
+              ? Boolean(opts.autoDetected)
+              : (isActiveExisting ? Boolean(existing.autoDetected) : false),
+          screen: opts.screen || (existing && existing.screen) || "card",
+          appVersion: opts.appVersion || getAppVersion(),
+          reportedAt: nowIso,
+          resolved: false,
+          resolvedAt: null
+        };
+    
+        state.pendingRemoveIds = state.pendingRemoveIds.filter(id => id !== exId);
+        if (existingIdx >= 0) {
+          state.items[existingIdx] = record;
+        } else {
+          state.items.push(record);
+        }
+        sortItemsDesc(state.items);
+        state.dirty = true;
+        revision += 1;
+        persist();
+        return {
+          item: record,
+          merged: isActiveExisting,
+          reopened: isReopen
+        };
+      }
+    
+      /**
+       * Plan 1 short-tap when unreported: saves immediately with ["needs_check"].
+       */
+      function reportQuickNeedsCheck(ex, ctx = {}) {
+        const active = getActiveReport(ex);
+        if (active) {
+          return { alreadyReported: true, item: active };
+        }
+        const res = saveReport(ex, {
+          issueTypes: ["needs_check"],
+          autoDetected: false,
+          screen: ctx.screen || "card",
+          imageUrlOrPath: ctx.imageUrlOrPath || ""
+        });
+        return { alreadyReported: false, item: res && res.item };
+      }
+    
+      /**
+       * Plan 2 bottom-sheet save: explicit selected tags & 120-char note.
+       */
+      function saveDetailedReport(ex, ctx = {}) {
+        const selectedTags = normalizeIssueTypes(ctx.issueTypes || []);
+        return saveReport(ex, {
+          issueTypes: selectedTags,
+          note: ctx.note !== undefined ? String(ctx.note) : "",
+          replaceTags: true,
+          replaceNote: true,
+          autoDetected: false,
+          screen: ctx.screen || "card",
+          imageUrlOrPath: ctx.imageUrlOrPath || ""
+        });
+      }
+    
+      /**
+       * Plan 3 broken/missing image detection:
+       * - Deduplicates if an active report already has "image_missing" (unless forceRecord).
+       * - Preserves existing active issueTypes/note when merging.
+       */
+      function recordMissingImage(ex, ctx = {}) {
+        const active = getActiveReport(ex);
+        if (active && Array.isArray(active.issueTypes) && active.issueTypes.includes("image_missing")) {
+          return { added: false, duplicate: true, item: active };
+        }
+        const res = saveReport(ex, {
+          issueTypes: ["image_missing"],
+          autoDetected: true,
+          screen: ctx.screen || "card",
+          imageUrlOrPath: ctx.imageUrlOrPath || "",
+          imageKey: ctx.imageKey
+        });
+        return { added: true, duplicate: false, item: res && res.item };
+      }
+    
+      /**
+       * Unreport an item locally & queue its ID in pendingRemoveIds for Drive deletion.
+       */
+      function removeReport(exOrId) {
+        const exId = canonicalIdFor(exOrId);
+        if (!exId) return false;
+        const prevLen = state.items.length;
+        state.items = state.items.filter(it => it && canonicalIdFor(it.exerciseId || it.id) !== exId);
+        if (!state.pendingRemoveIds.includes(exId)) {
+          state.pendingRemoveIds.push(exId);
+        }
+        state.dirty = true;
+        revision += 1;
+        persist();
+        return state.items.length !== prevLen || state.pendingRemoveIds.includes(exId);
+      }
+    
+      function getSyncPayload() {
+        return {
+          items: state.items.filter(it => it && it.resolved !== true).map(it => Object.assign({}, it)),
+          removeIds: state.pendingRemoveIds.slice(),
+          dirty: state.dirty,
+          revision
+        };
+      }
+    
+      function markSynced(sentSnapshot = null, serverResult = null) {
+        const snap = sentSnapshot || { removeIds: [], revision };
+        const sentRemoveSet = new Set(Array.isArray(snap.removeIds) ? snap.removeIds : []);
+        if (sentRemoveSet.size > 0) {
+          state.pendingRemoveIds = state.pendingRemoveIds.filter(id => !sentRemoveSet.has(id));
+        }
+        if (serverResult && Array.isArray(serverResult.items)) {
+          reconcileWithServerItems(serverResult.items, snap.revision === revision);
+        }
+        if (snap.revision === revision && state.pendingRemoveIds.length === 0) {
+          state.dirty = false;
+        } else {
+          state.dirty = true;
+        }
+        persist();
+      }
+    
+      function reconcileWithServerItems(serverItems, noLocalPendingEdits) {
+        if (!Array.isArray(serverItems)) return;
+        const pendingDeleteSet = new Set(state.pendingRemoveIds);
+        const localById = new Map();
+        state.items.forEach(it => {
+          const id = canonicalIdFor(it && (it.exerciseId || it.id));
+          if (id) localById.set(id, it);
+        });
+    
+        const nextList = [];
+        const seen = new Set();
+    
+        serverItems.forEach(srv => {
+          const id = canonicalIdFor(srv && (srv.exerciseId || srv.id));
+          if (!id || pendingDeleteSet.has(id)) return;
+          seen.add(id);
+          const loc = localById.get(id);
+          if (!loc || noLocalPendingEdits) {
+            nextList.push(Object.assign({}, srv, { exerciseId: id }));
+          } else {
+            const locAt = String(loc.reportedAt || "");
+            const srvAt = String(srv.reportedAt || "");
+            if (srv.resolved === true && srv.resolvedAt && String(srv.resolvedAt) > locAt) {
+              nextList.push(Object.assign({}, srv, { exerciseId: id }));
+            } else if (locAt >= srvAt) {
+              nextList.push(loc);
+            } else {
+              nextList.push(Object.assign({}, srv, { exerciseId: id }));
+            }
+          }
+        });
+    
+        // Preserve any local-only active items not yet reflected on server
+        state.items.forEach(loc => {
+          const id = canonicalIdFor(loc && (loc.exerciseId || loc.id));
+          if (id && !seen.has(id) && !pendingDeleteSet.has(id) && loc.resolved !== true) {
+            nextList.push(loc);
+          }
+        });
+    
+        sortItemsDesc(nextList);
+        state.items = nextList;
+      }
+    
+      function applyServerData(serverData) {
+        if (!serverData || !Array.isArray(serverData.items)) return;
+        const noPendingLocal = !state.dirty && state.pendingRemoveIds.length === 0;
+        reconcileWithServerItems(serverData.items, noPendingLocal);
+        persist();
+      }
+    
+      return {
+        state,
+        persist,
+        getReport,
+        getActiveReport,
+        isReported,
+        saveReport,
+        reportQuickNeedsCheck,
+        saveDetailedReport,
+        recordMissingImage,
+        removeReport,
+        getSyncPayload,
+        markSynced,
+        applyServerData
+      };
+    }
+    
+    __exp.getRuntimeAppVersion = getRuntimeAppVersion;
+    __exp.normalizeIssueTypes = normalizeIssueTypes;
+    __exp.extractImageKeyFromUrl = extractImageKeyFromUrl;
+    __exp.resolveExerciseImageMeta = resolveExerciseImageMeta;
+    __exp.createIssueReportStore = createIssueReportStore;
+    __exp.ISSUE_REPORTS_STORAGE_KEY = ISSUE_REPORTS_STORAGE_KEY;
+    __exp.APP_VERSION = APP_VERSION;
+    __exp.ISSUE_TAG_META = ISSUE_TAG_META;
     
   };
 
@@ -6239,6 +6820,7 @@ body {
     const { EXERCISES, getAllExercises, isWarmupOrStretch, resolveExerciseId, getLegacyAliasForNewId, findPainAlertAlternative, getExerciseTags, getExerciseEffect, matchesTagFilter } = __req("js/data.mjs");
     const { pickModeConversionTarget } = __req("js/swapEngine.mjs");
     const { calculateWorkoutMetrics } = __req("js/metrics.mjs");
+    const { createIssueReportStore } = __req("js/issueReports.mjs");
     
     const STORAGE_KEY_V9 = "workout_companion_state_v9";
     const STORAGE_KEY_V8 = "workout_companion_state_v8";
@@ -6270,6 +6852,7 @@ body {
         catalogFilter: (saved && saved.catalogFilter) || "all", // "all" | "like" | "dislike" | "completed"
         soundEnabled: saved && typeof saved.soundEnabled === "boolean" ? saved.soundEnabled : true,
         autoPowerSave: saved && typeof saved.autoPowerSave === "boolean" ? saved.autoPowerSave : true,
+        autoDetectMissingImage: saved && typeof saved.autoDetectMissingImage === "boolean" ? saved.autoDetectMissingImage : true,
         weightStepKg: saved && typeof saved.weightStepKg === "number" ? saved.weightStepKg : 2,
         autoCompleteWorkTimer: saved && typeof saved.autoCompleteWorkTimer === "boolean" ? saved.autoCompleteWorkTimer : false,
         bilateralWorkTimer: saved && typeof saved.bilateralWorkTimer === "boolean" ? saved.bilateralWorkTimer : true,
@@ -6352,6 +6935,7 @@ body {
               catalogFilter: state.catalogFilter,
               soundEnabled: state.soundEnabled,
               autoPowerSave: state.autoPowerSave,
+              autoDetectMissingImage: state.autoDetectMissingImage,
               weightStepKg: state.weightStepKg,
               autoCompleteWorkTimer: state.autoCompleteWorkTimer,
               bilateralWorkTimer: state.bilateralWorkTimer,
@@ -7286,11 +7870,14 @@ body {
         return state.metrics;
       }
     
+      const issueReports = createIssueReportStore(storage);
+    
       // Run rollover check immediately upon store creation
       ensureCurrentSessionDate(today);
     
       return {
         state,
+        issueReports,
         persistState,
         resetExerciseCompletion,
         ensureCurrentSessionDate,
@@ -8015,6 +8602,9 @@ body {
         });
       }
       if (typeof store.syncDislikedList === "function") store.syncDislikedList();
+      if (data.issueReports && store.issueReports && typeof store.issueReports.applyServerData === "function") {
+        store.issueReports.applyServerData(data.issueReports);
+      }
       if (data.enrichedExercises && data.enrichedExercises.exercises && typeof data.enrichedExercises.exercises === "object") {
         Object.entries(data.enrichedExercises.exercises).forEach(([id, remoteEx]) => {
           if (!remoteEx || typeof remoteEx !== "object") return;
@@ -8050,6 +8640,74 @@ body {
     function createSyncService(store, uiHooks = {}) {
       let autoPushTimer = null;
       let activeAutoSyncPromise = null;
+      let issueReportPushTimer = null;
+      let activeIssueReportPromise = null;
+    
+      async function pushIssueReportsNow() {
+        if (!store || !store.issueReports) return false;
+        const snap = store.issueReports.getSyncPayload();
+        if (!snap.dirty && snap.removeIds.length === 0) return true;
+        if (activeIssueReportPromise) return activeIssueReportPromise;
+    
+        activeIssueReportPromise = (async () => {
+          const state = store.state || {};
+          const payload = {
+            action: "saveIssueReports",
+            items: snap.items,
+            removeIds: snap.removeIds
+          };
+    
+          if (hasGasBridge()) {
+            return new Promise(resolve => {
+              window.google.script.run
+                .withSuccessHandler(res => {
+                  if (res && res.ok) {
+                    store.issueReports.markSynced(snap, res);
+                    if (uiHooks.onIssueReportsSynced) uiHooks.onIssueReportsSynced(res);
+                    resolve(true);
+                  } else {
+                    resolve(false);
+                  }
+                })
+                .withFailureHandler(() => resolve(false))
+                .saveWorkoutDataFromClient(payload);
+            });
+          }
+    
+          if (!state.gasUrl) return false;
+          try {
+            const res = await fetch(state.gasUrl, {
+              method: "POST",
+              headers: { "Content-Type": "text/plain;charset=utf-8" },
+              body: JSON.stringify(payload)
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const resData = await res.json();
+            if (resData && resData.ok) {
+              store.issueReports.markSynced(snap, resData);
+              if (uiHooks.onIssueReportsSynced) uiHooks.onIssueReportsSynced(resData);
+              return true;
+            }
+            return false;
+          } catch (err) {
+            return false;
+          }
+        })();
+    
+        try {
+          return await activeIssueReportPromise;
+        } finally {
+          activeIssueReportPromise = null;
+        }
+      }
+    
+      function scheduleIssueReportSync(delay = 3000) {
+        if (issueReportPushTimer) clearTimeout(issueReportPushTimer);
+        issueReportPushTimer = setTimeout(() => {
+          issueReportPushTimer = null;
+          pushIssueReportsNow();
+        }, delay);
+      }
     
       async function pushToGoogleDrive(silent = true) {
         store.ensureCurrentSessionDate();
@@ -8068,6 +8726,11 @@ body {
           }
         }
     
+        const issueSnap =
+          store.issueReports && typeof store.issueReports.getSyncPayload === "function"
+            ? store.issueReports.getSyncPayload()
+            : null;
+    
         const bodyObj = {
           updatedAt: new Date().toISOString(),
           history: state.history,
@@ -8077,15 +8740,21 @@ body {
           metrics: state.metrics,
           bodyCondition: state.bodyCondition || { status: "ok", painAreas: [], updatedAt: "" },
           dislikedExercises: Array.isArray(state.dislikedExercises) ? state.dislikedExercises.slice() : [],
-          log: payloadLog
+          log: payloadLog,
+          ...(issueSnap && (issueSnap.dirty || issueSnap.removeIds.length > 0)
+            ? { issueReports: { items: issueSnap.items, removeIds: issueSnap.removeIds } }
+            : {})
         };
     
         if (uiHooks.onBadge) uiHooks.onBadge("동기화 중...");
     
-        const markSuccess = () => {
+        const markSuccess = (resData = null) => {
           const hhmm = formatLocalTimeHHMM(new Date());
           state.lastSyncAt = hhmm;
           store.clearPendingSync();
+          if (issueSnap && (issueSnap.dirty || issueSnap.removeIds.length > 0) && store.issueReports) {
+            store.issueReports.markSynced(issueSnap, (resData && resData.issueReports) || null);
+          }
           if (uiHooks.onBadge) uiHooks.onBadge(`자동 동기화 ${hhmm}`);
           if (uiHooks.onStatus) uiHooks.onStatus(`☁️ Google Drive 자동 동기화됨 · ${hhmm}`, false);
         };
@@ -8095,7 +8764,7 @@ body {
             window.google.script.run
               .withSuccessHandler(res => {
                 if (res && res.ok) {
-                  markSuccess();
+                  markSuccess(res);
                   resolve(true);
                 } else {
                   if (uiHooks.onBadge) uiHooks.onBadge("동기화 실패");
@@ -8124,7 +8793,7 @@ body {
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const resData = await res.json();
           if (resData && resData.ok) {
-            markSuccess();
+            markSuccess(resData);
             return true;
           }
           if (uiHooks.onBadge) uiHooks.onBadge("동기화 실패");
@@ -8157,6 +8826,9 @@ body {
             store.ensureCurrentSessionDate();
             if (store.state.pendingSync) {
               await pushToGoogleDrive(true);
+            }
+            if (store.issueReports && store.issueReports.getSyncPayload().dirty) {
+              await pushIssueReportsNow();
             }
             return await pullFromGoogleDrive(true);
           } finally {
@@ -8224,9 +8896,41 @@ body {
         return metrics;
       }
     
+      async function fetchIssueReportsFromDrive() {
+        if (!store || !store.issueReports) return null;
+        const state = store.state || {};
+        if (hasGasBridge()) {
+          return new Promise(resolve => {
+            window.google.script.run
+              .withSuccessHandler(res => {
+                if (res && res.ok) store.issueReports.applyServerData(res);
+                resolve(res || null);
+              })
+              .withFailureHandler(() => resolve(null))
+              .getIssueReportsForClient();
+          });
+        }
+        if (!state.gasUrl) return null;
+        try {
+          const res = await fetch(`${state.gasUrl}?action=getIssueReports`);
+          if (!res.ok) return null;
+          const data = await res.json();
+          if (data && data.ok) {
+            store.issueReports.applyServerData(data);
+            return data;
+          }
+          return null;
+        } catch (e) {
+          return null;
+        }
+      }
+    
       return {
         pushToGoogleDrive,
         scheduleAutoPush,
+        pushIssueReportsNow,
+        scheduleIssueReportSync,
+        fetchIssueReportsFromDrive,
         pullFromGoogleDrive,
         runAutoSync,
         commitTodayHistory
@@ -8242,21 +8946,61 @@ body {
 
   __mods["js/ui/toast.mjs"] = function(__req, __exp) {
     /**
-     * Lightweight UI feedback helpers: toast, sync status banner, and header badge.
+     * Floating Toast (with optional inline action button for 3.5s snackbar),
+     * Sync Header Badge, and Status Card Messaging.
      */
     
     let toastTimer = null;
     
-    function showToast(msg) {
+    function clearToastAction() {
       const t = document.getElementById("toast");
+      if (!t) return null;
+      t.classList.remove("has-action");
+      return t;
+    }
+    
+    function showToast(msg, durationMs = 2300) {
+      const t = clearToastAction();
       if (!t) return;
       t.textContent = msg;
       t.classList.add("show");
       if (toastTimer) clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
         toastTimer = null;
-        t.classList.remove("show");
-      }, 2300);
+        t.classList.remove("show", "has-action");
+      }, durationMs);
+    }
+    
+    function showActionToast(msg, actionLabel, onAction, durationMs = 3500) {
+      const t = document.getElementById("toast");
+      if (!t) return;
+      t.innerHTML = "";
+      const msgSpan = document.createElement("span");
+      msgSpan.className = "toast-msg";
+      msgSpan.textContent = msg;
+    
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "toast-action-btn";
+      btn.textContent = actionLabel;
+      btn.addEventListener("click", e => {
+        e.stopPropagation();
+        if (toastTimer) {
+          clearTimeout(toastTimer);
+          toastTimer = null;
+        }
+        t.classList.remove("show", "has-action");
+        if (typeof onAction === "function") onAction();
+      });
+    
+      t.appendChild(msgSpan);
+      t.appendChild(btn);
+      t.classList.add("show", "has-action");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastTimer = null;
+        t.classList.remove("show", "has-action");
+      }, durationMs);
     }
     
     function updateSyncBadge(text) {
@@ -8280,8 +9024,300 @@ body {
     }
     
     __exp.showToast = showToast;
+    __exp.showActionToast = showActionToast;
     __exp.updateSyncBadge = updateSyncBadge;
     __exp.setSyncStatusMsg = setSyncStatusMsg;
+    
+  };
+
+  __mods["js/ui/flagButton.mjs"] = function(__req, __exp) {
+    /**
+     * Shared 🚩 issue-report button renderer, 400ms long-press / short-tap gesture binder,
+     * DOM flag-state updater, and broken/missing-image placeholder helper.
+     */
+    const { extractImageKeyFromUrl } = __req("js/issueReports.mjs");
+    const { showActionToast: defaultShowActionToast, showToast: defaultShowToast } = __req("js/ui/toast.mjs");
+    
+    function renderFlagIconSvg(isReported = false) {
+      if (isReported) {
+        return `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M5 21V4" stroke="#EA580C" stroke-width="2.2" stroke-linecap="round"/><path d="M5 4h11l-1.8 4.2L16 12.5H5z" fill="#EA580C" stroke="#EA580C" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
+      }
+      return `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M5 21V4m0 0h11l-1.8 4.2L16 12.5H5" stroke="#94A3B8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>`;
+    }
+    
+    function renderFlagButtonHtml(ex, issueStore, options = {}) {
+      if (!ex || !ex.id) return "";
+      const reported = Boolean(issueStore && typeof issueStore.isReported === "function" && issueStore.isReported(ex.id));
+      const extraClass = options.extraClass ? ` ${options.extraClass}` : "";
+      const idAttr = options.id ? `id="${options.id}"` : "";
+      const screen = options.screen || "card";
+      const imageUrlAttr = options.imageUrlOrPath ? `data-flag-img-url="${String(options.imageUrlOrPath).replace(/"/g, "&quot;")}"` : "";
+      const label = reported ? `${ex.name} 오류 신고 수정` : `${ex.name} 오류·이미지 누락 신고`;
+      return `<button ${idAttr} type="button" class="btn-tap flag-report-btn ${reported ? "is-reported" : ""}${extraClass}" data-flag-btn="1" data-flag-ex-id="${ex.id}" data-flag-screen="${screen}" ${imageUrlAttr} aria-pressed="${reported ? "true" : "false"}" aria-label="${label}" title="짧은 탭: 빠른 저장 · 길게 누르기: 유형 선택">${renderFlagIconSvg(reported)}</button>`;
+    }
+    
+    function syncFlagButtonsInDom(issueStore, exId = null) {
+      if (typeof document === "undefined" || !issueStore) return;
+      document.querySelectorAll('[data-flag-btn="1"]').forEach(btn => {
+        const id = btn.dataset.flagExId;
+        if (!id || (exId && id !== exId)) return;
+        const reported = issueStore.isReported(id);
+        btn.classList.toggle("is-reported", reported);
+        btn.setAttribute("aria-pressed", reported ? "true" : "false");
+        btn.innerHTML = renderFlagIconSvg(reported);
+      });
+    
+      if (exId) {
+        const active = issueStore.getActiveReport(exId);
+        const hasMissing = Boolean(active && Array.isArray(active.issueTypes) && active.issueTypes.includes("image_missing"));
+        document.querySelectorAll(`[data-missing-status-for="${exId}"]`).forEach(el => {
+          if (hasMissing) {
+            el.textContent = "✓ '이미지 누락' 로컬 저장됨 · Drive 동기화";
+            el.classList.remove("hidden");
+          } else {
+            el.classList.add("hidden");
+          }
+        });
+      }
+    }
+    
+    function bindFlagGestureButtons(
+      rootEl,
+      { issueStore, resolveExercise, modals, sync, showActionToast, showToast, onFlagUpdated }
+    ) {
+      if (!rootEl || !issueStore) return;
+      rootEl.querySelectorAll('[data-flag-btn="1"]').forEach(btn => {
+        if (btn.dataset.flagBound === "1") return;
+        btn.dataset.flagBound = "1";
+    
+        let pressTimer = null;
+        let longPressTriggered = false;
+        let movedOut = false;
+        let startX = 0;
+        let startY = 0;
+    
+        const getCtx = () => {
+          const exId = btn.dataset.flagExId;
+          const ex = typeof resolveExercise === "function" ? resolveExercise(exId) : null;
+          const screen = btn.dataset.flagScreen || "card";
+          const imageUrlOrPath = btn.dataset.flagImgUrl || "";
+          return { ex, screen, imageUrlOrPath };
+        };
+    
+        const clearPress = () => {
+          if (pressTimer) {
+            clearTimeout(pressTimer);
+            pressTimer = null;
+          }
+        };
+    
+        const openTagSheet = () => {
+          const { ex, screen, imageUrlOrPath } = getCtx();
+          if (!ex || !modals || typeof modals.openIssueReportModal !== "function") return;
+          modals.openIssueReportModal(ex, { screen, imageUrlOrPath });
+        };
+    
+        btn.addEventListener("pointerdown", e => {
+          if (e.button && e.button !== 0) return;
+          longPressTriggered = false;
+          movedOut = false;
+          startX = e.clientX || 0;
+          startY = e.clientY || 0;
+          clearPress();
+          pressTimer = setTimeout(() => {
+            pressTimer = null;
+            if (!movedOut) {
+              longPressTriggered = true;
+              openTagSheet();
+            }
+          }, 400);
+        });
+    
+        btn.addEventListener("pointermove", e => {
+          if (!pressTimer) return;
+          const dx = (e.clientX || 0) - startX;
+          const dy = (e.clientY || 0) - startY;
+          if (Math.hypot(dx, dy) > 10) {
+            movedOut = true;
+            clearPress();
+          }
+        });
+    
+        btn.addEventListener("pointerup", clearPress);
+        btn.addEventListener("pointercancel", clearPress);
+        btn.addEventListener("pointerleave", clearPress);
+        btn.addEventListener("contextmenu", e => e.preventDefault());
+    
+        btn.addEventListener("click", e => {
+          e.stopPropagation();
+          clearPress();
+          if (longPressTriggered) {
+            longPressTriggered = false;
+            e.preventDefault();
+            return;
+          }
+          if (movedOut) {
+            movedOut = false;
+            return;
+          }
+    
+          const { ex, screen, imageUrlOrPath } = getCtx();
+          if (!ex) return;
+    
+          if (issueStore.isReported(ex.id)) {
+            openTagSheet();
+            return;
+          }
+    
+          const res = issueStore.reportQuickNeedsCheck(ex, { screen, imageUrlOrPath });
+          syncFlagButtonsInDom(issueStore, ex.id);
+          if (typeof onFlagUpdated === "function") onFlagUpdated(ex, res);
+          if (sync && typeof sync.scheduleIssueReportSync === "function") {
+            sync.scheduleIssueReportSync(3000);
+          }
+    
+          const useActionToast = typeof showActionToast === "function" ? showActionToast : defaultShowActionToast;
+          const useToast = typeof showToast === "function" ? showToast : defaultShowToast;
+          if (typeof useActionToast === "function") {
+            useActionToast(
+              `'${ex.name}' 오류 저장됨`,
+              "[유형 선택]",
+              () => openTagSheet(),
+              3500
+            );
+          } else if (typeof useToast === "function") {
+            useToast(`'${ex.name}' 오류 저장됨  [유형 선택]`, 3500);
+          }
+        });
+      });
+    }
+    
+    function renderMissingImagePlaceholderHtml(ex, issueStore, opts = {}) {
+      const exId = (ex && ex.id) || "";
+      const screen = opts.screen || "card";
+      const imageUrlOrPath = opts.imageUrlOrPath || "";
+      const reasonText = opts.reasonText || "이미지를 불러오지 못했습니다";
+      const imageKey = extractImageKeyFromUrl(imageUrlOrPath);
+      const active = issueStore && typeof issueStore.getActiveReport === "function" ? issueStore.getActiveReport(exId) : null;
+      const hasMissing = Boolean(active && Array.isArray(active.issueTypes) && active.issueTypes.includes("image_missing"));
+      const safeUrl = String(imageUrlOrPath || "").replace(/"/g, "&quot;");
+    
+      return `
+        <div class="img-missing-placeholder" data-missing-placeholder="1">
+          <div class="img-missing-icon" aria-hidden="true">🖼️</div>
+          <div class="img-missing-title">${reasonText}</div>
+          ${imageKey ? `<div class="img-missing-key">${imageKey}</div>` : ""}
+          <button type="button" class="btn-tap img-missing-save-btn" data-missing-img-save="1" data-missing-ex-id="${exId}" data-missing-screen="${screen}" data-missing-url="${safeUrl}">
+            ⚠️ 이미지 누락 저장
+          </button>
+          <div class="img-missing-status ${hasMissing ? "" : "hidden"}" data-missing-status-for="${exId}">
+            ✓ '이미지 누락' 로컬 저장됨 · Drive 동기화
+          </div>
+        </div>
+      `;
+    }
+    
+    function activateMissingImagePlaceholder(
+      boxEl,
+      { ex, screen, imageUrlOrPath, reasonText, store, issueStore, sync, modals, showToast, includeCornerFlag = true }
+    ) {
+      if (!boxEl || !ex) return;
+      const autoDetectOn = !store || !store.state || store.state.autoDetectMissingImage !== false;
+      if (autoDetectOn && issueStore && typeof issueStore.recordMissingImage === "function") {
+        const res = issueStore.recordMissingImage(ex, { screen, imageUrlOrPath });
+        if (res && res.added) {
+          syncFlagButtonsInDom(issueStore, ex.id);
+          if (sync && typeof sync.scheduleIssueReportSync === "function") {
+            sync.scheduleIssueReportSync(3000);
+          }
+        }
+      }
+    
+      const cornerFlagHtml = includeCornerFlag
+        ? renderFlagButtonHtml(ex, issueStore, {
+            screen,
+            imageUrlOrPath,
+            extraClass: "flag-overlay-corner"
+          })
+        : "";
+    
+      boxEl.classList.add("is-missing-media");
+      boxEl.innerHTML = `${renderMissingImagePlaceholderHtml(ex, issueStore, {
+        screen,
+        imageUrlOrPath,
+        reasonText
+      })}${cornerFlagHtml}`;
+    
+      if (includeCornerFlag) {
+        bindFlagGestureButtons(boxEl, {
+          issueStore,
+          resolveExercise: () => ex,
+          modals,
+          sync,
+          showActionToast: defaultShowActionToast,
+          showToast: showToast || defaultShowToast
+        });
+      }
+    
+      const saveBtn = boxEl.querySelector('[data-missing-img-save="1"]');
+      if (saveBtn) {
+        saveBtn.addEventListener("click", e => {
+          e.stopPropagation();
+          if (!issueStore) return;
+          const res = issueStore.recordMissingImage(ex, { screen, imageUrlOrPath });
+          syncFlagButtonsInDom(issueStore, ex.id);
+          if (sync && typeof sync.scheduleIssueReportSync === "function") {
+            sync.scheduleIssueReportSync(3000);
+          }
+          const notify = typeof showToast === "function" ? showToast : defaultShowToast;
+          if (typeof notify === "function") {
+            notify(
+              res && res.added
+                ? `⚠️ '${ex.name}' 이미지 누락 저장됨`
+                : `✓ '${ex.name}' 이미지 누락이 이미 기록됨`
+            );
+          }
+        });
+      }
+    }
+    
+    function attachMediaErrorDetector(
+      boxEl,
+      { ex, screen, store, issueStore, sync, modals, showToast, includeCornerFlag = true, reasonText }
+    ) {
+      if (!boxEl || !ex) return;
+      const imgEl = boxEl.querySelector("img");
+      if (!imgEl) return;
+    
+      const onBroken = () => {
+        const failedUrl = imgEl.getAttribute("src") || "";
+        activateMissingImagePlaceholder(boxEl, {
+          ex,
+          screen,
+          imageUrlOrPath: failedUrl,
+          reasonText: reasonText || "운동 이미지를 불러오지 못했습니다",
+          store,
+          issueStore,
+          sync,
+          modals,
+          showToast,
+          includeCornerFlag
+        });
+      };
+    
+      imgEl.addEventListener("error", onBroken, { once: true });
+      if (imgEl.complete && imgEl.naturalWidth === 0) {
+        onBroken();
+      }
+    }
+    
+    __exp.renderFlagIconSvg = renderFlagIconSvg;
+    __exp.renderFlagButtonHtml = renderFlagButtonHtml;
+    __exp.syncFlagButtonsInDom = syncFlagButtonsInDom;
+    __exp.bindFlagGestureButtons = bindFlagGestureButtons;
+    __exp.renderMissingImagePlaceholderHtml = renderMissingImagePlaceholderHtml;
+    __exp.activateMissingImagePlaceholder = activateMissingImagePlaceholder;
+    __exp.attachMediaErrorDetector = attachMediaErrorDetector;
     
   };
 
@@ -8462,6 +9498,8 @@ body {
     const { EXTRA_MODES, getVolumePresetsForExercise, recommendExtraExercises, recommendExercisesByMuscleRegion } = __req("js/recommendEngine.mjs");
     const { MUSCLE_REGIONS, BODY_MAP_PICKER_ORDER, REGION_ELLIPSES } = __req("js/muscleMap.mjs");
     const { renderCompletionReportModal } = __req("js/ui/report.mjs");
+    const { renderFlagButtonHtml, bindFlagGestureButtons, syncFlagButtonsInDom, activateMissingImagePlaceholder, attachMediaErrorDetector } = __req("js/ui/flagButton.mjs");
+    const { showActionToast } = __req("js/ui/toast.mjs");
     
     function createModalController({ store, sync, uiHistory = null, onRenderAll, showToast }) {
       let pendingRpeExerciseId = null;
@@ -8506,10 +9544,12 @@ body {
         const ex = activeGuideEx;
         const body = document.getElementById("zoomModalBody");
         const titleEl = document.getElementById("zoomModalTitle");
+        const flagSlot = document.getElementById("zoomModalFlagSlot");
         if (!ex || !body) return;
     
         const enriched = ENRICHED_DB[ex.id] || null;
         const media = getGuideMedia(ex.id);
+        const isCustomEx = String(ex.id || "").startsWith("custom_");
         const rec = store.getRecord(ex);
         const lastRec = store.getLastRecord(ex.id, ex.name);
         const phases = enriched && Array.isArray(enriched.phases) ? enriched.phases : [];
@@ -8525,6 +9565,22 @@ body {
             : media.frames[guideFrameIdx] || media.full
           : null;
     
+        if (flagSlot) {
+          flagSlot.innerHTML = renderFlagButtonHtml(ex, store.issueReports, {
+            id: "zoomModalFlagBtn",
+            screen: "detail_modal",
+            imageUrlOrPath: currentImgSrc || ""
+          });
+          bindFlagGestureButtons(flagSlot, {
+            issueStore: store.issueReports,
+            resolveExercise: () => activeGuideEx,
+            modals: { openIssueReportModal },
+            sync,
+            showActionToast,
+            showToast
+          });
+        }
+    
         const pref = rec.preference;
     
         body.innerHTML = `
@@ -8532,8 +9588,8 @@ body {
             currentImgSrc
               ? `
             <div style="background:#000; border:1px solid var(--border); border-radius:14px; overflow:hidden;">
-              <div style="position:relative; width:100%; aspect-ratio:16/9; display:flex; align-items:center; justify-content:center;">
-                <img src="${currentImgSrc}" alt="${ex.name}" style="width:100%; height:100%; object-fit:contain; display:block;">
+              <div id="zoomGuideMediaBox" style="position:relative; width:100%; aspect-ratio:16/9; display:flex; align-items:center; justify-content:center;">
+                <img data-ex-media-img="1" src="${currentImgSrc}" alt="${ex.name}" style="width:100%; height:100%; object-fit:contain; display:block;">
                 <span style="position:absolute; top:8px; left:8px; background:rgba(0,0,0,0.78); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:8px; padding:2px 8px; font-size:10.5px; font-weight:800;">
                   ${guideViewMode === "full" ? "전체 3컷 보기" : `${guideFrameIdx + 1}단계${activePhase ? ` · ${activePhase.title}` : ""}`}
                 </span>
@@ -8547,7 +9603,7 @@ body {
               </div>
             </div>
           `
-              : ""
+              : (!isCustomEx ? `<div id="zoomGuideMediaBox" style="background:#000; border:1px solid var(--border); border-radius:14px; overflow:hidden; min-height:170px;"></div>` : "")
           }
     
           <div class="modal-tag-summary">
@@ -8611,6 +9667,35 @@ body {
             🎯 오늘 미션으로 이동 / 추가
           </button>
         `;
+    
+        const zoomMediaBox = document.getElementById("zoomGuideMediaBox");
+        if (zoomMediaBox) {
+          if (currentImgSrc) {
+            attachMediaErrorDetector(zoomMediaBox, {
+              ex,
+              screen: "detail_modal",
+              store,
+              issueStore: store.issueReports,
+              sync,
+              modals: { openIssueReportModal },
+              showToast,
+              includeCornerFlag: false
+            });
+          } else if (!isCustomEx) {
+            activateMissingImagePlaceholder(zoomMediaBox, {
+              ex,
+              screen: "detail_modal",
+              imageUrlOrPath: "",
+              reasonText: "운동 이미지 리소스 매핑이 누락되었습니다",
+              store,
+              issueStore: store.issueReports,
+              sync,
+              modals: { openIssueReportModal },
+              showToast,
+              includeCornerFlag: false
+            });
+          }
+        }
     
         body.querySelectorAll("[data-gm-action]").forEach(btn => {
           btn.addEventListener("click", () => {
@@ -9365,11 +10450,88 @@ body {
         }
       }
     
+      let issueModalCtx = null;
+    
+      function renderIssueReportModalBody() {
+        if (!issueModalCtx) return;
+        const { ex, selectedTags, note } = issueModalCtx;
+        const issueStore = store.issueReports;
+        const active = issueStore ? issueStore.getActiveReport(ex.id) : null;
+    
+        const titleEl = document.getElementById("issueReportExTitle");
+        const statusPill = document.getElementById("issueReportStatusPill");
+        const noteInput = document.getElementById("issueReportNoteInput");
+        const noteCount = document.getElementById("issueReportNoteCount");
+        const removeBtn = document.getElementById("issueReportRemoveBtn");
+    
+        if (titleEl) titleEl.textContent = ex.name || ex.id;
+        if (statusPill) {
+          if (!active) {
+            statusPill.textContent = "새 오류 신고";
+            statusPill.className = "badge badge-muted";
+          } else if (active.issueTypes && active.issueTypes.length === 1 && active.issueTypes[0] === "needs_check") {
+            statusPill.textContent = "확인필요(임시 저장됨)";
+            statusPill.className = "badge badge-amber";
+          } else {
+            statusPill.textContent = active.autoDetected ? "자동 감지 기록" : `신고됨 · ${active.issueTypes.length}건`;
+            statusPill.className = "badge issue-badge-orange";
+          }
+        }
+    
+        document.querySelectorAll("#issueTagChipsGrid [data-issue-tag]").forEach(btn => {
+          btn.classList.toggle("active", selectedTags.has(btn.dataset.issueTag));
+        });
+    
+        if (noteInput && noteInput.value !== note) noteInput.value = note;
+        if (noteCount) noteCount.textContent = `${String(note || "").length}/120`;
+        if (removeBtn) removeBtn.disabled = !active;
+      }
+    
+      function closeIssueReportModal(fromPopState = false) {
+        issueModalCtx = null;
+        const modal = document.getElementById("issueReportModal");
+        const wasOpen = modal && !modal.classList.contains("hidden");
+        if (modal) modal.classList.add("hidden");
+        if (wasOpen && uiHistory) {
+          if (fromPopState) uiHistory.clearTag("issueReportModal");
+          else uiHistory.pop("issueReportModal");
+        }
+      }
+    
+      function openIssueReportModal(ex, ctx = {}) {
+        if (!ex) return;
+        const issueStore = store.issueReports;
+        const active = issueStore ? issueStore.getActiveReport(ex.id) : null;
+        const initialTags = new Set(
+          active && Array.isArray(active.issueTypes)
+            ? active.issueTypes.filter(t => t && t !== "needs_check")
+            : []
+        );
+        if (ctx.preselectTag) initialTags.add(ctx.preselectTag);
+    
+        issueModalCtx = {
+          ex,
+          screen: ctx.screen || "card",
+          imageUrlOrPath: ctx.imageUrlOrPath || (active && active.imageUrlOrPath) || "",
+          selectedTags: initialTags,
+          note: (active && active.note) || ""
+        };
+    
+        renderIssueReportModalBody();
+        const modal = document.getElementById("issueReportModal");
+        if (modal) {
+          const alreadyOpen = !modal.classList.contains("hidden");
+          modal.classList.remove("hidden");
+          if (!alreadyOpen && uiHistory) uiHistory.push("issueReportModal");
+        }
+      }
+    
       function closeTopModal(fromPopState = false) {
         const isVis = id => {
           const el = document.getElementById(id);
           return el && !el.classList.contains("hidden");
         };
+        if (isVis("issueReportModal")) { closeIssueReportModal(fromPopState); return true; }
         if (isVis("quickNumEditModal")) { closeQuickNumEditModal(fromPopState); return true; }
         if (isVis("zoomModal")) { closeGuideModal(fromPopState); return true; }
         if (isVis("rpeBottomSheet")) { closeRpeBottomSheet(fromPopState); return true; }
@@ -9667,6 +10829,58 @@ body {
           closeQuickNumEditModal();
           onRenderAll();
         });
+    
+        document.getElementById("issueReportCloseBtn")?.addEventListener("click", () => closeIssueReportModal());
+        document.getElementById("issueReportModal")?.addEventListener("click", e => {
+          if (e.target.id === "issueReportModal") closeIssueReportModal();
+        });
+        document.querySelectorAll("#issueTagChipsGrid [data-issue-tag]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            if (!issueModalCtx) return;
+            const tag = btn.dataset.issueTag;
+            if (issueModalCtx.selectedTags.has(tag)) issueModalCtx.selectedTags.delete(tag);
+            else issueModalCtx.selectedTags.add(tag);
+            btn.classList.toggle("active", issueModalCtx.selectedTags.has(tag));
+          });
+        });
+        document.getElementById("issueReportNoteInput")?.addEventListener("input", e => {
+          if (!issueModalCtx) return;
+          const val = String(e.target.value || "").slice(0, 120);
+          if (e.target.value !== val) e.target.value = val;
+          issueModalCtx.note = val;
+          const countEl = document.getElementById("issueReportNoteCount");
+          if (countEl) countEl.textContent = `${val.length}/120`;
+        });
+        document.getElementById("issueReportSaveBtn")?.addEventListener("click", () => {
+          if (!issueModalCtx || !store.issueReports) return;
+          const { ex, screen, imageUrlOrPath, selectedTags, note } = issueModalCtx;
+          const chosenTags = [...selectedTags];
+          store.issueReports.saveDetailedReport(ex, {
+            issueTypes: chosenTags.length > 0 ? chosenTags : ["needs_check"],
+            note,
+            screen,
+            imageUrlOrPath
+          });
+          syncFlagButtonsInDom(store.issueReports, ex.id);
+          if (sync && typeof sync.scheduleIssueReportSync === "function") {
+            sync.scheduleIssueReportSync(3000);
+          }
+          const name = ex.name;
+          closeIssueReportModal();
+          if (typeof showToast === "function") showToast(`🚩 '${name}' 오류 신고 저장됨`);
+        });
+        document.getElementById("issueReportRemoveBtn")?.addEventListener("click", () => {
+          if (!issueModalCtx || !store.issueReports) return;
+          const { ex } = issueModalCtx;
+          store.issueReports.removeReport(ex.id);
+          syncFlagButtonsInDom(store.issueReports, ex.id);
+          if (sync && typeof sync.scheduleIssueReportSync === "function") {
+            sync.scheduleIssueReportSync(3000);
+          }
+          const name = ex.name;
+          closeIssueReportModal();
+          if (typeof showToast === "function") showToast(`✓ '${name}' 신고 해제됨`);
+        });
       }
     
       return {
@@ -9679,6 +10893,8 @@ body {
         closeSwapModal,
         openQuickNumEditModal,
         closeQuickNumEditModal,
+        openIssueReportModal,
+        closeIssueReportModal,
         closeTopModal,
         directFinishExercise,
         openRpeBottomSheet,
@@ -10042,6 +11258,8 @@ body {
     const { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, parseTimedSeconds, isBilateralTimedExercise, findPainAlertAlternative, getExerciseTags, getExerciseEffect, renderTagBadgesHtml, getTrainingProfile } = __req("js/data.mjs");
     const { getTodayStr, getWorkoutDateStr } = __req("js/date.mjs");
     const { playTapSound } = __req("js/bridge.mjs");
+    const { showActionToast } = __req("js/ui/toast.mjs");
+    const { renderFlagButtonHtml, bindFlagGestureButtons, attachMediaErrorDetector, activateMissingImagePlaceholder } = __req("js/ui/flagButton.mjs");
     
     function stepRepsText(repsStr, delta) {
       const s = String(repsStr || "10회").trim();
@@ -10451,6 +11669,8 @@ body {
         const cardEffect = getExerciseEffect(ex);
         const hasWorkTimerBox = typeof middleControlsHtml === "string" && middleControlsHtml.includes("cardWorkTimer");
         const isDenseCard = hasWorkTimerBox || Boolean(ex.reason && rec.sets.length >= 3);
+        const isCustomEx = String(ex.id || "").startsWith("custom_");
+        const cardMediaUrl = media && media.full ? media.full : "";
     
         cardContainer.innerHTML = `
           <div class="card-viewport-shell ${isDenseCard ? "is-compact-viewport" : ""}">
@@ -10461,11 +11681,14 @@ body {
               media
                 ? `
               <div id="card3CutImgBox" class="unified-hero-media">
-                <img src="${media.full}" alt="${ex.name} 3컷 동작" loading="eager" class="img-contain">
+                <img data-ex-media-img="1" src="${cardMediaUrl}" alt="${ex.name} 3컷 동작" loading="eager" class="img-contain">
+                ${renderFlagButtonHtml(ex, store.issueReports, { screen: "card", imageUrlOrPath: cardMediaUrl, extraClass: "flag-overlay-corner" })}
                 <span style="position:absolute; right:8px; bottom:8px; font-size:10px; font-weight:800; background:rgba(0,0,0,0.8); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:6px; padding:2px 7px;">🔍 단계별 재생·확대</span>
               </div>
             `
-                : ""
+                : (!isCustomEx
+                    ? `<div id="card3CutImgBox" class="unified-hero-media is-missing-media"></div>`
+                    : "")
             }
     
             <div class="unified-coach-body">
@@ -10475,9 +11698,10 @@ body {
                   <span class="card-coach-title">${ex.name}</span>
                   ${ex.isExtra ? `<span class="badge-extra-mini">⚡ 추가</span>` : ""}
                 </div>
-                <div style="display:flex; align-items:center; gap:4px; flex-shrink:0; margin-top:1px;">
+                <div style="display:flex; align-items:center; gap:6px; flex-shrink:0; margin-top:1px;">
                   ${ex.swappedFrom ? `<button type="button" data-card-action="undo-swap" class="btn-tap card-undo-swap-btn">↩ 원래 종목 복구</button>` : ""}
                   ${enriched && enriched.unilateral ? `<span class="badge badge-purple" style="font-size:9.5px; padding:1px 6px; white-space:nowrap;">↔ 양쪽</span>` : ""}
+                  ${!media && isCustomEx ? renderFlagButtonHtml(ex, store.issueReports, { screen: "card" }) : ""}
                 </div>
               </div>
     
@@ -10573,16 +11797,52 @@ body {
           </div>
         `;
     
-        bindCardActions(ex, rec);
+        bindCardActions(ex, rec, media, isCustomEx);
       }
     
-      function bindCardActions(ex, rec) {
+      function bindCardActions(ex, rec, media = null, isCustomEx = false) {
         const container = document.getElementById("cardMainContent");
         if (!container) return;
     
+        bindFlagGestureButtons(container, {
+          issueStore: store.issueReports,
+          resolveExercise: () => ex,
+          modals,
+          sync,
+          showActionToast,
+          showToast
+        });
+    
         const imgWrap = document.getElementById("card3CutImgBox");
         if (imgWrap) {
-          imgWrap.addEventListener("click", () => {
+          if (media) {
+            attachMediaErrorDetector(imgWrap, {
+              ex,
+              screen: "card",
+              store,
+              issueStore: store.issueReports,
+              sync,
+              modals,
+              showToast,
+              includeCornerFlag: true
+            });
+          } else if (!isCustomEx) {
+            activateMissingImagePlaceholder(imgWrap, {
+              ex,
+              screen: "card",
+              imageUrlOrPath: "",
+              reasonText: "운동 이미지 리소스 매핑이 누락되었습니다",
+              store,
+              issueStore: store.issueReports,
+              sync,
+              modals,
+              showToast,
+              includeCornerFlag: true
+            });
+          }
+    
+          imgWrap.addEventListener("click", e => {
+            if (e.target.closest('[data-flag-btn="1"], [data-missing-img-save="1"]')) return;
             modals.openExerciseGuideModal(ex, "full");
           });
         }
@@ -10948,7 +12208,8 @@ body {
             const reportOpen = !document.getElementById("reportModal")?.classList.contains("hidden");
             const swapOpen = !document.getElementById("swapModal")?.classList.contains("hidden");
             const qNumOpen = !document.getElementById("quickNumEditModal")?.classList.contains("hidden");
-            if (rpeOpen || zoomOpen || addOpen || quickAddOpen || reportOpen || swapOpen || qNumOpen) {
+            const issueOpen = !document.getElementById("issueReportModal")?.classList.contains("hidden");
+            if (rpeOpen || zoomOpen || addOpen || quickAddOpen || reportOpen || swapOpen || qNumOpen || issueOpen) {
               cancelled = true;
               return;
             }
@@ -11022,6 +12283,8 @@ body {
      * Custom Delete, Last Record Hints, and +Add to Today Mission.
      */
     const { PRESETS, getAllExercises, getExerciseTags, getExerciseEffect, renderTagBadgesHtml, getTrainingProfile } = __req("js/data.mjs");
+    const { renderFlagButtonHtml, bindFlagGestureButtons } = __req("js/ui/flagButton.mjs");
+    const { showActionToast } = __req("js/ui/toast.mjs");
     
     function renderCatalog({ store, sync, modals, uiHistory = null, onRenderAll, showToast }) {
       const state = store.state;
@@ -11096,10 +12359,11 @@ body {
                   <span class="badge badge-muted" style="max-width:120px; overflow:hidden; text-overflow:ellipsis;">${ex.equipment}</span>
                   ${last ? `<span class="badge badge-muted" style="font-size:10px;">최근 ${last.date.slice(5)}</span>` : ""}
                 </div>
-                <div class="row-gap" style="gap:4px; flex-shrink:0;">
+                <div class="row-gap" style="gap:5px; flex-shrink:0; align-items:center;">
                   <button type="button" class="btn-tap badge ${pref === "like" ? "badge-lime" : "badge-muted"}" data-cat-act="pref-like" data-ex-id="${ex.id}" style="padding:3px 7px;" title="선호">⭐</button>
                   <button type="button" class="btn-tap badge ${pref === "dislike" ? "badge-rose" : "badge-muted"}" data-cat-act="pref-dislike" data-ex-id="${ex.id}" style="padding:3px 7px;" title="비선호">👎</button>
                   ${isCustom ? `<button type="button" class="btn-tap badge badge-rose" data-cat-act="delete-custom" data-ex-id="${ex.id}" style="padding:3px 7px;" title="삭제">🗑️</button>` : ""}
+                  ${renderFlagButtonHtml(ex, store.issueReports, { screen: "catalog", extraClass: "flag-cat-corner" })}
                 </div>
               </div>
     
@@ -11121,10 +12385,19 @@ body {
     
       listContainer.querySelectorAll(".cat-card").forEach(card => {
         card.addEventListener("click", e => {
-          if (e.target.closest("[data-cat-act]")) return;
+          if (e.target.closest("[data-cat-act], [data-flag-btn]")) return;
           const ex = allEx.find(x => x.id === card.dataset.exId);
           if (ex) modals.openExerciseGuideModal(ex, "full");
         });
+      });
+    
+      bindFlagGestureButtons(listContainer, {
+        issueStore: store.issueReports,
+        resolveExercise: id => allEx.find(x => x.id === id) || null,
+        modals,
+        sync,
+        showActionToast,
+        showToast
       });
     
       listContainer.querySelectorAll("[data-cat-act]").forEach(btn => {
@@ -11534,6 +12807,13 @@ body {
             ? "대시보드·기록 화면 및 90초 미조작 시 자동 절전 전환 (타이머 동작 중 유지)"
             : "앱이 켜진 동안 화면 꺼짐을 방지합니다 (배터리 소모 증가)";
         }
+      }
+    
+      const autoMissingBtn = document.getElementById("autoDetectMissingImgBtn");
+      if (autoMissingBtn) {
+        const detectOn = store.state.autoDetectMissingImage !== false;
+        autoMissingBtn.textContent = detectOn ? "켜짐 (ON)" : "꺼짐 (OFF)";
+        autoMissingBtn.className = `btn-tap badge ${detectOn ? "badge-lime" : "badge-muted"}`;
       }
     
       const syncBox = document.getElementById("syncStatusBox");
@@ -11951,6 +13231,17 @@ body {
         );
       });
     
+      document.getElementById("autoDetectMissingImgBtn")?.addEventListener("click", () => {
+        store.state.autoDetectMissingImage = !(store.state.autoDetectMissingImage !== false);
+        store.persistState();
+        renderSyncTab(store);
+        showToast(
+          store.state.autoDetectMissingImage
+            ? "🖼️ 이미지 누락 자동 기록 켜짐 (중복 없이 자동 큐 적재)"
+            : "🖼️ 이미지 누락 자동 기록 꺼짐 (버튼 클릭 시에만 저장)"
+        );
+      });
+    
       document.getElementById("saveGasUrlBtn")?.addEventListener("click", () => {
         store.state.gasUrl = document.getElementById("gasUrlInput").value.trim();
         store.persistState();
@@ -11969,6 +13260,7 @@ body {
           dislikedExercises: store.state.dislikedExercises,
           soundEnabled: store.state.soundEnabled,
           autoPowerSave: store.state.autoPowerSave,
+          autoDetectMissingImage: store.state.autoDetectMissingImage,
           weightStepKg: store.state.weightStepKg,
           autoCompleteWorkTimer: store.state.autoCompleteWorkTimer,
           bilateralWorkTimer: store.state.bilateralWorkTimer,
@@ -12006,6 +13298,7 @@ body {
             if (typeof data.soundEnabled === "boolean") store.state.soundEnabled = data.soundEnabled;
             syncNativeSoundEnabled(store.state.soundEnabled);
             if (typeof data.autoPowerSave === "boolean") store.state.autoPowerSave = data.autoPowerSave;
+            if (typeof data.autoDetectMissingImage === "boolean") store.state.autoDetectMissingImage = data.autoDetectMissingImage;
             if (typeof data.weightStepKg === "number") store.state.weightStepKg = data.weightStepKg;
             if (typeof data.autoCompleteWorkTimer === "boolean") store.state.autoCompleteWorkTimer = data.autoCompleteWorkTimer;
             if (typeof data.bilateralWorkTimer === "boolean") store.state.bilateralWorkTimer = data.bilateralWorkTimer;
@@ -12052,7 +13345,8 @@ body {
     });
     
     window.addEventListener("online", () => {
-      if (store.state.pendingSync && (hasGasBridge() || store.state.gasUrl)) {
+      const hasUnsentIssues = Boolean(store.issueReports && store.issueReports.getSyncPayload().dirty);
+      if ((store.state.pendingSync || hasUnsentIssues) && (hasGasBridge() || store.state.gasUrl)) {
         sync.runAutoSync();
       }
     });
