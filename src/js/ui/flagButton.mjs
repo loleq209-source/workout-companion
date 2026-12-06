@@ -253,10 +253,13 @@ export function attachMediaErrorDetector(
   { ex, screen, store, issueStore, sync, modals, showToast, includeCornerFlag = true, reasonText }
 ) {
   if (!boxEl || !ex) return;
-  const imgEl = boxEl.querySelector("img");
-  if (!imgEl) return;
+  const imgEls = Array.from(boxEl.querySelectorAll("img"));
+  if (!imgEls.length) return;
 
-  const onBroken = () => {
+  let handled = false;
+  const onBroken = imgEl => {
+    if (handled) return;
+    handled = true;
     const failedUrl = imgEl.getAttribute("src") || "";
     activateMissingImagePlaceholder(boxEl, {
       ex,
@@ -272,8 +275,11 @@ export function attachMediaErrorDetector(
     });
   };
 
-  imgEl.addEventListener("error", onBroken, { once: true });
-  if (imgEl.complete && imgEl.naturalWidth === 0) {
-    onBroken();
+  for (const imgEl of imgEls) {
+    imgEl.addEventListener("error", () => onBroken(imgEl), { once: true });
+    if (imgEl.complete && imgEl.naturalWidth === 0) {
+      onBroken(imgEl);
+      break;
+    }
   }
 }

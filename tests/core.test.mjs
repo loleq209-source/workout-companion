@@ -534,7 +534,14 @@ test("New 10 home exercises (total 58) map cleanly across groups, heatmap, timer
   for (const id of newIds) {
     const ex = EXERCISES.find(x => x.id === id);
     assert.ok(ex, `Missing exercise ${id}`);
-    assert.ok(ENRICHED_DB[id] && Array.isArray(ENRICHED_DB[id].phases) && ENRICHED_DB[id].phases.length === 3, `Missing phases for ${id}`);
+    assert.ok(
+      ENRICHED_DB[id] &&
+      Array.isArray(ENRICHED_DB[id].phases) &&
+      ENRICHED_DB[id].phases.length >= 1 &&
+      ENRICHED_DB[id].phases.length <= 6 &&
+      ENRICHED_DB[id].phases.length === (ENRICHED_DB[id].frameCount || 3),
+      `Missing phases for ${id}`
+    );
     const hm = mapExerciseToMuscleRegions(ex);
     assert.ok(hm.primary.length + hm.stretch.length > 0, `Missing heatmap for ${id}`);
   }
@@ -755,22 +762,31 @@ test("Quick 2-set mode compresses/restores safely, timer skip resets without chi
   assert.equal(uh.getDepth(), 0);
 });
 
-test("Full 67-exercise catalog audit invariants hold (assets, bilateral reps, pain alts, swap maps & muscle map)", () => {
+test("Full 67-exercise catalog audit invariants hold (variable 1-6 frame assets, bilateral reps, pain alts, swap maps & muscle map)", () => {
   const exIds = new Set(EXERCISES.map(x => x.id));
   assert.equal(Object.keys(ENRICHED_DB).length, 67);
 
   const guidesDir = path.resolve(__dirname, "../assets/guides");
   const guideFiles = fs.readdirSync(guidesDir);
-  assert.equal(guideFiles.length, 268); // Exactly 67 x 4 WebP files, zero orphans
+  const expectedFiles = new Set();
 
   for (const ex of EXERCISES) {
-    const media = getGuideMedia(ex.id);
-    assert.ok(media && media.full && Array.isArray(media.frames) && media.frames.length === 3, `Missing getGuideMedia for ${ex.id}`);
-    for (const suf of ["full", "1", "2", "3"]) {
-      assert.ok(guideFiles.includes(`${ex.id}_${suf}.webp`), `Missing ${ex.id}_${suf}.webp on disk`);
-    }
     const en = ENRICHED_DB[ex.id];
     assert.ok(en, `Missing ENRICHED_DB entry for ${ex.id}`);
+    assert.ok(Array.isArray(en.phases) && en.phases.length >= 1 && en.phases.length <= 6, `Invalid phases length on ${ex.id}`);
+    const frameCount = typeof en.frameCount === "number" ? en.frameCount : en.phases.length;
+    assert.equal(frameCount, en.phases.length, `frameCount mismatch on ${ex.id}`);
+
+    const media = getGuideMedia(ex.id);
+    assert.ok(media && media.frameCount === frameCount && Array.isArray(media.frames) && media.frames.length === frameCount, `Missing/mismatched getGuideMedia for ${ex.id}`);
+    if (frameCount > 1) {
+      expectedFiles.add(`${ex.id}_full.webp`);
+      assert.ok(guideFiles.includes(`${ex.id}_full.webp`), `Missing ${ex.id}_full.webp on disk`);
+    }
+    for (let s = 1; s <= frameCount; s++) {
+      expectedFiles.add(`${ex.id}_${s}.webp`);
+      assert.ok(guideFiles.includes(`${ex.id}_${s}.webp`), `Missing ${ex.id}_${s}.webp on disk`);
+    }
     const repsStr = String(ex.defaultReps || "");
     const hasBilateralLabel = repsStr.includes("좌우") || repsStr.includes("각");
     assert.equal(Boolean(en.unilateral), hasBilateralLabel, `Bilateral mismatch for ${ex.id}: reps="${repsStr}", unilateral=${en.unilateral}`);
@@ -802,6 +818,16 @@ test("Full 67-exercise catalog audit invariants hold (assets, bilateral reps, pa
   assert.equal(ENRICHED_DB.gym_inner_thigh.painAlternatives[0].altId, "home_kb_glute_bridge");
   assert.equal(ENRICHED_DB.home_gyro_ball.painAlternatives[0].altId, "home_smr");
   assert.deepEqual(mapExerciseToMuscleRegions(EXERCISES.find(x => x.id === "home_pushup_scapula")).primary, ["front_delts"]);
+
+  // Verify zero orphan guide WebPs & variable 1/2/3/4 frame assignments
+  assert.equal(guideFiles.length, expectedFiles.size);
+  assert.equal(getGuideMedia("home_wall_sit").frameCount, 1);
+  assert.equal(getGuideMedia("home_dead_hang").frameCount, 1);
+  assert.equal(getGuideMedia("home_forearm_plank").frameCount, 2);
+  assert.equal(getGuideMedia("home_kb_clean_press").frameCount, 4);
+  assert.equal(getGuideMedia("home_deadbug").frameCount, 4);
+  assert.equal(getGuideMedia("home_kb_squat_15").frameCount, 4);
+  assert.equal(getGuideMedia("home_kb_cossack_squat").frameCount, 4);
 });
 
 test("Bilateral 2-stage work timer, per-set preservation, skip/reorder, bonus append, empty custom sync & history analytics", () => {
@@ -1163,8 +1189,13 @@ test("Drive sync preserves newer built-in tags, effect, and cues when remote enr
         version: "8.1",
         exercises: {
           home_forearm_plank: {
+            frameCount: 3,
             doCue: "old remote cue",
-            phases: [{ step: 1, title: "old", cue: "legacy cue" }]
+            phases: [
+              { step: 1, title: "old1", cue: "legacy cue 1" },
+              { step: 2, title: "old2", cue: "legacy cue 2" },
+              { step: 3, title: "old3", cue: "legacy cue 3" }
+            ]
           },
           custom_remote_future: {
             tags: ["#테스트", "고립", "🔇 무소음"],
@@ -1180,6 +1211,8 @@ test("Drive sync preserves newer built-in tags, effect, and cues when remote enr
   assert.deepEqual(getExerciseTags("home_forearm_plank"), origForearm.tags);
   assert.equal(getExerciseEffect("home_forearm_plank"), origForearm.effect);
   assert.equal(ENRICHED_DB.home_forearm_plank.doCue, origForearm.doCue);
+  assert.equal(ENRICHED_DB.home_forearm_plank.frameCount, origForearm.frameCount);
+  assert.equal(ENRICHED_DB.home_forearm_plank.phases.length, origForearm.phases.length);
   // Unknown/future remote exercise entry is still imported
   assert.deepEqual(getExerciseTags("custom_remote_future"), ["#테스트", "고립", "🔇 무소음"]);
   delete ENRICHED_DB.custom_remote_future;

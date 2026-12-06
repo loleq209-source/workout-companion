@@ -38,13 +38,22 @@ export function getGuideMedia(exId) {
   // Custom exercises have no built-in WebP illustrations
   if (!exId || String(exId).startsWith("custom_")) return null;
   if (!EXERCISES.some(x => x.id === exId)) return null;
+  const enriched = ENRICHED_DB[exId] || null;
+  const rawCount =
+    enriched && typeof enriched.frameCount === "number" && enriched.frameCount >= 1
+      ? enriched.frameCount
+      : enriched && Array.isArray(enriched.phases) && enriched.phases.length > 0
+        ? enriched.phases.length
+        : 3;
+  const frameCount = Math.max(1, Math.min(6, Math.round(rawCount)));
+  const frames = [];
+  for (let i = 1; i <= frameCount; i++) {
+    frames.push(`${base}assets/guides/${exId}_${i}.webp`);
+  }
   return {
-    full: `${base}assets/guides/${exId}_full.webp`,
-    frames: [
-      `${base}assets/guides/${exId}_1.webp`,
-      `${base}assets/guides/${exId}_2.webp`,
-      `${base}assets/guides/${exId}_3.webp`
-    ]
+    frameCount,
+    full: frameCount === 1 ? frames[0] : `${base}assets/guides/${exId}_full.webp`,
+    frames
   };
 }
 

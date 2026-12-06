@@ -100,6 +100,19 @@ export function updateWorkTimerDom(wt) {
 }
 
 export function createCardController({ store, timerCtrl, workTimerCtrl, sync, modals, onRenderAll, showToast }) {
+  let cardGuideExId = null;
+  let cardStepIdx = 0;
+  let cardAutoPlayTimer = null;
+  let cardAutoPlaying = false;
+
+  function stopCardGuideAutoPlay() {
+    if (cardAutoPlayTimer) {
+      clearInterval(cardAutoPlayTimer);
+      cardAutoPlayTimer = null;
+    }
+    cardAutoPlaying = false;
+  }
+
   function renderCardStepBar() {
     const items = store.getTodayRoutineExercises();
     const stepBar = document.getElementById("cardStepBar");
@@ -422,22 +435,74 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
     const hasWorkTimerBox = typeof middleControlsHtml === "string" && middleControlsHtml.includes("cardWorkTimer");
     const isDenseCard = hasWorkTimerBox || Boolean(ex.reason && rec.sets.length >= 3);
     const isCustomEx = String(ex.id || "").startsWith("custom_");
-    const cardMediaUrl = media && media.full ? media.full : "";
+    const frameCount = media ? (media.frameCount || (Array.isArray(media.frames) ? media.frames.length : 1)) : 0;
+    if (cardGuideExId !== ex.id) {
+      stopCardGuideAutoPlay();
+      cardGuideExId = ex.id;
+      cardStepIdx = 0;
+    }
+    if (frameCount > 0 && cardStepIdx >= frameCount) cardStepIdx = 0;
+
+    let heroInnerHtml = "";
+    let cardMediaUrl = "";
+    if (media) {
+      if (frameCount === 1) {
+        cardMediaUrl = media.frames[0] || media.full;
+        heroInnerHtml = `
+          <img data-ex-media-img="1" src="${cardMediaUrl}" alt="${ex.name}" loading="eager" class="img-contain">
+          <span class="hero-step-badge">1컷 핵심 자세</span>
+          ${renderFlagButtonHtml(ex, store.issueReports, { screen: "card", imageUrlOrPath: cardMediaUrl, extraClass: "flag-overlay-corner" })}
+          <span style="position:absolute; right:8px; bottom:8px; font-size:10px; font-weight:800; background:rgba(0,0,0,0.8); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:6px; padding:2px 7px;">🔍 자세 크게 보기</span>
+        `;
+      } else if (frameCount === 2) {
+        cardMediaUrl = media.full;
+        heroInnerHtml = `
+          <div class="hero-2up-grid">
+            <div class="hero-2up-cell">
+              <img data-ex-media-img="1" src="${media.frames[0]}" alt="${ex.name} 1단계" loading="eager">
+              <span class="hero-step-badge">1</span>
+            </div>
+            <div class="hero-2up-cell">
+              <img data-ex-media-img="1" src="${media.frames[1]}" alt="${ex.name} 2단계" loading="eager">
+              <span class="hero-step-badge">2</span>
+            </div>
+          </div>
+          ${renderFlagButtonHtml(ex, store.issueReports, { screen: "card", imageUrlOrPath: cardMediaUrl, extraClass: "flag-overlay-corner" })}
+          <span style="position:absolute; right:8px; bottom:8px; font-size:10px; font-weight:800; background:rgba(0,0,0,0.8); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:6px; padding:2px 7px;">🔍 단계별 확대</span>
+        `;
+      } else if (frameCount >= 4) {
+        cardMediaUrl = media.frames[cardStepIdx] || media.full;
+        const activeStepPhase = phases[cardStepIdx] || null;
+        heroInnerHtml = `
+          <img data-ex-media-img="1" src="${cardMediaUrl}" alt="${ex.name} ${cardStepIdx + 1}단계" loading="eager" class="img-contain">
+          <span class="hero-step-badge">${cardStepIdx + 1}/${frameCount}${activeStepPhase ? ` · ${activeStepPhase.title}` : ""}</span>
+          ${renderFlagButtonHtml(ex, store.issueReports, { screen: "card", imageUrlOrPath: cardMediaUrl, extraClass: "flag-overlay-corner" })}
+          <div class="hero-step-bar">
+            ${Array.from({ length: frameCount }, (_, i) => `
+              <button type="button" class="btn-tap hero-step-pill ${cardStepIdx === i ? "active" : ""}" data-card-hero-step="${i}">${i + 1}</button>
+            `).join("")}
+            <button type="button" class="btn-tap hero-step-pill ${cardAutoPlaying ? "active" : ""}" data-card-hero-play="1" aria-label="단계 자동 재생">${cardAutoPlaying ? "⏸" : "▶"}</button>
+          </div>
+          <span style="position:absolute; right:8px; bottom:8px; font-size:10px; font-weight:800; background:rgba(0,0,0,0.8); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:6px; padding:2px 7px;">🔍 전체 ${frameCount}컷</span>
+        `;
+      } else {
+        cardMediaUrl = media.full;
+        heroInnerHtml = `
+          <img data-ex-media-img="1" src="${cardMediaUrl}" alt="${ex.name} 3컷 동작" loading="eager" class="img-contain">
+          ${renderFlagButtonHtml(ex, store.issueReports, { screen: "card", imageUrlOrPath: cardMediaUrl, extraClass: "flag-overlay-corner" })}
+          <span style="position:absolute; right:8px; bottom:8px; font-size:10px; font-weight:800; background:rgba(0,0,0,0.8); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:6px; padding:2px 7px;">🔍 단계별 재생·확대</span>
+        `;
+      }
+    }
 
     cardContainer.innerHTML = `
       <div class="card-viewport-shell ${isDenseCard ? "is-compact-viewport" : ""}">
       <!-- Scheme 1: Unified Coaching Card (#141416) -->
       <div class="unified-coach-card">
-        <!-- 1. Full-Width 16:9 3-Cut Illustration (contain to prevent top/bottom head & bar clipping) -->
+        <!-- 1. Variable 1-6 Frame Hero Media -->
         ${
           media
-            ? `
-          <div id="card3CutImgBox" class="unified-hero-media">
-            <img data-ex-media-img="1" src="${cardMediaUrl}" alt="${ex.name} 3컷 동작" loading="eager" class="img-contain">
-            ${renderFlagButtonHtml(ex, store.issueReports, { screen: "card", imageUrlOrPath: cardMediaUrl, extraClass: "flag-overlay-corner" })}
-            <span style="position:absolute; right:8px; bottom:8px; font-size:10px; font-weight:800; background:rgba(0,0,0,0.8); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:6px; padding:2px 7px;">🔍 단계별 재생·확대</span>
-          </div>
-        `
+            ? `<div id="card3CutImgBox" class="unified-hero-media">${heroInnerHtml}</div>`
             : (!isCustomEx
                 ? `<div id="card3CutImgBox" class="unified-hero-media is-missing-media"></div>`
                 : "")
@@ -471,10 +536,41 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
               : ""
           }
 
-          <!-- 4. Phases 1~3 Coaching Steps -->
+          <!-- 4. Variable Phases 1~N Coaching Steps -->
           ${
-            phases.length > 0
+            phases.length >= 4
               ? `
+            <div style="display:flex; flex-direction:column; gap:5px;">
+              <div class="card-multi-step-tabs">
+                ${phases
+                  .map(
+                    (p, pIdx) => `
+                  <button type="button" class="btn-tap card-multi-step-tab ${cardStepIdx === pIdx ? "active" : ""}" data-card-hero-step="${pIdx}">
+                    ${p.step || pIdx + 1}. ${p.title}
+                  </button>
+                `
+                  )
+                  .join("")}
+              </div>
+              ${(() => {
+                const p = phases[cardStepIdx] || phases[0];
+                return `
+                  <div class="card-coach-step">
+                    <span style="display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; border-radius:50%; background:var(--accent-bg); color:var(--accent); font-size:10px; font-weight:900; flex-shrink:0; margin-top:2px;">
+                      ${p.step || cardStepIdx + 1}
+                    </span>
+                    <div style="flex:1; min-width:0; color:var(--text-soft);">
+                      <strong style="color:#ffffff; font-weight:800;">[${p.title}]</strong>
+                      <span>${p.cue}</span>
+                      ${p.breath ? `<span style="color:var(--text-muted); font-size:10px; margin-left:3px; white-space:nowrap;">💨 ${p.breath}</span>` : ""}
+                    </div>
+                  </div>
+                `;
+              })()}
+            </div>
+          `
+              : phases.length > 0
+                ? `
             <div style="display:flex; flex-direction:column; gap:5px;">
               ${phases
                 .map(
@@ -494,7 +590,7 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
                 .join("")}
             </div>
           `
-              : `
+                : `
             <div class="card-coach-step" style="color:var(--text-soft);">
               <div><strong style="color:#ffffff;">[동작 요약]</strong> ${ex.prep || "올바른 자세를 유지하며 통제된 속도로 진행합니다."}</div>
             </div>
@@ -565,6 +661,38 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
       showToast
     });
 
+    container.querySelectorAll("[data-card-hero-step]").forEach(btn => {
+      btn.addEventListener("click", e => {
+        e.stopPropagation();
+        stopCardGuideAutoPlay();
+        cardStepIdx = Number(btn.dataset.cardHeroStep) || 0;
+        renderFocusedCard();
+      });
+    });
+    container.querySelectorAll("[data-card-hero-play]").forEach(btn => {
+      btn.addEventListener("click", e => {
+        e.stopPropagation();
+        if (cardAutoPlaying) {
+          stopCardGuideAutoPlay();
+          renderFocusedCard();
+        } else {
+          const total = (media && media.frames && media.frames.length) || 4;
+          cardAutoPlaying = true;
+          renderFocusedCard();
+          cardAutoPlayTimer = setInterval(() => {
+            const curItems = store.getTodayRoutineExercises();
+            const curEx = curItems[store.state.todayCardIndex];
+            if (!curEx || curEx.id !== ex.id || store.state.todayScreen !== "card" || store.state.activeTab !== "today") {
+              stopCardGuideAutoPlay();
+              return;
+            }
+            cardStepIdx = (cardStepIdx + 1) % total;
+            renderFocusedCard();
+          }, 1500);
+        }
+      });
+    });
+
     const imgWrap = document.getElementById("card3CutImgBox");
     if (imgWrap) {
       if (media) {
@@ -594,8 +722,10 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
       }
 
       imgWrap.addEventListener("click", e => {
-        if (e.target.closest('[data-flag-btn="1"], [data-missing-img-save="1"]')) return;
-        modals.openExerciseGuideModal(ex, "full");
+        if (e.target.closest('[data-flag-btn="1"], [data-missing-img-save="1"], [data-card-hero-step], [data-card-hero-play]')) return;
+        const fc = media ? (media.frameCount || (Array.isArray(media.frames) ? media.frames.length : 1)) : 3;
+        const openMode = fc <= 1 || fc >= 4 ? "frame" : "full";
+        modals.openExerciseGuideModal(ex, openMode);
       });
     }
 

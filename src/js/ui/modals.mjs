@@ -68,6 +68,9 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
     const rec = store.getRecord(ex);
     const lastRec = store.getLastRecord(ex.id, ex.name);
     const phases = enriched && Array.isArray(enriched.phases) ? enriched.phases : [];
+    const frameCount = media ? (media.frameCount || (Array.isArray(media.frames) ? media.frames.length : 1)) : 0;
+    if (frameCount > 0 && guideFrameIdx >= frameCount) guideFrameIdx = 0;
+    if (frameCount === 1 && guideViewMode === "full") guideViewMode = "frame";
     const activePhase = phases[guideFrameIdx] || null;
 
     if (titleEl) {
@@ -75,7 +78,7 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
     }
 
     const currentImgSrc = media
-      ? guideViewMode === "full"
+      ? guideViewMode === "full" && frameCount > 1
         ? media.full
         : media.frames[guideFrameIdx] || media.full
       : null;
@@ -106,16 +109,22 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
           <div id="zoomGuideMediaBox" style="position:relative; width:100%; aspect-ratio:16/9; display:flex; align-items:center; justify-content:center;">
             <img data-ex-media-img="1" src="${currentImgSrc}" alt="${ex.name}" style="width:100%; height:100%; object-fit:contain; display:block;">
             <span style="position:absolute; top:8px; left:8px; background:rgba(0,0,0,0.78); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:8px; padding:2px 8px; font-size:10.5px; font-weight:800;">
-              ${guideViewMode === "full" ? "전체 3컷 보기" : `${guideFrameIdx + 1}단계${activePhase ? ` · ${activePhase.title}` : ""}`}
+              ${frameCount <= 1 ? (activePhase ? `1단계 · ${activePhase.title}` : "핵심 자세") : guideViewMode === "full" ? `전체 ${frameCount}컷 보기` : `${guideFrameIdx + 1}/${frameCount}단계${activePhase ? ` · ${activePhase.title}` : ""}`}
             </span>
           </div>
-          <div style="display:grid; grid-template-columns:repeat(4, 1fr) auto; gap:5px; padding:8px; background:var(--card-2); border-top:1px solid var(--border);">
+          ${
+            frameCount > 1
+              ? `
+          <div style="display:grid; grid-template-columns:repeat(${frameCount + 1}, 1fr) auto; gap:5px; padding:8px; background:var(--card-2); border-top:1px solid var(--border);">
             <button type="button" data-gm-action="view-full" class="btn-tap ${guideViewMode === "full" ? "badge-lime" : "badge-muted"}" style="height:30px; border-radius:8px; font-size:11px; justify-content:center;">전체컷</button>
-            <button type="button" data-gm-action="view-frame" data-step="0" class="btn-tap ${guideViewMode === "frame" && guideFrameIdx === 0 ? "badge-lime" : "badge-muted"}" style="height:30px; border-radius:8px; font-size:11px; justify-content:center;">1단계</button>
-            <button type="button" data-gm-action="view-frame" data-step="1" class="btn-tap ${guideViewMode === "frame" && guideFrameIdx === 1 ? "badge-lime" : "badge-muted"}" style="height:30px; border-radius:8px; font-size:11px; justify-content:center;">2단계</button>
-            <button type="button" data-gm-action="view-frame" data-step="2" class="btn-tap ${guideViewMode === "frame" && guideFrameIdx === 2 ? "badge-lime" : "badge-muted"}" style="height:30px; border-radius:8px; font-size:11px; justify-content:center;">3단계</button>
+            ${Array.from({ length: frameCount }, (_, i) => `
+              <button type="button" data-gm-action="view-frame" data-step="${i}" class="btn-tap ${guideViewMode === "frame" && guideFrameIdx === i ? "badge-lime" : "badge-muted"}" style="height:30px; border-radius:8px; font-size:11px; justify-content:center;">${i + 1}단계</button>
+            `).join("")}
             <button type="button" data-gm-action="toggle-play" class="btn-tap ${guidePlaying ? "badge-amber" : "badge-muted"}" style="height:30px; padding:0 10px; border-radius:8px; font-size:11px;">${guidePlaying ? "⏸" : "▶"}</button>
           </div>
+          `
+              : ""
+          }
         </div>
       `
           : (!isCustomEx ? `<div id="zoomGuideMediaBox" style="background:#000; border:1px solid var(--border); border-radius:14px; overflow:hidden; min-height:170px;"></div>` : "")
@@ -237,7 +246,9 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
                 stopGuideAutoPlay();
                 return;
               }
-              guideFrameIdx = (guideFrameIdx + 1) % 3;
+              const curMedia = getGuideMedia(activeGuideEx.id);
+              const total = (curMedia && curMedia.frames && curMedia.frames.length) || 3;
+              guideFrameIdx = (guideFrameIdx + 1) % total;
               renderGuideModalBody();
             }, 1400);
           }

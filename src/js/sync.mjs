@@ -283,6 +283,8 @@ export function applyLoadedDriveData(store, data, options = {}) {
         ENRICHED_DB[id] = {
           ...remoteEx,
           ...localEx,
+          frameCount: typeof localEx.frameCount === "number" ? localEx.frameCount : remoteEx.frameCount,
+          phases: Array.isArray(localEx.phases) && localEx.phases.length > 0 ? localEx.phases : remoteEx.phases,
           tags: Array.isArray(localEx.tags) && localEx.tags.length > 0 ? localEx.tags : remoteEx.tags,
           effect: localEx.effect || remoteEx.effect
         };

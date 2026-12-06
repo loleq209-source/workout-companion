@@ -2,7 +2,7 @@
  * Workout Companion v3.0 Entry Point & Lifecycle Orchestrator.
  */
 import { createStore } from "./store.mjs";
-import { EXERCISES } from "./data.mjs";
+import { EXERCISES, getGuideMedia } from "./data.mjs";
 import { createTimerController, createWorkTimerController } from "./timer.mjs";
 import { createSyncService } from "./sync.mjs";
 import { createUiHistory } from "./uiHistory.mjs";
@@ -240,7 +240,8 @@ document.addEventListener("DOMContentLoaded", () => {
         setTimeout(() => {
           const sw = navigator.serviceWorker.controller || reg.active;
           if (sw) {
-            const urls = ["./assets/muscle_map_base.webp", ...EXERCISES.map(ex => `./assets/guides/${ex.id}_full.webp`)];
+            const guideUrls = EXERCISES.map(ex => getGuideMedia(ex.id)?.full).filter(Boolean);
+            const urls = ["./assets/muscle_map_base.webp", ...guideUrls];
             sw.postMessage({ type: "PRECACHE_ASSETS", urls });
           }
         }, 2500);
