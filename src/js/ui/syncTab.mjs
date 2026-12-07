@@ -4,10 +4,198 @@
  */
 import { calculateWorkoutMetrics, computeSessionStss, computeHistoryAnalytics } from "../metrics.mjs";
 import { getAllExercises, isWarmupOrStretch } from "../data.mjs";
-import { formatLocalTimeHHMM } from "../date.mjs";
+import { formatLocalTimeHHMM, getWorkoutDateStr, addDaysLocal } from "../date.mjs";
 
 const expandedDates = new Set();
 let selectedPrExerciseId = "";
+let manualRidingExpanded = true;
+let ridingDraftType = null;
+let ridingDraftMin = null;
+let ridingDraftZone = null;
+
+const NEXT_DAY_MODE_OPTIONS = [
+  { id: "home_30", label: "홈트 30분" },
+  { id: "home_15", label: "홈트 15분 퀵" },
+  { id: "gym", label: "헬스장 기구" },
+  { id: "riding_focus", label: "라이딩 우선(하체 제외)" }
+];
+
+export function renderNextDayPlanCard(store, { sync = null, showToast = null } = {}) {
+  const container = document.getElementById("cardNextDayPlan");
+  if (!container) return;
+
+  const today = getWorkoutDateStr();
+  const tomorrow = addDaysLocal(today, 1);
+  const plan = store.state.nextDayPlan || null;
+  const activeMode = plan && plan.targetDate === tomorrow ? plan.mode : null;
+  const activeOpt = NEXT_DAY_MODE_OPTIONS.find(o => o.id === activeMode) || null;
+
+  container.innerHTML = `
+    <div class="row-between" style="gap:6px;">
+      <div style="display:flex; align-items:center; gap:6px;">
+        <span style="font-size:15px;">📅</span>
+        <strong style="color:#ffffff; font-size:13.5px; font-weight:800;">내일 모드 예약</strong>
+      </div>
+      <span class="badge ${activeOpt ? "badge-lime" : "badge-muted"}" style="font-size:10px;">
+        ${tomorrow.slice(5)} · ${activeOpt ? activeOpt.label : "미예약"}
+      </span>
+    </div>
+    <div style="font-size:11px; color:var(--text-muted); line-height:1.4;">
+      내일 아침 루틴 생성 시 우선 반영됩니다. (선택 버튼 재탭 시 해제)
+    </div>
+    <div class="sync-plan-grid">
+      ${NEXT_DAY_MODE_OPTIONS.map(
+        o => `
+        <button type="button" class="btn-tap sync-plan-btn ${activeMode === o.id ? "active" : ""}" data-next-day-mode="${o.id}">
+          ${o.label}
+        </button>
+      `
+      ).join("")}
+    </div>
+  `;
+
+  container.querySelectorAll("[data-next-day-mode]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const picked = btn.dataset.nextDayMode;
+      if (typeof store.setNextDayPlan === "function") {
+        const updated = store.setNextDayPlan(picked);
+        renderNextDayPlanCard(store, { sync, showToast });
+        if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
+        if (sync && typeof sync.scheduleAutoPush === "function") sync.scheduleAutoPush(300);
+        if (showToast) {
+          const nextOpt = NEXT_DAY_MODE_OPTIONS.find(o => o.id === updated.mode);
+          showToast(
+            nextOpt
+              ? `📅 내일(${updated.targetDate}) 모드 예약: ${nextOpt.label}`
+              : "📅 내일 모드 예약이 해제되었습니다."
+          );
+        }
+      }
+    });
+  });
+}
+
+export function renderManualRidingCard(store, { sync = null, showToast = null } = {}) {
+  const container = document.getElementById("cardManualRidingLog");
+  if (!container) return;
+
+  const today = getWorkoutDateStr();
+  const savedLog = store.state.manualRidingLog && store.state.manualRidingLog.date ? store.state.manualRidingLog : null;
+  const isTodaySaved = Boolean(savedLog && savedLog.date === today);
+
+  if (!ridingDraftType) ridingDraftType = (savedLog && savedLog.type) || "indoor";
+  if (!ridingDraftMin) ridingDraftMin = (savedLog && Number(savedLog.durationMin)) || 45;
+  if (!ridingDraftZone) ridingDraftZone = (savedLog && savedLog.zone) || "Z2";
+
+  const savedLabel = savedLog
+    ? `${savedLog.date.slice(5)} · ${savedLog.type === "outdoor" ? "야외 라이딩" : "실내 로라"} ${savedLog.durationMin}분 · ${savedLog.zone}`
+    : "미입력";
+
+  container.innerHTML = `
+    <div class="row-between" style="gap:6px;">
+      <div style="display:flex; align-items:center; gap:6px; min-width:0; flex:1;">
+        <span style="font-size:15px;">🚴</span>
+        <strong style="color:#ffffff; font-size:13.5px; font-weight:800;">간편 로라·라이딩 기록</strong>
+      </div>
+      <div class="row-gap" style="gap:5px; flex-shrink:0;">
+        <span class="badge ${isTodaySaved ? "badge-lime" : "badge-muted"}" style="font-size:10px;">${savedLabel}</span>
+        <button id="manualRidingCollapseBtn" type="button" class="btn-tap badge badge-muted" style="font-size:10px; padding:3px 8px;">${manualRidingExpanded ? "접기 ▲" : "입력 ▼"}</button>
+      </div>
+    </div>
+    ${
+      manualRidingExpanded
+        ? `
+      <div class="stack-2" style="padding-top:2px;">
+        <div class="grid-2" style="gap:6px;">
+          <button type="button" class="btn-tap sync-plan-btn ${ridingDraftType === "indoor" ? "active" : ""}" data-riding-type="indoor" style="height:32px; font-size:11.5px;">🏠 실내 로라</button>
+          <button type="button" class="btn-tap sync-plan-btn ${ridingDraftType === "outdoor" ? "active" : ""}" data-riding-type="outdoor" style="height:32px; font-size:11.5px;">🌤️ 야외 라이딩</button>
+        </div>
+        <div class="row-between" style="gap:6px; flex-wrap:wrap;">
+          <div class="riding-quick-pills">
+            ${[30, 45, 60, 90]
+              .map(
+                m => `<button type="button" class="btn-tap badge ${Number(ridingDraftMin) === m ? "badge-lime" : "badge-muted"}" data-riding-min="${m}" style="padding:5px 10px; font-size:11px;">${m}분</button>`
+              )
+              .join("")}
+          </div>
+          <div class="row-gap" style="gap:4px;">
+            <input id="manualRidingMinInput" type="number" min="1" max="600" inputmode="numeric" class="input-dark tabular-nums" value="${ridingDraftMin}" style="width:66px; height:30px; font-size:12px; padding:0 8px; text-align:center;">
+            <span style="font-size:11px; color:var(--text-muted); font-weight:700;">분</span>
+          </div>
+        </div>
+        <div class="row-between" style="gap:6px; flex-wrap:nowrap;">
+          <div class="riding-quick-pills" style="flex-wrap:nowrap;">
+            ${["Z1", "Z2", "Z3", "Z4"]
+              .map(
+                z => `<button type="button" class="btn-tap badge ${ridingDraftZone === z ? "badge-lime" : "badge-muted"}" data-riding-zone="${z}" style="padding:5px 10px; font-size:11px;">${z}</button>`
+              )
+              .join("")}
+          </div>
+          <button id="saveManualRidingBtn" type="button" class="btn-tap btn-primary" style="width:auto; flex-shrink:0; height:32px; padding:0 14px; font-size:11.5px;">💾 저장</button>
+        </div>
+      </div>
+    `
+        : ""
+    }
+  `;
+
+  document.getElementById("manualRidingCollapseBtn")?.addEventListener("click", () => {
+    manualRidingExpanded = !manualRidingExpanded;
+    renderManualRidingCard(store, { sync, showToast });
+  });
+
+  container.querySelectorAll("[data-riding-type]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      ridingDraftType = btn.dataset.ridingType;
+      renderManualRidingCard(store, { sync, showToast });
+    });
+  });
+
+  container.querySelectorAll("[data-riding-min]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      ridingDraftMin = Number(btn.dataset.ridingMin) || 45;
+      renderManualRidingCard(store, { sync, showToast });
+    });
+  });
+
+  const minInp = document.getElementById("manualRidingMinInput");
+  if (minInp) {
+    minInp.addEventListener("input", () => {
+      const val = Number(minInp.value);
+      if (Number.isFinite(val) && val > 0) {
+        ridingDraftMin = Math.min(600, Math.round(val));
+      }
+    });
+  }
+
+  container.querySelectorAll("[data-riding-zone]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      ridingDraftZone = btn.dataset.ridingZone;
+      renderManualRidingCard(store, { sync, showToast });
+    });
+  });
+
+  document.getElementById("saveManualRidingBtn")?.addEventListener("click", () => {
+    const curInp = document.getElementById("manualRidingMinInput");
+    const mins = curInp ? Math.max(1, Math.min(600, Math.round(Number(curInp.value) || ridingDraftMin || 45))) : ridingDraftMin;
+    ridingDraftMin = mins;
+    if (typeof store.setManualRidingLog === "function") {
+      const saved = store.setManualRidingLog({
+        date: today,
+        type: ridingDraftType,
+        durationMin: mins,
+        zone: ridingDraftZone
+      });
+      renderManualRidingCard(store, { sync, showToast });
+      if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
+      if (sync && typeof sync.scheduleAutoPush === "function") sync.scheduleAutoPush(300);
+      if (showToast) {
+        const typeLbl = saved.type === "outdoor" ? "야외 라이딩" : "실내 로라";
+        showToast(`🚴 ${typeLbl} ${saved.durationMin}분 (${saved.zone}) 기록 & 동기화 예약됨`);
+      }
+    }
+  });
+}
 
 export function renderMetricsCards(store) {
   const container1 = document.getElementById("cardIntegratedCondition");
@@ -310,7 +498,9 @@ export function renderHistoryList(store) {
   });
 }
 
-export function renderSyncTab(store) {
+export function renderSyncTab(store, opts = {}) {
+  renderNextDayPlanCard(store, opts);
+  renderManualRidingCard(store, opts);
   renderMetricsCards(store);
   renderProgressAnalyticsCard(store);
   renderHistoryList(store);

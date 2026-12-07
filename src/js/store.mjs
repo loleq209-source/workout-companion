@@ -2,7 +2,7 @@
  * Central state store, localStorage v9 persistence (with v8 migration),
  * midnight rollover protection, and planned-sets reconciliation.
  */
-import { getTodayStr, getWorkoutDateStr } from "./date.mjs";
+import { getTodayStr, getWorkoutDateStr, addDaysLocal } from "./date.mjs";
 import { EXERCISES, getAllExercises, isWarmupOrStretch, resolveExerciseId, getLegacyAliasForNewId, findPainAlertAlternative, getExerciseTags, getExerciseEffect, matchesTagFilter } from "./data.mjs";
 import { pickModeConversionTarget } from "./swapEngine.mjs";
 import { calculateWorkoutMetrics } from "./metrics.mjs";
@@ -57,6 +57,27 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
             updatedAt: saved.bodyCondition.updatedAt || ""
           }
         : { status: "ok", painAreas: [], updatedAt: "" },
+    nextDayPlan:
+      saved && saved.nextDayPlan && typeof saved.nextDayPlan === "object"
+        ? {
+            mode: ["home_30", "home_15", "gym", "riding_focus"].includes(saved.nextDayPlan.mode)
+              ? saved.nextDayPlan.mode
+              : null,
+            targetDate: saved.nextDayPlan.targetDate || addDaysLocal(today, 1),
+            note: typeof saved.nextDayPlan.note === "string" ? saved.nextDayPlan.note : "",
+            updatedAt: saved.nextDayPlan.updatedAt || ""
+          }
+        : { mode: null, targetDate: addDaysLocal(today, 1), note: "", updatedAt: "" },
+    manualRidingLog:
+      saved && saved.manualRidingLog && typeof saved.manualRidingLog === "object" && saved.manualRidingLog.date
+        ? {
+            date: saved.manualRidingLog.date,
+            type: saved.manualRidingLog.type === "outdoor" ? "outdoor" : "indoor",
+            durationMin: Math.max(1, Math.min(600, Math.round(Number(saved.manualRidingLog.durationMin) || 45))),
+            zone: ["Z1", "Z2", "Z3", "Z4"].includes(saved.manualRidingLog.zone) ? saved.manualRidingLog.zone : "Z2",
+            updatedAt: saved.manualRidingLog.updatedAt || ""
+          }
+        : null,
     history: Array.isArray(saved && saved.history) ? saved.history : [],
     dislikedExercises: Array.isArray(saved && saved.dislikedExercises) ? saved.dislikedExercises.slice() : [],
     gasUrl: (saved && saved.gasUrl) || DEFAULT_GAS_URL,
@@ -141,6 +162,8 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
           wellness: state.wellness,
           metrics: state.metrics,
           bodyCondition: state.bodyCondition,
+          nextDayPlan: state.nextDayPlan,
+          manualRidingLog: state.manualRidingLog,
           dislikedExercises: state.dislikedExercises
         })
       );
@@ -341,7 +364,10 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
             swappedFrom: it.swappedFrom || null,
             swapReason: it.swapReason || null,
             undoItem: it.undoItem || null,
-            doneOffsetSets: it.doneOffsetSets || 0
+            doneOffsetSets: it.doneOffsetSets || 0,
+            isProgression: Boolean(it.isProgression),
+            progressionBadge: typeof it.progressionBadge === "string" ? it.progressionBadge.trim() : "",
+            targetRpe: it.targetRpe != null ? String(it.targetRpe).trim() : ""
           })
         );
       } else {
@@ -364,7 +390,10 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
           swappedFrom: it.swappedFrom || null,
           swapReason: it.swapReason || null,
           undoItem: it.undoItem || null,
-          doneOffsetSets: it.doneOffsetSets || 0
+          doneOffsetSets: it.doneOffsetSets || 0,
+          isProgression: Boolean(it.isProgression),
+          progressionBadge: typeof it.progressionBadge === "string" ? it.progressionBadge.trim() : "",
+          targetRpe: it.targetRpe != null ? String(it.targetRpe).trim() : ""
         });
       }
     };
@@ -557,6 +586,8 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
           weightKg: isWarmupOrStretch(x) ? undefined : (typeof x.defaultWeightKg === "number" ? x.defaultWeightKg : undefined),
           restSec: x.restSec || (isWarmupOrStretch(x) ? 15 : 60),
           reason: x.reason || "",
+          ...(x.isProgression ? { isProgression: true, progressionBadge: x.progressionBadge || "" } : {}),
+          ...(x.targetRpe ? { targetRpe: x.targetRpe } : {}),
           ...(x.isExtra ? { isExtra: true, extraReason: x.extraReason || "" } : {})
         }))
       };
@@ -1058,6 +1089,46 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
     return state.metrics;
   }
 
+  function setNextDayPlan(mode, note = "") {
+    const allowed = new Set(["home_30", "home_15", "gym", "riding_focus"]);
+    const tomorrowStr = addDaysLocal(getWorkoutDateStr(), 1);
+    const prevMode =
+      state.nextDayPlan && state.nextDayPlan.targetDate === tomorrowStr ? state.nextDayPlan.mode : null;
+    const nextMode = !mode || !allowed.has(mode) || prevMode === mode ? null : mode;
+    state.nextDayPlan = {
+      mode: nextMode,
+      targetDate: tomorrowStr,
+      note: typeof note === "string" ? note : (state.nextDayPlan && state.nextDayPlan.note) || "",
+      updatedAt: new Date().toISOString()
+    };
+    markPendingSync();
+    persistState();
+    return state.nextDayPlan;
+  }
+
+  function setManualRidingLog({ date = null, type = "indoor", durationMin = 45, zone = "Z2" } = {}) {
+    const cleanDate = typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : getWorkoutDateStr();
+    const cleanType = type === "outdoor" ? "outdoor" : "indoor";
+    const cleanDur = Math.max(1, Math.min(600, Math.round(Number(durationMin) || 45)));
+    const cleanZone = ["Z1", "Z2", "Z3", "Z4"].includes(zone) ? zone : "Z2";
+    state.manualRidingLog = {
+      date: cleanDate,
+      type: cleanType,
+      durationMin: cleanDur,
+      zone: cleanZone,
+      updatedAt: new Date().toISOString()
+    };
+    markPendingSync();
+    persistState();
+    return state.manualRidingLog;
+  }
+
+  function clearManualRidingLog() {
+    state.manualRidingLog = null;
+    markPendingSync();
+    persistState();
+  }
+
   const issueReports = createIssueReportStore(storage);
 
   // Run rollover check immediately upon store creation
@@ -1073,6 +1144,9 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
     markPendingSync,
     clearPendingSync,
     setBodyCondition,
+    setNextDayPlan,
+    setManualRidingLog,
+    clearManualRidingLog,
     syncDislikedList,
     setExercisePreference,
     cycleWeightStep,

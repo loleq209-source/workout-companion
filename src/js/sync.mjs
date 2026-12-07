@@ -1,7 +1,7 @@
 /**
  * Bidirectional Google Drive Sync, Payload Builder, and Anti-Midnight Contamination Guard.
  */
-import { getTodayStr, getWorkoutDateStr, formatLocalTimeHHMM } from "./date.mjs";
+import { getTodayStr, getWorkoutDateStr, addDaysLocal, formatLocalTimeHHMM } from "./date.mjs";
 import { hasGasBridge } from "./bridge.mjs";
 import { calculateWorkoutMetrics } from "./metrics.mjs";
 import { ENRICHED_DB } from "./data.mjs";
@@ -56,6 +56,28 @@ export function buildWorkoutLogPayload(store, targetDate = getWorkoutDateStr()) 
 
   const routineDate = (state.todayRoutine && state.todayRoutine.date) || targetDate;
   const activeItems = routineItems.filter(e => !e.skipped);
+  const tomorrowStr = addDaysLocal(targetDate, 1);
+  const nextDayPlan =
+    state.nextDayPlan && typeof state.nextDayPlan === "object"
+      ? {
+          mode: ["home_30", "home_15", "gym", "riding_focus"].includes(state.nextDayPlan.mode)
+            ? state.nextDayPlan.mode
+            : null,
+          targetDate: state.nextDayPlan.targetDate || tomorrowStr,
+          note: typeof state.nextDayPlan.note === "string" ? state.nextDayPlan.note : "",
+          updatedAt: state.nextDayPlan.updatedAt || ""
+        }
+      : { mode: null, targetDate: tomorrowStr, note: "", updatedAt: "" };
+  const manualRidingLog =
+    state.manualRidingLog && typeof state.manualRidingLog === "object" && state.manualRidingLog.date
+      ? {
+          date: state.manualRidingLog.date,
+          type: state.manualRidingLog.type === "outdoor" ? "outdoor" : "indoor",
+          durationMin: Math.max(1, Math.min(600, Math.round(Number(state.manualRidingLog.durationMin) || 45))),
+          zone: ["Z1", "Z2", "Z3", "Z4"].includes(state.manualRidingLog.zone) ? state.manualRidingLog.zone : "Z2",
+          updatedAt: state.manualRidingLog.updatedAt || ""
+        }
+      : null;
 
   return {
     savedAt: nowIso,
@@ -66,6 +88,8 @@ export function buildWorkoutLogPayload(store, targetDate = getWorkoutDateStr()) 
     preset: state.preset,
     routineTitle: state.todayRoutine ? state.todayRoutine.title : "오늘의 추천 루틴",
     bodyCondition: state.bodyCondition || { status: "ok", painAreas: [], updatedAt: "" },
+    nextDayPlan,
+    ...(manualRidingLog ? { manualRidingLog } : {}),
     dislikedExercises: Array.isArray(state.dislikedExercises) ? state.dislikedExercises.slice() : [],
     summary: {
       totalExercises: activeItems.length,
@@ -159,7 +183,12 @@ export function applyLoadedDriveData(store, data, options = {}) {
       const incSets = (incomingToday && incomingToday.summary && incomingToday.summary.completedSets) || 0;
       const localTime = localToday.savedAt ? new Date(localToday.savedAt).getTime() : 0;
       const incTime = incomingToday && incomingToday.savedAt ? new Date(incomingToday.savedAt).getTime() : 0;
-      if (!incomingToday || localSets > incSets || localTime > incTime) {
+      const preferLocal =
+        !incomingToday ||
+        (localTime && incTime && localTime >= incTime) ||
+        (!localTime && !incTime && localSets > incSets) ||
+        (localSets > incSets && (!incTime || localTime >= incTime));
+      if (preferLocal) {
         const repIdx = merged.findIndex(h => h && h.date === today);
         if (repIdx >= 0) merged[repIdx] = localToday;
         else merged.push(localToday);
@@ -259,6 +288,33 @@ export function applyLoadedDriveData(store, data, options = {}) {
       state.bodyCondition = {
         status: data.bodyCondition.status === "pain" && Array.isArray(data.bodyCondition.painAreas) && data.bodyCondition.painAreas.length > 0 ? "pain" : "ok",
         painAreas: Array.isArray(data.bodyCondition.painAreas) ? data.bodyCondition.painAreas.slice() : [],
+        updatedAt: incTs
+      };
+    }
+  }
+  if (data.nextDayPlan && typeof data.nextDayPlan === "object") {
+    const localTs = (state.nextDayPlan && state.nextDayPlan.updatedAt) || "";
+    const incTs = data.nextDayPlan.updatedAt || "";
+    if (!localTs || incTs >= localTs) {
+      state.nextDayPlan = {
+        mode: ["home_30", "home_15", "gym", "riding_focus"].includes(data.nextDayPlan.mode)
+          ? data.nextDayPlan.mode
+          : null,
+        targetDate: data.nextDayPlan.targetDate || addDaysLocal(today, 1),
+        note: typeof data.nextDayPlan.note === "string" ? data.nextDayPlan.note : "",
+        updatedAt: incTs
+      };
+    }
+  }
+  if (data.manualRidingLog && typeof data.manualRidingLog === "object" && data.manualRidingLog.date) {
+    const localTs = (state.manualRidingLog && state.manualRidingLog.updatedAt) || "";
+    const incTs = data.manualRidingLog.updatedAt || "";
+    if (!localTs || incTs >= localTs) {
+      state.manualRidingLog = {
+        date: data.manualRidingLog.date,
+        type: data.manualRidingLog.type === "outdoor" ? "outdoor" : "indoor",
+        durationMin: Math.max(1, Math.min(600, Math.round(Number(data.manualRidingLog.durationMin) || 45))),
+        zone: ["Z1", "Z2", "Z3", "Z4"].includes(data.manualRidingLog.zone) ? data.manualRidingLog.zone : "Z2",
         updatedAt: incTs
       };
     }
@@ -409,6 +465,8 @@ export function createSyncService(store, uiHooks = {}) {
       todayRoutine: state.todayRoutine,
       metrics: state.metrics,
       bodyCondition: state.bodyCondition || { status: "ok", painAreas: [], updatedAt: "" },
+      nextDayPlan: payloadLog.nextDayPlan,
+      ...(payloadLog.manualRidingLog ? { manualRidingLog: payloadLog.manualRidingLog } : {}),
       dislikedExercises: Array.isArray(state.dislikedExercises) ? state.dislikedExercises.slice() : [],
       log: payloadLog,
       ...(issueSnap && (issueSnap.dirty || issueSnap.removeIds.length > 0)

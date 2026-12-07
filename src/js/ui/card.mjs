@@ -13,6 +13,14 @@ import {
   activateMissingImagePlaceholder
 } from "./flagButton.mjs";
 
+function escHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
 function stepRepsText(repsStr, delta) {
   const s = String(repsStr || "10회").trim();
   const isSec = s.includes("초");
@@ -301,7 +309,7 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
         <div class="slim-control-box is-stretch-box">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:4px; flex-wrap:nowrap;">
             <span style="font-size:11.5px; font-weight:800; color:#7dd3fc; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-              🧘 ${curSetNum}/${rec.sets.length}라운드 · ${currentReps}
+              🧘 ${curSetNum}/${rec.sets.length}라운드 · ${currentReps}${ex.targetRpe ? `<span class="card-target-rpe-chip">목표 RPE ${escHtml(ex.targetRpe)}</span>` : ""}
             </span>
             <div class="row-gap" style="gap:3px; flex-shrink:0;">
               <button type="button" class="btn-tap stretch-step-btn" data-card-action="step-reps" data-delta="-1" aria-label="유지 시간 또는 횟수 줄이기">${isTimedStretch ? "-5초" : "-1"}</button>
@@ -371,7 +379,7 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
 
               <div class="card-stepper-box">
                 <div>
-                  <div class="card-stepper-label">횟수/시간</div>
+                  <div class="card-stepper-label">횟수/시간${ex.targetRpe ? `<span class="card-target-rpe-chip">목표 RPE ${escHtml(ex.targetRpe)}</span>` : ""}</div>
                   <button type="button" id="batchRepsDisplay" data-card-action="edit-reps-direct" class="tabular-nums card-stepper-val card-tap-val-btn" title="탭하여 직접 입력">
                     ${currentReps}
                   </button>
@@ -433,7 +441,8 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
     const cardTags = getExerciseTags(ex);
     const cardEffect = getExerciseEffect(ex);
     const hasWorkTimerBox = typeof middleControlsHtml === "string" && middleControlsHtml.includes("cardWorkTimer");
-    const isDenseCard = hasWorkTimerBox || Boolean(ex.reason && rec.sets.length >= 3);
+    const hasProgressionBadge = Boolean(ex.isProgression && ex.progressionBadge);
+    const isDenseCard = hasWorkTimerBox || Boolean((ex.reason || hasProgressionBadge) && rec.sets.length >= 3);
     const isCustomEx = String(ex.id || "").startsWith("custom_");
     const frameCount = media ? (media.frameCount || (Array.isArray(media.frames) ? media.frames.length : 1)) : 0;
     if (cardGuideExId !== ex.id) {
@@ -511,6 +520,7 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
         }
 
         <div class="unified-coach-body">
+          ${hasProgressionBadge ? `<div class="card-progression-badge">${escHtml(ex.progressionBadge)}</div>` : ""}
           <!-- 2. Exercise Title Row (No Truncation) + Extra Badge + Unilateral Badge + Undo Swap -->
           <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:6px;">
             <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; min-width:0; flex:1;">
@@ -867,6 +877,7 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
           showToast(isNowDisliked ? `👎 [${ex.name}] 비선호로 체크됨 (이후 추천 후순위)` : `↺ [${ex.name}] 비선호 해제됨`);
         } else if (act === "undo-swap") {
           if (store.undoRoutineSwap(store.state.todayCardIndex)) {
+            if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
             sync.scheduleAutoPush(300);
             onRenderAll();
             const reverted = store.getTodayRoutineExercises()[store.state.todayCardIndex];
@@ -883,6 +894,7 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
           } else {
             const ok = store.replaceTodayRoutineExercise(store.state.todayCardIndex, altId, "pain");
             if (ok) {
+              if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
               sync.scheduleAutoPush(500);
               onRenderAll();
               const updated = store.getTodayRoutineExercises()[store.state.todayCardIndex];

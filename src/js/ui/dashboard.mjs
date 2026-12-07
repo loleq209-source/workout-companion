@@ -6,6 +6,14 @@ import { findPainAlertAlternative, getTrainingProfile } from "../data.mjs";
 
 let editOrderMode = false;
 
+function escDashHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
 export function renderDashboard({ store, sync, onRenderAll, onSelectExercise, showToast }) {
   const state = store.state;
   const items = store.getTodayRoutineExercises();
@@ -250,6 +258,8 @@ export function renderDashboard({ store, sync, onRenderAll, onSelectExercise, sh
             <div style="min-width:0; flex:1;">
               <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
                 <span style="font-size:14px; font-weight:800; color:${isSkipped ? "var(--text-muted)" : "#ffffff"}; line-height:1.25; ${isSkipped ? "text-decoration:line-through;" : ""}">${ex.name}</span>
+                ${ex.isProgression && ex.progressionBadge ? `<span class="badge badge-amber" style="font-size:9.5px; padding:1px 6px;">${escDashHtml(ex.progressionBadge)}</span>` : ""}
+                ${ex.targetRpe ? `<span class="badge badge-cyan" style="font-size:9.5px; padding:1px 6px;">목표 RPE ${escDashHtml(ex.targetRpe)}</span>` : ""}
                 ${ex.isExtra ? `<span class="badge-extra-mini">⚡ 추가</span>` : ""}
               </div>
               <div style="font-size:11px; color:var(--text-muted); margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
@@ -321,6 +331,7 @@ export function renderDashboard({ store, sync, onRenderAll, onSelectExercise, sh
       const idx = Number(btn.dataset.dashAltIdx);
       const altId = btn.dataset.altId;
       if (store.replaceTodayRoutineExercise(idx, altId)) {
+        if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
         if (sync) sync.scheduleAutoPush(300);
         if (onRenderAll) onRenderAll();
         const replaced = store.getTodayRoutineExercises()[idx];

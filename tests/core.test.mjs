@@ -13,7 +13,7 @@ const enrichedJson = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../data
 Object.assign(ENRICHED_DB, enrichedJson.exercises || {});
 import { calculateWorkoutMetrics, computeSessionStss, computeHistoryAnalytics } from "../src/js/metrics.mjs";
 import { createStore } from "../src/js/store.mjs";
-import { createSyncService, upsertTodayHistory, applyLoadedDriveData } from "../src/js/sync.mjs";
+import { createSyncService, buildWorkoutLogPayload, upsertTodayHistory, applyLoadedDriveData } from "../src/js/sync.mjs";
 import {
   ISSUE_REPORTS_STORAGE_KEY,
   ISSUE_TAG_META,
@@ -1960,4 +1960,168 @@ test("2-stage idle Dim -> Blackout, timeout presets (0=off), 10-min zombie timer
     if (prevWindow === undefined) delete globalThis.window;
     else globalThis.window = prevWindow;
   }
+});
+
+test("Swap history overwrite, nextDayPlan, progressionBadge/targetRpe & manualRidingLog sync cleanly across log/history/Code.gs", () => {
+  const today = getWorkoutDateStr();
+  const tomorrow = addDaysLocal(today, 1);
+
+  const store = createStore(
+    makeMemoryStorage({
+      sessionDate: today,
+      todayRoutine: {
+        date: today,
+        mode: "home",
+        title: "테스트 루틴",
+        items: [
+          {
+            id: "home_deep_pushup",
+            sets: 3,
+            reps: "12회",
+            isProgression: true,
+            progressionBadge: "🔥 증량 도전 (+2회)",
+            targetRpe: "7~8"
+          },
+          { id: "home_smr_glute", sets: 2, reps: "45초" }
+        ]
+      }
+    })
+  );
+
+  // Task 3 (#5): progression & targetRpe fields propagate cleanly and omit safely when absent
+  const routineItems = store.getTodayRoutineExercises();
+  assert.equal(routineItems[0].isProgression, true);
+  assert.equal(routineItems[0].progressionBadge, "🔥 증량 도전 (+2회)");
+  assert.equal(routineItems[0].targetRpe, "7~8");
+  assert.equal(routineItems[1].isProgression, false);
+  assert.equal(routineItems[1].progressionBadge, "");
+  assert.equal(routineItems[1].targetRpe, "");
+
+  // Task 1 (#1): Complete 2 sets on pushup, then swap -> completedSets drops from 2 to 0, yet swapped exercise MUST overwrite history
+  const firstRec = store.getRecord(routineItems[0], today);
+  firstRec.sets[0].done = true;
+  firstRec.sets[1].done = true;
+  store.markUserInteractedToday();
+  const initialLog = upsertTodayHistory(store, today);
+  assert.equal(initialLog.summary.completedSets, 2);
+
+  const swapped = store.replaceTodayRoutineExercise(0, "home_kb_floor_2arm", "variation");
+  assert.equal(swapped, true);
+  const swappedLog = upsertTodayHistory(store, today);
+  assert.equal(swappedLog.exercises[0].id, "home_kb_floor_2arm");
+  assert.equal(swappedLog.exercises[0].swappedFrom, "home_deep_pushup");
+  assert.equal(swappedLog.exercises[0].swapReason, "variation");
+
+  const histToday = store.state.history.find(h => h.date === today);
+  assert.equal(histToday.exercises.length, 2);
+  assert.equal(histToday.exercises[0].id, "home_kb_floor_2arm");
+  assert.equal(histToday.exercises.some(x => x.id === "home_deep_pushup"), false);
+
+  // Task 2 (#3): nextDayPlan toggle & deselect
+  const planGym = store.setNextDayPlan("gym");
+  assert.equal(planGym.mode, "gym");
+  assert.equal(planGym.targetDate, tomorrow);
+  assert.ok(planGym.updatedAt);
+
+  const planCleared = store.setNextDayPlan("gym");
+  assert.equal(planCleared.mode, null);
+  assert.equal(planCleared.targetDate, tomorrow);
+
+  const planRiding = store.setNextDayPlan("riding_focus");
+  assert.equal(planRiding.mode, "riding_focus");
+
+  // Task 4 (#6): manualRidingLog quick save
+  const rLog = store.setManualRidingLog({ date: today, type: "indoor", durationMin: 60, zone: "Z2" });
+  assert.deepEqual(
+    { date: rLog.date, type: rLog.type, durationMin: rLog.durationMin, zone: rLog.zone },
+    { date: today, type: "indoor", durationMin: 60, zone: "Z2" }
+  );
+  assert.ok(rLog.updatedAt);
+
+  const builtLog = buildWorkoutLogPayload(store, today);
+  assert.equal(builtLog.nextDayPlan.mode, "riding_focus");
+  assert.equal(builtLog.nextDayPlan.targetDate, tomorrow);
+  assert.equal(builtLog.manualRidingLog.durationMin, 60);
+  assert.equal(builtLog.manualRidingLog.type, "indoor");
+  assert.equal(builtLog.manualRidingLog.zone, "Z2");
+
+  // Verify Apps Script Code.gs overwrites swapped exercise in workout_history.json even when pre-swap had higher completedSets
+  const codePath = path.resolve(__dirname, "../../workout-drive-sync/Code.gs");
+  const src = fs.readFileSync(codePath, "utf8");
+  const driveFiles = new Map();
+  const makeMockFile = (id, name, initialText = "") => {
+    let text = initialText;
+    return {
+      getId: () => id,
+      getName: () => name,
+      isTrashed: () => false,
+      setTrashed: () => {},
+      setContent: s => { text = s; },
+      getLastUpdated: () => new Date(),
+      getBlob: () => ({ getDataAsString: () => text, getBytes: () => Buffer.from(text, "utf8") })
+    };
+  };
+  let fid = 1;
+  const iter = arr => { let i = 0; return { hasNext: () => i < arr.length, next: () => arr[i++] }; };
+  const folder = {
+    getFiles: () => iter([...driveFiles.values()]),
+    getFilesByName: name => iter([...driveFiles.values()].filter(f => f.getName() === name)),
+    getFolders: () => iter([]),
+    getFoldersByName: () => iter([]),
+    createFile: (name, content) => {
+      const f = makeMockFile(`f_${fid++}`, name, content);
+      driveFiles.set(name, f);
+      return f;
+    }
+  };
+  const ctx = {
+    Logger: { log: () => {} },
+    DriveApp: { getFolderById: () => folder, getFileById: () => null },
+    ContentService: { MimeType: { JSON: "JSON", TEXT: "TEXT" }, createTextOutput: s => ({ setMimeType: () => s }) },
+    MimeType: { JSON: "application/json", PLAIN_TEXT: "text/plain" },
+    Utilities: { formatDate: () => today },
+    HtmlService: {},
+    ScriptApp: {}
+  };
+  vm.runInNewContext(src, ctx);
+
+  // Seed stale server history with pre-swap pushup having 2 completed sets & older savedAt
+  folder.createFile(
+    "workout_history.json",
+    JSON.stringify({
+      history: [{
+        date: today,
+        savedAt: new Date(Date.now() - 60_000).toISOString(),
+        summary: { totalExercises: 2, completedExercises: 0, skippedExercises: 0, totalSets: 5, completedSets: 2 },
+        exercises: [{ id: "home_deep_pushup", name: "푸시업 바 딥 푸시업", completedSets: 2 }]
+      }]
+    })
+  );
+
+  // Post newer swapped workout_log & history
+  const postRes = JSON.parse(ctx.doPost({
+    postData: {
+      contents: JSON.stringify({
+        updatedAt: new Date().toISOString(),
+        history: store.state.history,
+        nextDayPlan: store.state.nextDayPlan,
+        manualRidingLog: store.state.manualRidingLog,
+        log: builtLog
+      })
+    }
+  }));
+  assert.equal(postRes.ok, true);
+
+  const savedLogFile = JSON.parse(driveFiles.get("workout_log.json").getBlob().getDataAsString());
+  const savedHistFile = JSON.parse(driveFiles.get("workout_history.json").getBlob().getDataAsString());
+  assert.equal(savedLogFile.nextDayPlan.mode, "riding_focus");
+  assert.equal(savedLogFile.manualRidingLog.durationMin, 60);
+  assert.equal(savedHistFile.nextDayPlan.mode, "riding_focus");
+  assert.equal(savedHistFile.manualRidingLog.durationMin, 60);
+
+  const histDay = savedHistFile.history.find(h => h.date === today);
+  assert.equal(histDay.exercises.length, 2);
+  assert.equal(histDay.exercises[0].id, "home_kb_floor_2arm");
+  assert.equal(histDay.exercises[0].swappedFrom, "home_deep_pushup");
+  assert.equal(histDay.exercises.some(e => e.id === "home_deep_pushup"), false);
 });

@@ -83,7 +83,7 @@ function renderAll() {
   } else if (state.activeTab === "catalog") {
     renderCatalog({ store, sync, modals, uiHistory, onRenderAll: renderAll, showToast });
   } else if (state.activeTab === "sync") {
-    renderSyncTab(store);
+    renderSyncTab(store, { sync, showToast });
   }
 
   updateFloatingTimerPill();
@@ -330,6 +330,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.getElementById("dashModeSwapBtn")?.addEventListener("click", () => {
     const res = store.toggleRoutineMode();
+    if (typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
     renderAll();
     sync.scheduleAutoPush(400);
     if (res.reverted) {
@@ -398,14 +399,14 @@ document.addEventListener("DOMContentLoaded", () => {
     store.persistState();
     syncNativeSoundEnabled(store.state.soundEnabled);
     if (store.state.soundEnabled) playTapSound(true);
-    renderSyncTab(store);
+    renderSyncTab(store, { sync, showToast });
     showToast(store.state.soundEnabled ? "🔔 효과음 · 타이머 알림음 켜짐" : "🔕 효과음 · 타이머 알림음 꺼짐");
   });
 
   document.getElementById("autoCompleteWorkToggleBtn")?.addEventListener("click", () => {
     store.state.autoCompleteWorkTimer = !store.state.autoCompleteWorkTimer;
     store.persistState();
-    renderSyncTab(store);
+    renderSyncTab(store, { sync, showToast });
     showToast(store.state.autoCompleteWorkTimer ? "⚡ 시간제 수행 완료 시 세트 자동 체크 켜짐" : "수동 확인 후 세트 체크 모드");
   });
 
@@ -413,7 +414,7 @@ document.addEventListener("DOMContentLoaded", () => {
     store.state.autoPowerSave = !(store.state.autoPowerSave !== false);
     store.persistState();
     if (powerSaveCtrl) powerSaveCtrl.markInteraction({ force: true });
-    renderSyncTab(store);
+    renderSyncTab(store, { sync, showToast });
     showToast(
       store.state.autoPowerSave
         ? "🔋 자동 절전 켜짐 (유휴·비운동 화면 시 화면 자동 꺼짐)"
@@ -427,7 +428,7 @@ document.addEventListener("DOMContentLoaded", () => {
       store.state.idleBlackoutSec = Number.isFinite(sec) ? sec : 180;
       store.persistState();
       if (powerSaveCtrl) powerSaveCtrl.markInteraction({ force: true });
-      renderSyncTab(store);
+      renderSyncTab(store, { sync, showToast });
       showToast(
         store.state.idleBlackoutSec <= 0
           ? "🌙 무조작 자동 화면끄기 사용 안 함"
@@ -439,7 +440,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("autoDetectMissingImgBtn")?.addEventListener("click", () => {
     store.state.autoDetectMissingImage = !(store.state.autoDetectMissingImage !== false);
     store.persistState();
-    renderSyncTab(store);
+    renderSyncTab(store, { sync, showToast });
     showToast(
       store.state.autoDetectMissingImage
         ? "🖼️ 이미지 누락 자동 기록 켜짐 (중복 없이 자동 큐 적재)"
@@ -462,6 +463,8 @@ document.addEventListener("DOMContentLoaded", () => {
       customExercises: store.state.customExercises,
       todayRoutine: store.state.todayRoutine,
       bodyCondition: store.state.bodyCondition,
+      nextDayPlan: store.state.nextDayPlan,
+      manualRidingLog: store.state.manualRidingLog,
       dislikedExercises: store.state.dislikedExercises,
       soundEnabled: store.state.soundEnabled,
       autoPowerSave: store.state.autoPowerSave,
@@ -492,6 +495,8 @@ document.addEventListener("DOMContentLoaded", () => {
         if (Array.isArray(data.customExercises)) store.state.customExercises = data.customExercises;
         if (data.todayRoutine) store.state.todayRoutine = data.todayRoutine;
         if (data.bodyCondition) store.state.bodyCondition = data.bodyCondition;
+        if (data.nextDayPlan && typeof data.nextDayPlan === "object") store.state.nextDayPlan = data.nextDayPlan;
+        if (data.manualRidingLog && typeof data.manualRidingLog === "object") store.state.manualRidingLog = data.manualRidingLog;
         if (Array.isArray(data.dislikedExercises)) {
           data.dislikedExercises.forEach(eid => {
             if (!store.state.records[eid]) {

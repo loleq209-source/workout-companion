@@ -849,6 +849,7 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
         const ok = store.replaceTodayRoutineExercise(swapTargetIdx, altId, swapReason);
         closeSwapModal();
         if (ok) {
+          if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
           sync.scheduleAutoPush(300);
           onRenderAll();
           const updated = store.getTodayRoutineExercises()[swapTargetIdx];

@@ -2177,6 +2177,59 @@ body {
   border-color: rgba(163, 230, 53, 0.45);
   color: var(--accent);
 }
+.card-progression-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 7px;
+  background: linear-gradient(90deg, rgba(249, 115, 22, 0.2), rgba(163, 230, 53, 0.16));
+  border: 1px solid rgba(251, 146, 60, 0.55);
+  color: #fed7aa;
+  margin-bottom: 1px;
+}
+.card-target-rpe-chip {
+  display: inline-flex;
+  align-items: center;
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  color: #7dd3fc;
+  margin-left: 4px;
+  white-space: nowrap;
+}
+.sync-plan-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.sync-plan-btn {
+  height: 36px;
+  padding: 0 8px;
+  border-radius: 10px;
+  background: var(--card-2);
+  border: 1px solid var(--border);
+  color: var(--text-soft);
+  font-size: 12px;
+  font-weight: 800;
+  justify-content: center;
+}
+.sync-plan-btn.active {
+  background: rgba(163, 230, 53, 0.16);
+  border-color: rgba(163, 230, 53, 0.55);
+  color: var(--accent);
+}
+.riding-quick-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
 
   </style>
 </head>
@@ -2334,6 +2387,12 @@ body {
       <button id="syncReportBtn" type="button" class="btn-tap btn-secondary" style="height: 36px; width: 100%; border-color: rgba(163,230,53,0.35); color: var(--accent); font-size: 12.5px;">
         📊 오늘 운동 완료 리포트 보기 (근육 히트맵)
       </button>
+
+      <!-- Next-Day Mode Reservation Card (#3) -->
+      <div id="cardNextDayPlan" class="card-surface stack-2"></div>
+
+      <!-- Manual Indoor/Outdoor Riding Quick Log Card (#6) -->
+      <div id="cardManualRidingLog" class="card-surface stack-2"></div>
 
       <!-- Card 1: [통합 컨디션 & 피로도] -->
       <div id="cardIntegratedCondition" class="card-surface stack-2"></div>
@@ -7728,7 +7787,7 @@ body {
      * Central state store, localStorage v9 persistence (with v8 migration),
      * midnight rollover protection, and planned-sets reconciliation.
      */
-    const { getTodayStr, getWorkoutDateStr } = __req("js/date.mjs");
+    const { getTodayStr, getWorkoutDateStr, addDaysLocal } = __req("js/date.mjs");
     const { EXERCISES, getAllExercises, isWarmupOrStretch, resolveExerciseId, getLegacyAliasForNewId, findPainAlertAlternative, getExerciseTags, getExerciseEffect, matchesTagFilter } = __req("js/data.mjs");
     const { pickModeConversionTarget } = __req("js/swapEngine.mjs");
     const { calculateWorkoutMetrics } = __req("js/metrics.mjs");
@@ -7783,6 +7842,27 @@ body {
                 updatedAt: saved.bodyCondition.updatedAt || ""
               }
             : { status: "ok", painAreas: [], updatedAt: "" },
+        nextDayPlan:
+          saved && saved.nextDayPlan && typeof saved.nextDayPlan === "object"
+            ? {
+                mode: ["home_30", "home_15", "gym", "riding_focus"].includes(saved.nextDayPlan.mode)
+                  ? saved.nextDayPlan.mode
+                  : null,
+                targetDate: saved.nextDayPlan.targetDate || addDaysLocal(today, 1),
+                note: typeof saved.nextDayPlan.note === "string" ? saved.nextDayPlan.note : "",
+                updatedAt: saved.nextDayPlan.updatedAt || ""
+              }
+            : { mode: null, targetDate: addDaysLocal(today, 1), note: "", updatedAt: "" },
+        manualRidingLog:
+          saved && saved.manualRidingLog && typeof saved.manualRidingLog === "object" && saved.manualRidingLog.date
+            ? {
+                date: saved.manualRidingLog.date,
+                type: saved.manualRidingLog.type === "outdoor" ? "outdoor" : "indoor",
+                durationMin: Math.max(1, Math.min(600, Math.round(Number(saved.manualRidingLog.durationMin) || 45))),
+                zone: ["Z1", "Z2", "Z3", "Z4"].includes(saved.manualRidingLog.zone) ? saved.manualRidingLog.zone : "Z2",
+                updatedAt: saved.manualRidingLog.updatedAt || ""
+              }
+            : null,
         history: Array.isArray(saved && saved.history) ? saved.history : [],
         dislikedExercises: Array.isArray(saved && saved.dislikedExercises) ? saved.dislikedExercises.slice() : [],
         gasUrl: (saved && saved.gasUrl) || DEFAULT_GAS_URL,
@@ -7867,6 +7947,8 @@ body {
               wellness: state.wellness,
               metrics: state.metrics,
               bodyCondition: state.bodyCondition,
+              nextDayPlan: state.nextDayPlan,
+              manualRidingLog: state.manualRidingLog,
               dislikedExercises: state.dislikedExercises
             })
           );
@@ -8067,7 +8149,10 @@ body {
                 swappedFrom: it.swappedFrom || null,
                 swapReason: it.swapReason || null,
                 undoItem: it.undoItem || null,
-                doneOffsetSets: it.doneOffsetSets || 0
+                doneOffsetSets: it.doneOffsetSets || 0,
+                isProgression: Boolean(it.isProgression),
+                progressionBadge: typeof it.progressionBadge === "string" ? it.progressionBadge.trim() : "",
+                targetRpe: it.targetRpe != null ? String(it.targetRpe).trim() : ""
               })
             );
           } else {
@@ -8090,7 +8175,10 @@ body {
               swappedFrom: it.swappedFrom || null,
               swapReason: it.swapReason || null,
               undoItem: it.undoItem || null,
-              doneOffsetSets: it.doneOffsetSets || 0
+              doneOffsetSets: it.doneOffsetSets || 0,
+              isProgression: Boolean(it.isProgression),
+              progressionBadge: typeof it.progressionBadge === "string" ? it.progressionBadge.trim() : "",
+              targetRpe: it.targetRpe != null ? String(it.targetRpe).trim() : ""
             });
           }
         };
@@ -8283,6 +8371,8 @@ body {
               weightKg: isWarmupOrStretch(x) ? undefined : (typeof x.defaultWeightKg === "number" ? x.defaultWeightKg : undefined),
               restSec: x.restSec || (isWarmupOrStretch(x) ? 15 : 60),
               reason: x.reason || "",
+              ...(x.isProgression ? { isProgression: true, progressionBadge: x.progressionBadge || "" } : {}),
+              ...(x.targetRpe ? { targetRpe: x.targetRpe } : {}),
               ...(x.isExtra ? { isExtra: true, extraReason: x.extraReason || "" } : {})
             }))
           };
@@ -8784,6 +8874,46 @@ body {
         return state.metrics;
       }
     
+      function setNextDayPlan(mode, note = "") {
+        const allowed = new Set(["home_30", "home_15", "gym", "riding_focus"]);
+        const tomorrowStr = addDaysLocal(getWorkoutDateStr(), 1);
+        const prevMode =
+          state.nextDayPlan && state.nextDayPlan.targetDate === tomorrowStr ? state.nextDayPlan.mode : null;
+        const nextMode = !mode || !allowed.has(mode) || prevMode === mode ? null : mode;
+        state.nextDayPlan = {
+          mode: nextMode,
+          targetDate: tomorrowStr,
+          note: typeof note === "string" ? note : (state.nextDayPlan && state.nextDayPlan.note) || "",
+          updatedAt: new Date().toISOString()
+        };
+        markPendingSync();
+        persistState();
+        return state.nextDayPlan;
+      }
+    
+      function setManualRidingLog({ date = null, type = "indoor", durationMin = 45, zone = "Z2" } = {}) {
+        const cleanDate = typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : getWorkoutDateStr();
+        const cleanType = type === "outdoor" ? "outdoor" : "indoor";
+        const cleanDur = Math.max(1, Math.min(600, Math.round(Number(durationMin) || 45)));
+        const cleanZone = ["Z1", "Z2", "Z3", "Z4"].includes(zone) ? zone : "Z2";
+        state.manualRidingLog = {
+          date: cleanDate,
+          type: cleanType,
+          durationMin: cleanDur,
+          zone: cleanZone,
+          updatedAt: new Date().toISOString()
+        };
+        markPendingSync();
+        persistState();
+        return state.manualRidingLog;
+      }
+    
+      function clearManualRidingLog() {
+        state.manualRidingLog = null;
+        markPendingSync();
+        persistState();
+      }
+    
       const issueReports = createIssueReportStore(storage);
     
       // Run rollover check immediately upon store creation
@@ -8799,6 +8929,9 @@ body {
         markPendingSync,
         clearPendingSync,
         setBodyCondition,
+        setNextDayPlan,
+        setManualRidingLog,
+        clearManualRidingLog,
         syncDislikedList,
         setExercisePreference,
         cycleWeightStep,
@@ -9247,7 +9380,7 @@ body {
     /**
      * Bidirectional Google Drive Sync, Payload Builder, and Anti-Midnight Contamination Guard.
      */
-    const { getTodayStr, getWorkoutDateStr, formatLocalTimeHHMM } = __req("js/date.mjs");
+    const { getTodayStr, getWorkoutDateStr, addDaysLocal, formatLocalTimeHHMM } = __req("js/date.mjs");
     const { hasGasBridge } = __req("js/bridge.mjs");
     const { calculateWorkoutMetrics } = __req("js/metrics.mjs");
     const { ENRICHED_DB } = __req("js/data.mjs");
@@ -9302,6 +9435,28 @@ body {
     
       const routineDate = (state.todayRoutine && state.todayRoutine.date) || targetDate;
       const activeItems = routineItems.filter(e => !e.skipped);
+      const tomorrowStr = addDaysLocal(targetDate, 1);
+      const nextDayPlan =
+        state.nextDayPlan && typeof state.nextDayPlan === "object"
+          ? {
+              mode: ["home_30", "home_15", "gym", "riding_focus"].includes(state.nextDayPlan.mode)
+                ? state.nextDayPlan.mode
+                : null,
+              targetDate: state.nextDayPlan.targetDate || tomorrowStr,
+              note: typeof state.nextDayPlan.note === "string" ? state.nextDayPlan.note : "",
+              updatedAt: state.nextDayPlan.updatedAt || ""
+            }
+          : { mode: null, targetDate: tomorrowStr, note: "", updatedAt: "" };
+      const manualRidingLog =
+        state.manualRidingLog && typeof state.manualRidingLog === "object" && state.manualRidingLog.date
+          ? {
+              date: state.manualRidingLog.date,
+              type: state.manualRidingLog.type === "outdoor" ? "outdoor" : "indoor",
+              durationMin: Math.max(1, Math.min(600, Math.round(Number(state.manualRidingLog.durationMin) || 45))),
+              zone: ["Z1", "Z2", "Z3", "Z4"].includes(state.manualRidingLog.zone) ? state.manualRidingLog.zone : "Z2",
+              updatedAt: state.manualRidingLog.updatedAt || ""
+            }
+          : null;
     
       return {
         savedAt: nowIso,
@@ -9312,6 +9467,8 @@ body {
         preset: state.preset,
         routineTitle: state.todayRoutine ? state.todayRoutine.title : "오늘의 추천 루틴",
         bodyCondition: state.bodyCondition || { status: "ok", painAreas: [], updatedAt: "" },
+        nextDayPlan,
+        ...(manualRidingLog ? { manualRidingLog } : {}),
         dislikedExercises: Array.isArray(state.dislikedExercises) ? state.dislikedExercises.slice() : [],
         summary: {
           totalExercises: activeItems.length,
@@ -9405,7 +9562,12 @@ body {
           const incSets = (incomingToday && incomingToday.summary && incomingToday.summary.completedSets) || 0;
           const localTime = localToday.savedAt ? new Date(localToday.savedAt).getTime() : 0;
           const incTime = incomingToday && incomingToday.savedAt ? new Date(incomingToday.savedAt).getTime() : 0;
-          if (!incomingToday || localSets > incSets || localTime > incTime) {
+          const preferLocal =
+            !incomingToday ||
+            (localTime && incTime && localTime >= incTime) ||
+            (!localTime && !incTime && localSets > incSets) ||
+            (localSets > incSets && (!incTime || localTime >= incTime));
+          if (preferLocal) {
             const repIdx = merged.findIndex(h => h && h.date === today);
             if (repIdx >= 0) merged[repIdx] = localToday;
             else merged.push(localToday);
@@ -9505,6 +9667,33 @@ body {
           state.bodyCondition = {
             status: data.bodyCondition.status === "pain" && Array.isArray(data.bodyCondition.painAreas) && data.bodyCondition.painAreas.length > 0 ? "pain" : "ok",
             painAreas: Array.isArray(data.bodyCondition.painAreas) ? data.bodyCondition.painAreas.slice() : [],
+            updatedAt: incTs
+          };
+        }
+      }
+      if (data.nextDayPlan && typeof data.nextDayPlan === "object") {
+        const localTs = (state.nextDayPlan && state.nextDayPlan.updatedAt) || "";
+        const incTs = data.nextDayPlan.updatedAt || "";
+        if (!localTs || incTs >= localTs) {
+          state.nextDayPlan = {
+            mode: ["home_30", "home_15", "gym", "riding_focus"].includes(data.nextDayPlan.mode)
+              ? data.nextDayPlan.mode
+              : null,
+            targetDate: data.nextDayPlan.targetDate || addDaysLocal(today, 1),
+            note: typeof data.nextDayPlan.note === "string" ? data.nextDayPlan.note : "",
+            updatedAt: incTs
+          };
+        }
+      }
+      if (data.manualRidingLog && typeof data.manualRidingLog === "object" && data.manualRidingLog.date) {
+        const localTs = (state.manualRidingLog && state.manualRidingLog.updatedAt) || "";
+        const incTs = data.manualRidingLog.updatedAt || "";
+        if (!localTs || incTs >= localTs) {
+          state.manualRidingLog = {
+            date: data.manualRidingLog.date,
+            type: data.manualRidingLog.type === "outdoor" ? "outdoor" : "indoor",
+            durationMin: Math.max(1, Math.min(600, Math.round(Number(data.manualRidingLog.durationMin) || 45))),
+            zone: ["Z1", "Z2", "Z3", "Z4"].includes(data.manualRidingLog.zone) ? data.manualRidingLog.zone : "Z2",
             updatedAt: incTs
           };
         }
@@ -9655,6 +9844,8 @@ body {
           todayRoutine: state.todayRoutine,
           metrics: state.metrics,
           bodyCondition: state.bodyCondition || { status: "ok", painAreas: [], updatedAt: "" },
+          nextDayPlan: payloadLog.nextDayPlan,
+          ...(payloadLog.manualRidingLog ? { manualRidingLog: payloadLog.manualRidingLog } : {}),
           dislikedExercises: Array.isArray(state.dislikedExercises) ? state.dislikedExercises.slice() : [],
           log: payloadLog,
           ...(issueSnap && (issueSnap.dirty || issueSnap.removeIds.length > 0)
@@ -11256,6 +11447,7 @@ body {
             const ok = store.replaceTodayRoutineExercise(swapTargetIdx, altId, swapReason);
             closeSwapModal();
             if (ok) {
+              if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
               sync.scheduleAutoPush(300);
               onRenderAll();
               const updated = store.getTodayRoutineExercises()[swapTargetIdx];
@@ -11851,6 +12043,14 @@ body {
     
     let editOrderMode = false;
     
+    function escDashHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+    
     function renderDashboard({ store, sync, onRenderAll, onSelectExercise, showToast }) {
       const state = store.state;
       const items = store.getTodayRoutineExercises();
@@ -12095,6 +12295,8 @@ body {
                 <div style="min-width:0; flex:1;">
                   <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
                     <span style="font-size:14px; font-weight:800; color:${isSkipped ? "var(--text-muted)" : "#ffffff"}; line-height:1.25; ${isSkipped ? "text-decoration:line-through;" : ""}">${ex.name}</span>
+                    ${ex.isProgression && ex.progressionBadge ? `<span class="badge badge-amber" style="font-size:9.5px; padding:1px 6px;">${escDashHtml(ex.progressionBadge)}</span>` : ""}
+                    ${ex.targetRpe ? `<span class="badge badge-cyan" style="font-size:9.5px; padding:1px 6px;">목표 RPE ${escDashHtml(ex.targetRpe)}</span>` : ""}
                     ${ex.isExtra ? `<span class="badge-extra-mini">⚡ 추가</span>` : ""}
                   </div>
                   <div style="font-size:11px; color:var(--text-muted); margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
@@ -12166,6 +12368,7 @@ body {
           const idx = Number(btn.dataset.dashAltIdx);
           const altId = btn.dataset.altId;
           if (store.replaceTodayRoutineExercise(idx, altId)) {
+            if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
             if (sync) sync.scheduleAutoPush(300);
             if (onRenderAll) onRenderAll();
             const replaced = store.getTodayRoutineExercises()[idx];
@@ -12193,6 +12396,14 @@ body {
     const { playTapSound } = __req("js/bridge.mjs");
     const { showActionToast } = __req("js/ui/toast.mjs");
     const { renderFlagButtonHtml, bindFlagGestureButtons, attachMediaErrorDetector, activateMissingImagePlaceholder } = __req("js/ui/flagButton.mjs");
+    
+    function escHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
     
     function stepRepsText(repsStr, delta) {
       const s = String(repsStr || "10회").trim();
@@ -12482,7 +12693,7 @@ body {
             <div class="slim-control-box is-stretch-box">
               <div style="display:flex; align-items:center; justify-content:space-between; gap:4px; flex-wrap:nowrap;">
                 <span style="font-size:11.5px; font-weight:800; color:#7dd3fc; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-                  🧘 ${curSetNum}/${rec.sets.length}라운드 · ${currentReps}
+                  🧘 ${curSetNum}/${rec.sets.length}라운드 · ${currentReps}${ex.targetRpe ? `<span class="card-target-rpe-chip">목표 RPE ${escHtml(ex.targetRpe)}</span>` : ""}
                 </span>
                 <div class="row-gap" style="gap:3px; flex-shrink:0;">
                   <button type="button" class="btn-tap stretch-step-btn" data-card-action="step-reps" data-delta="-1" aria-label="유지 시간 또는 횟수 줄이기">${isTimedStretch ? "-5초" : "-1"}</button>
@@ -12552,7 +12763,7 @@ body {
     
                   <div class="card-stepper-box">
                     <div>
-                      <div class="card-stepper-label">횟수/시간</div>
+                      <div class="card-stepper-label">횟수/시간${ex.targetRpe ? `<span class="card-target-rpe-chip">목표 RPE ${escHtml(ex.targetRpe)}</span>` : ""}</div>
                       <button type="button" id="batchRepsDisplay" data-card-action="edit-reps-direct" class="tabular-nums card-stepper-val card-tap-val-btn" title="탭하여 직접 입력">
                         ${currentReps}
                       </button>
@@ -12614,7 +12825,8 @@ body {
         const cardTags = getExerciseTags(ex);
         const cardEffect = getExerciseEffect(ex);
         const hasWorkTimerBox = typeof middleControlsHtml === "string" && middleControlsHtml.includes("cardWorkTimer");
-        const isDenseCard = hasWorkTimerBox || Boolean(ex.reason && rec.sets.length >= 3);
+        const hasProgressionBadge = Boolean(ex.isProgression && ex.progressionBadge);
+        const isDenseCard = hasWorkTimerBox || Boolean((ex.reason || hasProgressionBadge) && rec.sets.length >= 3);
         const isCustomEx = String(ex.id || "").startsWith("custom_");
         const frameCount = media ? (media.frameCount || (Array.isArray(media.frames) ? media.frames.length : 1)) : 0;
         if (cardGuideExId !== ex.id) {
@@ -12692,6 +12904,7 @@ body {
             }
     
             <div class="unified-coach-body">
+              ${hasProgressionBadge ? `<div class="card-progression-badge">${escHtml(ex.progressionBadge)}</div>` : ""}
               <!-- 2. Exercise Title Row (No Truncation) + Extra Badge + Unilateral Badge + Undo Swap -->
               <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:6px;">
                 <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; min-width:0; flex:1;">
@@ -13048,6 +13261,7 @@ body {
               showToast(isNowDisliked ? `👎 [${ex.name}] 비선호로 체크됨 (이후 추천 후순위)` : `↺ [${ex.name}] 비선호 해제됨`);
             } else if (act === "undo-swap") {
               if (store.undoRoutineSwap(store.state.todayCardIndex)) {
+                if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
                 sync.scheduleAutoPush(300);
                 onRenderAll();
                 const reverted = store.getTodayRoutineExercises()[store.state.todayCardIndex];
@@ -13064,6 +13278,7 @@ body {
               } else {
                 const ok = store.replaceTodayRoutineExercise(store.state.todayCardIndex, altId, "pain");
                 if (ok) {
+                  if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
                   sync.scheduleAutoPush(500);
                   onRenderAll();
                   const updated = store.getTodayRoutineExercises()[store.state.todayCardIndex];
@@ -13537,10 +13752,198 @@ body {
      */
     const { calculateWorkoutMetrics, computeSessionStss, computeHistoryAnalytics } = __req("js/metrics.mjs");
     const { getAllExercises, isWarmupOrStretch } = __req("js/data.mjs");
-    const { formatLocalTimeHHMM } = __req("js/date.mjs");
+    const { formatLocalTimeHHMM, getWorkoutDateStr, addDaysLocal } = __req("js/date.mjs");
     
     const expandedDates = new Set();
     let selectedPrExerciseId = "";
+    let manualRidingExpanded = true;
+    let ridingDraftType = null;
+    let ridingDraftMin = null;
+    let ridingDraftZone = null;
+    
+    const NEXT_DAY_MODE_OPTIONS = [
+      { id: "home_30", label: "홈트 30분" },
+      { id: "home_15", label: "홈트 15분 퀵" },
+      { id: "gym", label: "헬스장 기구" },
+      { id: "riding_focus", label: "라이딩 우선(하체 제외)" }
+    ];
+    
+    function renderNextDayPlanCard(store, { sync = null, showToast = null } = {}) {
+      const container = document.getElementById("cardNextDayPlan");
+      if (!container) return;
+    
+      const today = getWorkoutDateStr();
+      const tomorrow = addDaysLocal(today, 1);
+      const plan = store.state.nextDayPlan || null;
+      const activeMode = plan && plan.targetDate === tomorrow ? plan.mode : null;
+      const activeOpt = NEXT_DAY_MODE_OPTIONS.find(o => o.id === activeMode) || null;
+    
+      container.innerHTML = `
+        <div class="row-between" style="gap:6px;">
+          <div style="display:flex; align-items:center; gap:6px;">
+            <span style="font-size:15px;">📅</span>
+            <strong style="color:#ffffff; font-size:13.5px; font-weight:800;">내일 모드 예약</strong>
+          </div>
+          <span class="badge ${activeOpt ? "badge-lime" : "badge-muted"}" style="font-size:10px;">
+            ${tomorrow.slice(5)} · ${activeOpt ? activeOpt.label : "미예약"}
+          </span>
+        </div>
+        <div style="font-size:11px; color:var(--text-muted); line-height:1.4;">
+          내일 아침 루틴 생성 시 우선 반영됩니다. (선택 버튼 재탭 시 해제)
+        </div>
+        <div class="sync-plan-grid">
+          ${NEXT_DAY_MODE_OPTIONS.map(
+            o => `
+            <button type="button" class="btn-tap sync-plan-btn ${activeMode === o.id ? "active" : ""}" data-next-day-mode="${o.id}">
+              ${o.label}
+            </button>
+          `
+          ).join("")}
+        </div>
+      `;
+    
+      container.querySelectorAll("[data-next-day-mode]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const picked = btn.dataset.nextDayMode;
+          if (typeof store.setNextDayPlan === "function") {
+            const updated = store.setNextDayPlan(picked);
+            renderNextDayPlanCard(store, { sync, showToast });
+            if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
+            if (sync && typeof sync.scheduleAutoPush === "function") sync.scheduleAutoPush(300);
+            if (showToast) {
+              const nextOpt = NEXT_DAY_MODE_OPTIONS.find(o => o.id === updated.mode);
+              showToast(
+                nextOpt
+                  ? `📅 내일(${updated.targetDate}) 모드 예약: ${nextOpt.label}`
+                  : "📅 내일 모드 예약이 해제되었습니다."
+              );
+            }
+          }
+        });
+      });
+    }
+    
+    function renderManualRidingCard(store, { sync = null, showToast = null } = {}) {
+      const container = document.getElementById("cardManualRidingLog");
+      if (!container) return;
+    
+      const today = getWorkoutDateStr();
+      const savedLog = store.state.manualRidingLog && store.state.manualRidingLog.date ? store.state.manualRidingLog : null;
+      const isTodaySaved = Boolean(savedLog && savedLog.date === today);
+    
+      if (!ridingDraftType) ridingDraftType = (savedLog && savedLog.type) || "indoor";
+      if (!ridingDraftMin) ridingDraftMin = (savedLog && Number(savedLog.durationMin)) || 45;
+      if (!ridingDraftZone) ridingDraftZone = (savedLog && savedLog.zone) || "Z2";
+    
+      const savedLabel = savedLog
+        ? `${savedLog.date.slice(5)} · ${savedLog.type === "outdoor" ? "야외 라이딩" : "실내 로라"} ${savedLog.durationMin}분 · ${savedLog.zone}`
+        : "미입력";
+    
+      container.innerHTML = `
+        <div class="row-between" style="gap:6px;">
+          <div style="display:flex; align-items:center; gap:6px; min-width:0; flex:1;">
+            <span style="font-size:15px;">🚴</span>
+            <strong style="color:#ffffff; font-size:13.5px; font-weight:800;">간편 로라·라이딩 기록</strong>
+          </div>
+          <div class="row-gap" style="gap:5px; flex-shrink:0;">
+            <span class="badge ${isTodaySaved ? "badge-lime" : "badge-muted"}" style="font-size:10px;">${savedLabel}</span>
+            <button id="manualRidingCollapseBtn" type="button" class="btn-tap badge badge-muted" style="font-size:10px; padding:3px 8px;">${manualRidingExpanded ? "접기 ▲" : "입력 ▼"}</button>
+          </div>
+        </div>
+        ${
+          manualRidingExpanded
+            ? `
+          <div class="stack-2" style="padding-top:2px;">
+            <div class="grid-2" style="gap:6px;">
+              <button type="button" class="btn-tap sync-plan-btn ${ridingDraftType === "indoor" ? "active" : ""}" data-riding-type="indoor" style="height:32px; font-size:11.5px;">🏠 실내 로라</button>
+              <button type="button" class="btn-tap sync-plan-btn ${ridingDraftType === "outdoor" ? "active" : ""}" data-riding-type="outdoor" style="height:32px; font-size:11.5px;">🌤️ 야외 라이딩</button>
+            </div>
+            <div class="row-between" style="gap:6px; flex-wrap:wrap;">
+              <div class="riding-quick-pills">
+                ${[30, 45, 60, 90]
+                  .map(
+                    m => `<button type="button" class="btn-tap badge ${Number(ridingDraftMin) === m ? "badge-lime" : "badge-muted"}" data-riding-min="${m}" style="padding:5px 10px; font-size:11px;">${m}분</button>`
+                  )
+                  .join("")}
+              </div>
+              <div class="row-gap" style="gap:4px;">
+                <input id="manualRidingMinInput" type="number" min="1" max="600" inputmode="numeric" class="input-dark tabular-nums" value="${ridingDraftMin}" style="width:66px; height:30px; font-size:12px; padding:0 8px; text-align:center;">
+                <span style="font-size:11px; color:var(--text-muted); font-weight:700;">분</span>
+              </div>
+            </div>
+            <div class="row-between" style="gap:6px; flex-wrap:nowrap;">
+              <div class="riding-quick-pills" style="flex-wrap:nowrap;">
+                ${["Z1", "Z2", "Z3", "Z4"]
+                  .map(
+                    z => `<button type="button" class="btn-tap badge ${ridingDraftZone === z ? "badge-lime" : "badge-muted"}" data-riding-zone="${z}" style="padding:5px 10px; font-size:11px;">${z}</button>`
+                  )
+                  .join("")}
+              </div>
+              <button id="saveManualRidingBtn" type="button" class="btn-tap btn-primary" style="width:auto; flex-shrink:0; height:32px; padding:0 14px; font-size:11.5px;">💾 저장</button>
+            </div>
+          </div>
+        `
+            : ""
+        }
+      `;
+    
+      document.getElementById("manualRidingCollapseBtn")?.addEventListener("click", () => {
+        manualRidingExpanded = !manualRidingExpanded;
+        renderManualRidingCard(store, { sync, showToast });
+      });
+    
+      container.querySelectorAll("[data-riding-type]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          ridingDraftType = btn.dataset.ridingType;
+          renderManualRidingCard(store, { sync, showToast });
+        });
+      });
+    
+      container.querySelectorAll("[data-riding-min]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          ridingDraftMin = Number(btn.dataset.ridingMin) || 45;
+          renderManualRidingCard(store, { sync, showToast });
+        });
+      });
+    
+      const minInp = document.getElementById("manualRidingMinInput");
+      if (minInp) {
+        minInp.addEventListener("input", () => {
+          const val = Number(minInp.value);
+          if (Number.isFinite(val) && val > 0) {
+            ridingDraftMin = Math.min(600, Math.round(val));
+          }
+        });
+      }
+    
+      container.querySelectorAll("[data-riding-zone]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          ridingDraftZone = btn.dataset.ridingZone;
+          renderManualRidingCard(store, { sync, showToast });
+        });
+      });
+    
+      document.getElementById("saveManualRidingBtn")?.addEventListener("click", () => {
+        const curInp = document.getElementById("manualRidingMinInput");
+        const mins = curInp ? Math.max(1, Math.min(600, Math.round(Number(curInp.value) || ridingDraftMin || 45))) : ridingDraftMin;
+        ridingDraftMin = mins;
+        if (typeof store.setManualRidingLog === "function") {
+          const saved = store.setManualRidingLog({
+            date: today,
+            type: ridingDraftType,
+            durationMin: mins,
+            zone: ridingDraftZone
+          });
+          renderManualRidingCard(store, { sync, showToast });
+          if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
+          if (sync && typeof sync.scheduleAutoPush === "function") sync.scheduleAutoPush(300);
+          if (showToast) {
+            const typeLbl = saved.type === "outdoor" ? "야외 라이딩" : "실내 로라";
+            showToast(`🚴 ${typeLbl} ${saved.durationMin}분 (${saved.zone}) 기록 & 동기화 예약됨`);
+          }
+        }
+      });
+    }
     
     function renderMetricsCards(store) {
       const container1 = document.getElementById("cardIntegratedCondition");
@@ -13843,7 +14246,9 @@ body {
       });
     }
     
-    function renderSyncTab(store) {
+    function renderSyncTab(store, opts = {}) {
+      renderNextDayPlanCard(store, opts);
+      renderManualRidingCard(store, opts);
       renderMetricsCards(store);
       renderProgressAnalyticsCard(store);
       renderHistoryList(store);
@@ -13908,6 +14313,8 @@ body {
       }
     }
     
+    __exp.renderNextDayPlanCard = renderNextDayPlanCard;
+    __exp.renderManualRidingCard = renderManualRidingCard;
     __exp.renderMetricsCards = renderMetricsCards;
     __exp.renderProgressAnalyticsCard = renderProgressAnalyticsCard;
     __exp.renderHistoryList = renderHistoryList;
@@ -14001,7 +14408,7 @@ body {
       } else if (state.activeTab === "catalog") {
         renderCatalog({ store, sync, modals, uiHistory, onRenderAll: renderAll, showToast });
       } else if (state.activeTab === "sync") {
-        renderSyncTab(store);
+        renderSyncTab(store, { sync, showToast });
       }
     
       updateFloatingTimerPill();
@@ -14248,6 +14655,7 @@ body {
     
       document.getElementById("dashModeSwapBtn")?.addEventListener("click", () => {
         const res = store.toggleRoutineMode();
+        if (typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
         renderAll();
         sync.scheduleAutoPush(400);
         if (res.reverted) {
@@ -14316,14 +14724,14 @@ body {
         store.persistState();
         syncNativeSoundEnabled(store.state.soundEnabled);
         if (store.state.soundEnabled) playTapSound(true);
-        renderSyncTab(store);
+        renderSyncTab(store, { sync, showToast });
         showToast(store.state.soundEnabled ? "🔔 효과음 · 타이머 알림음 켜짐" : "🔕 효과음 · 타이머 알림음 꺼짐");
       });
     
       document.getElementById("autoCompleteWorkToggleBtn")?.addEventListener("click", () => {
         store.state.autoCompleteWorkTimer = !store.state.autoCompleteWorkTimer;
         store.persistState();
-        renderSyncTab(store);
+        renderSyncTab(store, { sync, showToast });
         showToast(store.state.autoCompleteWorkTimer ? "⚡ 시간제 수행 완료 시 세트 자동 체크 켜짐" : "수동 확인 후 세트 체크 모드");
       });
     
@@ -14331,7 +14739,7 @@ body {
         store.state.autoPowerSave = !(store.state.autoPowerSave !== false);
         store.persistState();
         if (powerSaveCtrl) powerSaveCtrl.markInteraction({ force: true });
-        renderSyncTab(store);
+        renderSyncTab(store, { sync, showToast });
         showToast(
           store.state.autoPowerSave
             ? "🔋 자동 절전 켜짐 (유휴·비운동 화면 시 화면 자동 꺼짐)"
@@ -14345,7 +14753,7 @@ body {
           store.state.idleBlackoutSec = Number.isFinite(sec) ? sec : 180;
           store.persistState();
           if (powerSaveCtrl) powerSaveCtrl.markInteraction({ force: true });
-          renderSyncTab(store);
+          renderSyncTab(store, { sync, showToast });
           showToast(
             store.state.idleBlackoutSec <= 0
               ? "🌙 무조작 자동 화면끄기 사용 안 함"
@@ -14357,7 +14765,7 @@ body {
       document.getElementById("autoDetectMissingImgBtn")?.addEventListener("click", () => {
         store.state.autoDetectMissingImage = !(store.state.autoDetectMissingImage !== false);
         store.persistState();
-        renderSyncTab(store);
+        renderSyncTab(store, { sync, showToast });
         showToast(
           store.state.autoDetectMissingImage
             ? "🖼️ 이미지 누락 자동 기록 켜짐 (중복 없이 자동 큐 적재)"
@@ -14380,6 +14788,8 @@ body {
           customExercises: store.state.customExercises,
           todayRoutine: store.state.todayRoutine,
           bodyCondition: store.state.bodyCondition,
+          nextDayPlan: store.state.nextDayPlan,
+          manualRidingLog: store.state.manualRidingLog,
           dislikedExercises: store.state.dislikedExercises,
           soundEnabled: store.state.soundEnabled,
           autoPowerSave: store.state.autoPowerSave,
@@ -14410,6 +14820,8 @@ body {
             if (Array.isArray(data.customExercises)) store.state.customExercises = data.customExercises;
             if (data.todayRoutine) store.state.todayRoutine = data.todayRoutine;
             if (data.bodyCondition) store.state.bodyCondition = data.bodyCondition;
+            if (data.nextDayPlan && typeof data.nextDayPlan === "object") store.state.nextDayPlan = data.nextDayPlan;
+            if (data.manualRidingLog && typeof data.manualRidingLog === "object") store.state.manualRidingLog = data.manualRidingLog;
             if (Array.isArray(data.dislikedExercises)) {
               data.dislikedExercises.forEach(eid => {
                 if (!store.state.records[eid]) {

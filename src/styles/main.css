@@ -2165,3 +2165,56 @@ body {
   border-color: rgba(163, 230, 53, 0.45);
   color: var(--accent);
 }
+.card-progression-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 7px;
+  background: linear-gradient(90deg, rgba(249, 115, 22, 0.2), rgba(163, 230, 53, 0.16));
+  border: 1px solid rgba(251, 146, 60, 0.55);
+  color: #fed7aa;
+  margin-bottom: 1px;
+}
+.card-target-rpe-chip {
+  display: inline-flex;
+  align-items: center;
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  color: #7dd3fc;
+  margin-left: 4px;
+  white-space: nowrap;
+}
+.sync-plan-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.sync-plan-btn {
+  height: 36px;
+  padding: 0 8px;
+  border-radius: 10px;
+  background: var(--card-2);
+  border: 1px solid var(--border);
+  color: var(--text-soft);
+  font-size: 12px;
+  font-weight: 800;
+  justify-content: center;
+}
+.sync-plan-btn.active {
+  background: rgba(163, 230, 53, 0.16);
+  border-color: rgba(163, 230, 53, 0.55);
+  color: var(--accent);
+}
+.riding-quick-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
