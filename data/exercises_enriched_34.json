@@ -1,7 +1,7 @@
 {
-  "version": "9.0",
-  "updatedAt": "2026-12-05T11:08:00+09:00",
-  "totalExercises": 67,
+  "version": "10.0",
+  "updatedAt": "2026-12-07T21:56:00+09:00",
+  "totalExercises": 75,
   "exercises": {
     "home_smr": {
       "phases": [
@@ -2875,6 +2875,345 @@
       ],
       "effect": "편측 종아리 근력과 발목 반발력을 강화해 페달링 힘 전달 손실 최소화",
       "frameCount": 3
+    },
+    "home_prone_ytw": {
+      "frameCount": 3,
+      "tempo": "1-1-2",
+      "unilateral": false,
+      "doCue": "이마를 바닥에 대고 허리 반동 없이 날개뼈·후면어깨 힘으로만 들기",
+      "dontCue": "목에 힘을 주거나 어깨가 귀 쪽으로 으쓱 올라가지 않기",
+      "phases": [
+        {
+          "step": 1,
+          "title": "Y자 들어올리기",
+          "breath": "올리며 내쉬기",
+          "tempo": "1초 정지",
+          "cue": "이마를 매트에 대고 양팔을 Y자로 45도 위로 듭니다"
+        },
+        {
+          "step": 2,
+          "title": "T자 수평 모으기",
+          "breath": "모으며 내쉬기",
+          "tempo": "1초 정지",
+          "cue": "엄지를 천장 향한 채 T자로 벌려 날개뼈를 모읍니다"
+        },
+        {
+          "step": 3,
+          "title": "W자 견갑 하강",
+          "breath": "당기며 내쉬기",
+          "tempo": "2초 하강",
+          "cue": "팔꿈치를 옆구리 쪽으로 W자 당겨 등 하부를 조입니다"
+        }
+      ],
+      "painAlternatives": [
+        {
+          "area": "어깨",
+          "altId": "home_smr_chest_open",
+          "altName": "폼롤러 세로 눕기 가슴 열기",
+          "reason": "어깨 거상 부담 없이 굽은 흉추와 소흉근 이완"
+        },
+        {
+          "area": "허리",
+          "altId": "home_scapular_pullup",
+          "altName": "치닝디핑 스카풀라 풀업",
+          "reason": "바에 매달려 요추 압박 0%로 하부 승모 활성화"
+        }
+      ],
+      "tags": [
+        "#거북목교정",
+        "고립",
+        "🔇 무소음"
+      ],
+      "effect": "말린 어깨·거북목 펴는 후면삼각·하부승모 강화"
+    },
+    "home_negative_pullup": {
+      "frameCount": 3,
+      "tempo": "4초 천천히 하강",
+      "unilateral": false,
+      "doCue": "발판으로 상단 위치 잡은 뒤 어깨 하강을 풀지 않고 4초 버티며 내려오기",
+      "dontCue": "체중을 툭 떨어뜨리거나 팔꿈치를 과하게 비틀어 내려오지 않기",
+      "phases": [
+        {
+          "step": 1,
+          "title": "발판 점프·상단 고정",
+          "breath": "상단 들이마시기",
+          "tempo": "1초 고정",
+          "cue": "발판 딛고 올라가 턱을 바 위까지 당긴 자세를 잡습니다"
+        },
+        {
+          "step": 2,
+          "title": "4초 버티며 하강",
+          "breath": "천천히 내쉬기",
+          "tempo": "4초 버티기",
+          "cue": "어깨를 아래로 누른 채 4초 세며 천천히 내려옵니다"
+        },
+        {
+          "step": 3,
+          "title": "데드행 풀 이완",
+          "breath": "편하게 호흡",
+          "tempo": "1초 이완",
+          "cue": "팔을 95% 펴 광배근을 늘린 뒤 내려와 호흡합니다"
+        }
+      ],
+      "painAlternatives": [
+        {
+          "area": "어깨",
+          "altId": "home_kb_row",
+          "altName": "14kg 케틀벨 원암 로우",
+          "reason": "오버헤드 매달림 없이 등 수평 당기기로 전환"
+        },
+        {
+          "area": "손목",
+          "altId": "home_prone_ytw",
+          "altName": "맨몸 프라운 Y-T-W (후면어깨·거북목 교정)",
+          "reason": "바 악력 부담 없이 등 상부·광배 수축"
+        }
+      ],
+      "tags": [
+        "#풀업돌파",
+        "컴파운드",
+        "⚠️ 어깨주의"
+      ],
+      "effect": "맨몸 4초 네거티브 버티기로 광배·악력 극대화"
+    },
+    "home_kb_pullover": {
+      "frameCount": 2,
+      "tempo": "3-1-2",
+      "unilateral": false,
+      "doCue": "허리를 매트에 꾹 누른 채 팔꿈치 각도(15도)를 고정해 머리 뒤 호 그리기",
+      "dontCue": "내리는 동안 갈비뼈가 들려 요추가 바닥에서 아치형으로 뜨지 않기",
+      "phases": [
+        {
+          "step": 1,
+          "title": "수직 가슴 위 셋업",
+          "breath": "들이마시기",
+          "tempo": "1초 고정",
+          "cue": "무릎 세워 누워 허리를 밀착하고 벨을 수직으로 듭니다"
+        },
+        {
+          "step": 2,
+          "title": "머리 뒤 호 하강",
+          "breath": "당기며 내쉬기",
+          "tempo": "3초 하강",
+          "cue": "허리가 뜨지 않는 범위까지 머리 뒤로 천천히 내립니다"
+        }
+      ],
+      "painAlternatives": [
+        {
+          "area": "어깨",
+          "altId": "home_kb_row",
+          "altName": "14kg 케틀벨 원암 로우",
+          "reason": "머리 위 어깨 신전 각도를 줄여 로우 동작으로 대체"
+        },
+        {
+          "area": "허리",
+          "altId": "home_deadbug",
+          "altName": "데드버그 (허리 밀착 코어)",
+          "reason": "중량 부하를 빼고 요추 밀착 코어 제어에 집중"
+        }
+      ],
+      "tags": [
+        "#광배신전",
+        "컴파운드",
+        "🔇 무소음"
+      ],
+      "effect": "허리 밀착 풀오버로 광배·흉곽 가동성 동시 강화"
+    },
+    "home_kb_skull_crusher": {
+      "frameCount": 2,
+      "tempo": "2-1-2",
+      "unilateral": false,
+      "doCue": "상완(위팔)을 천장 수직으로 고정하고 팔꿈치 축으로만 접었다 펴기",
+      "dontCue": "팔꿈치가 양옆으로 벌어지거나 어깨가 앞뒤로 흔들리지 않기",
+      "phases": [
+        {
+          "step": 1,
+          "title": "수직 팔꿈치 고정",
+          "breath": "들이마시기",
+          "tempo": "1초 고정",
+          "cue": "매트에 누워 케틀벨 뿔을 잡고 팔을 수직으로 세웁니다"
+        },
+        {
+          "step": 2,
+          "title": "이마 뒤로 굽히기",
+          "breath": "밀며 내쉬기",
+          "tempo": "2초 하강",
+          "cue": "위팔은 고정한 채 팔꿈치만 굽혀 이마 뒤로 내립니다"
+        }
+      ],
+      "painAlternatives": [
+        {
+          "area": "손목",
+          "altId": "home_close_pushup",
+          "altName": "푸시업 바 클로즈 그립 푸시업",
+          "reason": "푸시업 바 중립 그립으로 손목 꺾임 부담 완화"
+        },
+        {
+          "area": "어깨",
+          "altId": "home_kb_floor_2arm",
+          "altName": "14kg 케틀벨 양손 플로어 프레스",
+          "reason": "다관절 플로어 프레스로 팔꿈치·어깨 부하 분산"
+        }
+      ],
+      "tags": [
+        "#삼두고립",
+        "고립",
+        "🔇 무소음"
+      ],
+      "effect": "누워서 팔꿈치 고정으로 삼두근 선명도·근력 집중"
+    },
+    "home_hollow_hold": {
+      "frameCount": 1,
+      "tempo": "등척성 30초 유지",
+      "unilateral": false,
+      "doCue": "요추와 바닥 사이 손 하나 들어갈 틈 없이 완전히 눌러 붙인 상태 유지",
+      "dontCue": "다리를 낮추느라 허리가 아치형으로 들리거나 목을 억지로 꺾지 않기",
+      "phases": [
+        {
+          "step": 1,
+          "title": "할로우 1자 홀드",
+          "breath": "짧고 고른 호흡",
+          "tempo": "30초 등척성 유지",
+          "cue": "허리를 바닥에 꾹 붙인 채 팔·다리를 20도 들어 버팁니다"
+        }
+      ],
+      "painAlternatives": [
+        {
+          "area": "허리",
+          "altId": "home_deadbug",
+          "altName": "데드버그 (허리 밀착 코어)",
+          "reason": "무릎을 90도로 굽혀 요추 밀착 난이도를 안전하게 낮춤"
+        },
+        {
+          "area": "목",
+          "altId": "home_bird_dog",
+          "altName": "버드독 (척추 중립 코어)",
+          "reason": "고개를 드는 경추 굴곡 없이 코어·기립근 동시 강화"
+        }
+      ],
+      "tags": [
+        "#심부코어",
+        "등척성",
+        "🔇 무소음"
+      ],
+      "effect": "허리를 바닥에 붙여 아랫배·전신 긴장을 꽉 잠그는 코어"
+    },
+    "home_dip_l_sit": {
+      "frameCount": 1,
+      "tempo": "등척성 20초 유지",
+      "unilateral": false,
+      "doCue": "팔을 완전히 잠그고 어깨를 아래로 누른 상태에서 두 무릎을 가슴 쪽으로 끌어당기기",
+      "dontCue": "어깨가 귀 가까이 움츠러들거나 몸이 앞뒤로 흔들리지 않기",
+      "phases": [
+        {
+          "step": 1,
+          "title": "어깨 하강·무릎 턱 홀드",
+          "breath": "복압 잡으며 호흡",
+          "tempo": "20초 등척성 유지",
+          "cue": "팔을 완전히 펴 어깨를 누르고 두 무릎을 가슴 쪽에 둡니다"
+        }
+      ],
+      "painAlternatives": [
+        {
+          "area": "손목",
+          "altId": "home_deadbug",
+          "altName": "데드버그 (허리 밀착 코어)",
+          "reason": "체중 지지 없이 매트에 누워 하복부 집중"
+        },
+        {
+          "area": "어깨",
+          "altId": "home_hollow_hold",
+          "altName": "맨몸 할로우 바디 홀드 (척추 밀착 코어)",
+          "reason": "어깨 지지 부담 없이 전신 코어 홀드 수행"
+        }
+      ],
+      "tags": [
+        "#아랫배코어",
+        "등척성",
+        "⚠️ 손목주의"
+      ],
+      "effect": "어깨 누름·하복부 수축을 동시에 잡는 평행봉 코어"
+    },
+    "home_hip_90_90": {
+      "frameCount": 3,
+      "tempo": "좌우 2초 전환·1초 지그시",
+      "unilateral": true,
+      "doCue": "발뒤꿈치를 고정 축으로 골반 안팎이 부드럽게 회전하도록 척추 세우기",
+      "dontCue": "무릎을 억지로 바닥에 찍거나 허리를 구부정하게 말지 않기",
+      "phases": [
+        {
+          "step": 1,
+          "title": "우측 90/90 앉기",
+          "breath": "편하게 들이마시기",
+          "tempo": "1초 유지",
+          "cue": "양 무릎을 90도로 굽혀 바닥에 눕히고 허리를 곧게 세웁니다"
+        },
+        {
+          "step": 2,
+          "title": "중앙 전환 열기",
+          "breath": "내쉬며 전환",
+          "tempo": "2초 전환",
+          "cue": "발뒤꿈치를 축으로 양 무릎을 천천히 중앙으로 들어 올립니다"
+        },
+        {
+          "step": 3,
+          "title": "좌측 90/90 전환",
+          "breath": "길게 내쉬기",
+          "tempo": "1초 유지",
+          "cue": "반대편 바닥으로 양 무릎을 눕혀 1초간 지그시 누릅니다"
+        }
+      ],
+      "painAlternatives": [
+        {
+          "area": "무릎",
+          "altId": "home_smr_glute",
+          "altName": "폼롤러 4자 둔근·이상근 이완",
+          "reason": "무릎 꺾임 없이 폼롤러로 둔근·이상근 부드럽게 이완"
+        }
+      ],
+      "tags": [
+        "#고관절가동",
+        "가동성",
+        "🔇 무소음"
+      ],
+      "effect": "뻣뻣한 고관절 내·외회전 풀어 라이딩 페달링 정렬"
+    },
+    "home_downdog_calf": {
+      "frameCount": 2,
+      "tempo": "교차 1초 지그시 누르기",
+      "unilateral": true,
+      "doCue": "손바닥으로 매트를 밀어 등을 쭉 편 채 좌우 뒤꿈치를 번갈아 바닥에 누르기",
+      "dontCue": "어깨에 기대거나 반동으로 종아리를 튕기지 않기",
+      "phases": [
+        {
+          "step": 1,
+          "title": "왼발 뒤꿈치 누르기",
+          "breath": "지그시 내쉬기",
+          "tempo": "1초 유지",
+          "cue": "엉덩이를 높게 든 역V자에서 왼쪽 뒤꿈치를 바닥에 누릅니다"
+        },
+        {
+          "step": 2,
+          "title": "오른발 교차 펌핑",
+          "breath": "교차하며 호흡",
+          "tempo": "1초 유지",
+          "cue": "반대쪽 무릎을 살짝 굽히며 오른쪽 뒤꿈치를 깊게 누릅니다"
+        }
+      ],
+      "painAlternatives": [
+        {
+          "area": "손목",
+          "altId": "home_smr_quad_itb",
+          "altName": "폼롤러 앞허벅지·장경인대 이완",
+          "reason": "손목 체중 지지 없이 매트에 누워 하체 근막 이완"
+        }
+      ],
+      "tags": [
+        "#종아리이완",
+        "스트레칭",
+        "🔇 무소음"
+      ],
+      "effect": "다운독 페달링으로 굳은 종아리·햄스트링·흉추 동시 이완"
     }
   }
 }

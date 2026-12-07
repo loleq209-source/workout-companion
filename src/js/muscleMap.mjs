@@ -110,6 +110,8 @@ const EXACT_MAP = {
   home_smr_chest_open: { stretch: ["chest", "front_delts"] },
   home_smr_neck: { stretch: ["traps_rear_delts", "chest"] },
   home_dead_hang: { stretch: ["lats", "forearms"] },
+  home_hip_90_90: { stretch: ["glutes", "quads_hip"] },
+  home_downdog_calf: { stretch: ["calves", "hamstrings", "traps_rear_delts"] },
 
   // Pull
   home_band_pullup: { primary: ["lats", "traps_rear_delts"], secondary: ["biceps", "forearms"] },
@@ -119,6 +121,9 @@ const EXACT_MAP = {
   home_inverted_row: { primary: ["lats", "traps_rear_delts"], secondary: ["biceps", "forearms"] },
   home_kb_upright_row: { primary: ["front_delts", "traps_rear_delts"], secondary: ["forearms"] },
   home_kb_row: { primary: ["lats", "traps_rear_delts"], secondary: ["biceps", "forearms", "lower_back"] },
+  home_prone_ytw: { primary: ["traps_rear_delts"], secondary: ["lats", "lower_back"] },
+  home_negative_pullup: { primary: ["lats", "biceps"], secondary: ["traps_rear_delts", "forearms"] },
+  home_kb_pullover: { primary: ["lats", "chest"], secondary: ["core", "triceps"] },
   home_kb_curl: { primary: ["biceps"], secondary: ["forearms"] },
   home_gyro_ball: { primary: ["forearms"], secondary: [] },
   gym_high_pulley: { primary: ["lats"], secondary: ["traps_rear_delts", "biceps"] },
@@ -138,6 +143,7 @@ const EXACT_MAP = {
   home_kb_clean_press: { primary: ["front_delts", "triceps"], secondary: ["core", "glutes"] },
   home_kb_halo: { primary: ["front_delts", "traps_rear_delts"], secondary: ["core"] },
   home_kb_triceps: { primary: ["triceps"], secondary: ["front_delts"] },
+  home_kb_skull_crusher: { primary: ["triceps"], secondary: ["chest", "front_delts"] },
   gym_chest_press: { primary: ["chest"], secondary: ["front_delts", "triceps"] },
   gym_bench_press: { primary: ["chest"], secondary: ["front_delts", "triceps"] },
   gym_pec_deck: { primary: ["chest"], secondary: ["front_delts"] },
@@ -176,6 +182,8 @@ const EXACT_MAP = {
   home_core_twist: { primary: ["core"], secondary: [] },
   home_side_bend: { primary: ["core"], secondary: ["lower_back"] },
   home_kb_suitcase_carry: { primary: ["core", "forearms"], secondary: ["traps_rear_delts", "lower_back"] },
+  home_hollow_hold: { primary: ["core"], secondary: ["quads_hip"] },
+  home_dip_l_sit: { primary: ["core", "quads_hip"], secondary: ["triceps", "front_delts"] },
   gym_plank: { primary: ["core"], secondary: ["front_delts", "lower_back"] }
 };
 

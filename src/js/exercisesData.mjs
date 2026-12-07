@@ -1,4 +1,4 @@
-// Canonical 67-exercise catalog
+// Canonical 75-exercise catalog
 export const EXERCISES = [
   {
     "id": "home_smr",
@@ -1698,5 +1698,213 @@ export const EXERCISES = [
     ],
     "breathing": "뒤꿈치를 들며 내쉬고, 천천히 내리며 들이마십니다.",
     "tips": "아킬레스건 반동으로 튕기지 말고 발목이 바깥쪽으로 꺾이지 않게 주의하세요."
+  },
+  {
+    "id": "home_prone_ytw",
+    "mode": "home",
+    "category": "상체 당기기",
+    "presets": [
+      "all",
+      "upper_core",
+      "warmup",
+      "riding_recovery"
+    ],
+    "name": "맨몸 프라운 Y-T-W (후면어깨·거북목 교정)",
+    "equipment": "맨몸·매트",
+    "targetMuscle": "후면 삼각근·하부 승모근·능형근",
+    "defaultWeightKg": null,
+    "defaultSets": 3,
+    "defaultReps": "10회",
+    "restSec": 45,
+    "pairName": "페이스풀 / 리어 델트 머신",
+    "prep": "매트에 엎드려 이마를 바닥(또는 얇은 수건)에 가볍게 대고 목 긴장을 풉니다.",
+    "steps": [
+      "양팔을 앞으로 45도 대각선 Y자로 뻗어 엄지를 천장 방향으로 들며 등 상부를 조입니다.",
+      "양팔을 옆으로 수평(T자)으로 벌려 날개뼈 사이를 부드럽게 모읍니다.",
+      "팔꿈치를 굽혀 옆구리 쪽(W자)으로 당겨 하부 승모근을 1초 수축한 뒤 내립니다."
+    ],
+    "breathing": "팔을 들어 올리고 당길 때마다 숨을 길게 내쉽니다.",
+    "tips": "허리를 젖히거나 어깨가 귀 쪽으로 솟지 않도록 날개뼈 하강에 집중하세요."
+  },
+  {
+    "id": "home_negative_pullup",
+    "mode": "home",
+    "category": "상체 당기기",
+    "presets": [
+      "all",
+      "upper_core"
+    ],
+    "name": "치닝디핑 네거티브 풀업 (4초 버티기)",
+    "equipment": "치닝디핑",
+    "targetMuscle": "광배근·대원근·이두근·전완악력",
+    "defaultWeightKg": null,
+    "defaultSets": 3,
+    "defaultReps": "4회",
+    "restSec": 90,
+    "pairName": "하이풀리 천천히 풀기 (랫풀 네거티브)",
+    "prep": "치닝디핑 발판이나 스텝을 밟고 올라가 오버그립으로 상단 바를 잡습니다.",
+    "steps": [
+      "가볍게 발로 차고 올라가 턱이 바 위쪽에 위치하도록 상단 수축 자세를 잡습니다.",
+      "팔과 광배근 힘으로 체중을 버티며 4초를 세면서 아주 천천히 내려옵니다.",
+      "팔이 거의 다 펴진 지점(95%)에서 잠깐 버틴 뒤 발판에 내려와 호흡을 고릅니다."
+    ],
+    "breathing": "내려오며 버티는 동안 숨을 참지 말고 4초에 걸쳐 천천히 내쉽니다.",
+    "tips": "밴드 없이 풀업 횟수를 늘리는 가장 확실한 편심성(버티기) 훈련입니다."
+  },
+  {
+    "id": "home_kb_pullover",
+    "mode": "home",
+    "category": "상체 당기기",
+    "presets": [
+      "all",
+      "upper_core",
+      "riding_recovery"
+    ],
+    "name": "14kg 케틀벨 풀오버 (광배·흉곽 확장)",
+    "equipment": "14kg 케틀벨·매트",
+    "targetMuscle": "광배근·전거근·대흉근 하부·코어",
+    "defaultWeightKg": 14,
+    "defaultSets": 3,
+    "defaultReps": "12회",
+    "restSec": 60,
+    "pairName": "하이풀리 스트레이트 암 풀다운",
+    "prep": "매트에 무릎을 세워 누워 허리를 바닥에 밀착하고 양손으로 14kg 케틀벨 뿔·몸통을 감싸 가슴 위로 세웁니다.",
+    "steps": [
+      "팔꿈치를 15도 살짝 굽힌 상태로 고정하고 복압을 단단히 잡습니다.",
+      "허리가 뜨지 않는 범위까지 머리 뒤쪽으로 큰 호를 그리며 천천히 내립니다.",
+      "광배근과 전거근 탄력을 느끼며 가슴 위 수직 위치로 당겨 올립니다."
+    ],
+    "breathing": "머리 뒤로 내리며 들이마시고, 가슴 위로 당겨 올리며 내쉽니다.",
+    "tips": "케틀벨을 내릴 때 갈비뼈가 들리고 허리가 뜨면 범위를 조금 줄여 진행하세요."
+  },
+  {
+    "id": "home_kb_skull_crusher",
+    "mode": "home",
+    "category": "상체 밀기",
+    "presets": [
+      "all",
+      "upper_core"
+    ],
+    "name": "14kg 케틀벨 라잉 스컬크러셔",
+    "equipment": "14kg 케틀벨·매트",
+    "targetMuscle": "상완삼두근 (장두·외측두)",
+    "defaultWeightKg": 14,
+    "defaultSets": 3,
+    "defaultReps": "12회",
+    "restSec": 60,
+    "pairName": "케이블 푸시다운 / 체스트프레스",
+    "prep": "매트에 무릎을 세워 누워 양손으로 14kg 케틀벨 뿔 양옆을 잡고 어깨 위 수직으로 들어 올립니다.",
+    "steps": [
+      "위팔(상완)을 바닥과 수직으로 고정해 앞뒤로 흔들리지 않게 잠급니다.",
+      "팔꿈치만 천천히 굽혀 케틀벨이 이마 뒤 머리맡 쪽으로 내려오게 합니다.",
+      "삼두근 신장을 느낀 뒤 반동 없이 팔꿈치를 펴 시작 위치로 밀어 올립니다."
+    ],
+    "breathing": "내릴 때 들이마시고, 삼두 힘으로 밀어 올릴 때 내쉽니다.",
+    "tips": "팔꿈치가 바깥으로 크게 벌어지지 않도록 어깨너비 안쪽 궤적을 유지하세요."
+  },
+  {
+    "id": "home_hollow_hold",
+    "mode": "home",
+    "category": "코어·마무리",
+    "presets": [
+      "all",
+      "upper_core",
+      "lower_core"
+    ],
+    "name": "맨몸 할로우 바디 홀드 (척추 밀착 코어)",
+    "equipment": "맨몸·매트",
+    "targetMuscle": "복직근 하부·복횡근·코어 심부",
+    "defaultWeightKg": null,
+    "defaultSets": 3,
+    "defaultReps": "30초",
+    "restSec": 45,
+    "pairName": "플랭크 60초 정적 홀드",
+    "prep": "매트에 똑바로 누워 허리(요추) 아래 빈 틈이 전혀 없도록 배꼽을 척추 쪽으로 당겨 바닥을 누릅니다.",
+    "steps": [
+      "허리를 매트에 꾹 붙인 상태에서 날개뼈가 살짝 뜰 정도로 상체를 말고 두 팔을 귀 옆 뒤로 뻗습니다.",
+      "두 다리를 모아 곧게 편 뒤 바닥에서 20~30도 높이로 띄워 바나나 모양 긴장을 유지합니다.",
+      "허리가 뜨려는 순간이 오면 다리를 살짝 높이거나 무릎을 약간 굽혀 요추 밀착을 지킵니다."
+    ],
+    "breathing": "복압이 풀리지 않게 얕고 일정한 호흡을 30초 동안 이어갑니다.",
+    "tips": "층간소음 0%, 데드버그 다음 단계의 최고 효율 전신 심부 코어 운동입니다."
+  },
+  {
+    "id": "home_dip_l_sit",
+    "mode": "home",
+    "category": "코어·마무리",
+    "presets": [
+      "all",
+      "upper_core",
+      "lower_core"
+    ],
+    "name": "치닝디핑 평행봉 턱 L-싯 홀드",
+    "equipment": "치닝디핑",
+    "targetMuscle": "하복부·장요근·전거근·삼두근",
+    "defaultWeightKg": null,
+    "defaultSets": 3,
+    "defaultReps": "20초",
+    "restSec": 60,
+    "pairName": "행잉 니레이즈 / 플랭크 60초",
+    "prep": "치닝디핑 평행봉(딥스 바)을 양손으로 단단히 쥐고 팔꿈치를 완전히 펴 올라섭니다.",
+    "steps": [
+      "어깨가 귀 가까이 솟지 않게 손바닥으로 바를 힘껏 아래로 밀어내며 몸을 띄웁니다.",
+      "복부와 고관절 굴곡근 힘으로 양 무릎을 90도 이상 가슴 쪽으로 끌어당겨 정지합니다.",
+      "반동 없이 자세를 유지하며 목표 시간 동안 버팁니다."
+    ],
+    "breathing": "복부를 단단히 조인 채 짧고 고르게 호흡합니다.",
+    "tips": "팔꿈치가 구부러지지 않도록 완전히 잠그고 거북목·라운드숄더 교정에 좋은 어깨 하강을 유지하세요."
+  },
+  {
+    "id": "home_hip_90_90",
+    "mode": "home",
+    "category": "웜업·이완",
+    "presets": [
+      "all",
+      "warmup",
+      "lower_core",
+      "riding_recovery"
+    ],
+    "name": "맨몸 90/90 고관절 스위치 (가동성)",
+    "equipment": "맨몸·매트",
+    "targetMuscle": "고관절 내·외회전·중둔근·이상근",
+    "defaultWeightKg": null,
+    "defaultSets": 2,
+    "defaultReps": "좌우 각 8회",
+    "restSec": 20,
+    "pairName": "스트레칭 존 고관절 회전 이완",
+    "prep": "매트에 앉아 양 무릎을 어깨너비보다 넓게 세우고 발바닥을 바닥에 둡니다.",
+    "steps": [
+      "양 무릎을 오른쪽 바닥 방향으로 90/90 각도로 눕히고 척추를 세워 1초 지그시 눌러줍니다.",
+      "발뒤꿈치를 바닥 축으로 고정한 채 양 무릎을 천천히 중앙으로 들어 올립니다.",
+      "반대쪽 왼쪽 바닥 방향으로 눕혀 고관절 내·외회전을 번갈아 풀어줍니다."
+    ],
+    "breathing": "무릎을 반대편으로 눕혀 내려놓을 때마다 길게 내쉽니다.",
+    "tips": "손으로 뒤 바닥을 살짝 짚어 허리를 곧게 세운 채 진행하면 골반이 훨씬 안전하게 열립니다."
+  },
+  {
+    "id": "home_downdog_calf",
+    "mode": "home",
+    "category": "웜업·이완",
+    "presets": [
+      "all",
+      "warmup",
+      "riding_recovery"
+    ],
+    "name": "맨몸 다운독 카프·햄스트링 펌프",
+    "equipment": "맨몸·매트",
+    "targetMuscle": "비복근·가자미근·햄스트링·흉추",
+    "defaultWeightKg": null,
+    "defaultSets": 2,
+    "defaultReps": "좌우 각 10회",
+    "restSec": 20,
+    "pairName": "스트레칭 존 하체 후면 이완",
+    "prep": "매트에 푸시업 자세로 엎드렸다가 엉덩이를 천장 쪽으로 높게 밀어 올려 역 V자(다운독)를 만듭니다.",
+    "steps": [
+      "오른쪽 무릎을 가볍게 굽히며 왼쪽 발뒤꿈치를 바닥에 깊게 눌러 종아리와 햄스트링을 늘립니다.",
+      "1초 지그시 누른 뒤 발을 교차해 왼쪽 무릎을 굽히고 오른쪽 발뒤꿈치를 바닥에 누릅니다.",
+      "제자리 페달을 밟듯 좌우를 부드럽게 번갈아 펌핑하며 등(흉추)도 함께 폅니다."
+    ],
+    "breathing": "뒤꿈치를 바닥으로 누를 때마다 편하게 숨을 내쉽니다.",
+    "tips": "벽 밀기 종아리 스트레칭이 불편할 때 흉추·햄스트링·종아리를 한 번에 부드럽게 풀어주는 대체 동작입니다."
   }
 ];

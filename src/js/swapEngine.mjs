@@ -13,6 +13,7 @@ export const HOME_TO_GYM_MAP = {
   home_pushup_scapula: ["gym_pec_deck", "gym_chest_press"],
   home_dips: ["gym_chest_press", "gym_pec_deck"],
   home_kb_triceps: ["gym_pec_deck", "gym_chest_press"],
+  home_kb_skull_crusher: ["gym_pec_deck", "gym_chest_press"],
 
   // 상체 밀기 (어깨)
   home_kb_press: ["gym_shoulder_press"],
@@ -24,11 +25,14 @@ export const HOME_TO_GYM_MAP = {
   home_band_pullup: ["gym_high_pulley", "gym_long_pull"],
   home_band_chinup: ["gym_high_pulley", "gym_long_pull"],
   home_scapular_pullup: ["gym_high_pulley", "gym_long_pull"],
+  home_negative_pullup: ["gym_high_pulley", "gym_long_pull"],
 
   // 상체 당기기 (수평·상부)
   home_kb_row: ["gym_long_pull", "gym_high_pulley"],
   home_inverted_row: ["gym_long_pull", "gym_high_pulley"],
   home_kb_upright_row: ["gym_shoulder_press", "gym_long_pull"],
+  home_prone_ytw: ["gym_long_pull", "gym_high_pulley"],
+  home_kb_pullover: ["gym_high_pulley", "gym_long_pull"],
 
   // 팔 (이두·악력)
   home_kb_curl: ["gym_arm_curl"],
@@ -63,7 +67,9 @@ export const HOME_TO_GYM_MAP = {
   home_hanging_knee: ["gym_plank"],
   home_side_bend: ["gym_plank"],
   home_core_twist: ["gym_plank"],
-  home_kb_suitcase_carry: ["gym_plank"]
+  home_kb_suitcase_carry: ["gym_plank"],
+  home_hollow_hold: ["gym_plank"],
+  home_dip_l_sit: ["gym_plank"]
 };
 
 export const GYM_TO_HOME_MAP = {

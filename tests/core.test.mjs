@@ -44,9 +44,9 @@ test("Date helpers perform local arithmetic without UTC shift", () => {
   assert.equal(addDaysLocal("2026-11-25", -6), "2026-11-19");
 });
 
-test("Data mapping classifies all 67 exercises cleanly & preserves legacy aliases", () => {
-  assert.equal(EXERCISES.length, 67);
-  assert.equal(EXERCISES.filter(x => x.mode === "home").length, 55);
+test("Data mapping classifies all 75 exercises cleanly & preserves legacy aliases", () => {
+  assert.equal(EXERCISES.length, 75);
+  assert.equal(EXERCISES.filter(x => x.mode === "home").length, 63);
   assert.equal(EXERCISES.filter(x => x.mode === "gym").length, 12);
   const legPress = EXERCISES.find(x => x.id === "gym_leg_press");
   const legCurl = EXERCISES.find(x => x.id === "gym_leg_curl");
@@ -65,6 +65,14 @@ test("Data mapping classifies all 67 exercises cleanly & preserves legacy aliase
   assert.equal(getMuscleGroup(pushup), "push");
   assert.equal(getMuscleGroup(plank), "core");
   assert.equal(getMuscleGroup(deadbug), "core");
+  assert.equal(getMuscleGroup(EXERCISES.find(x => x.id === "home_prone_ytw")), "pull");
+  assert.equal(getMuscleGroup(EXERCISES.find(x => x.id === "home_negative_pullup")), "pull");
+  assert.equal(getMuscleGroup(EXERCISES.find(x => x.id === "home_kb_pullover")), "pull");
+  assert.equal(getMuscleGroup(EXERCISES.find(x => x.id === "home_kb_skull_crusher")), "push");
+  assert.equal(getMuscleGroup(EXERCISES.find(x => x.id === "home_hollow_hold")), "core");
+  assert.equal(getMuscleGroup(EXERCISES.find(x => x.id === "home_dip_l_sit")), "core");
+  assert.equal(isWarmupOrStretch(EXERCISES.find(x => x.id === "home_hip_90_90")), true);
+  assert.equal(isWarmupOrStretch(EXERCISES.find(x => x.id === "home_downdog_calf")), true);
   assert.equal(getMuscleGroup(smrGlute), null);
   assert.equal(isWarmupOrStretch(smrGlute), true);
   assert.equal(isWarmupOrStretch(hipStretch), true);
@@ -762,9 +770,9 @@ test("Quick 2-set mode compresses/restores safely, timer skip resets without chi
   assert.equal(uh.getDepth(), 0);
 });
 
-test("Full 67-exercise catalog audit invariants hold (variable 1-6 frame assets, bilateral reps, pain alts, swap maps & muscle map)", () => {
+test("Full 75-exercise catalog audit invariants hold (variable 1-6 frame assets, bilateral reps, pain alts, swap maps & muscle map)", () => {
   const exIds = new Set(EXERCISES.map(x => x.id));
-  assert.equal(Object.keys(ENRICHED_DB).length, 67);
+  assert.equal(Object.keys(ENRICHED_DB).length, 75);
 
   const guidesDir = path.resolve(__dirname, "../assets/guides");
   const guideFiles = fs.readdirSync(guidesDir);
@@ -1084,7 +1092,7 @@ test("All feedback routes strictly through sound instead of vibration when sound
 });
 
 
-test("All 67 exercises carry 3-axis tags, concise 1-line effect, tight home cues, and catalog tag filtering", () => {
+test("All 75 exercises carry 3-axis tags, concise 1-line effect, tight home cues, and catalog tag filtering", () => {
   const validTypes = new Set(["SMR이완", "스트레칭", "가동성", "등척성", "컴파운드", "고립", "밸런스", "탄성파워"]);
   const validSafety = new Set([
     "🔇 무소음",
@@ -1107,7 +1115,7 @@ test("All 67 exercises carry 3-axis tags, concise 1-line effect, tight home cues
     "home_kb_single_calf_raise"
   ]);
 
-  assert.equal(EXERCISES.length, 67);
+  assert.equal(EXERCISES.length, 75);
   for (const ex of EXERCISES) {
     const entry = ENRICHED_DB[ex.id];
     assert.ok(entry, `Missing ENRICHED_DB entry for ${ex.id}`);

@@ -70,7 +70,9 @@ const STRETCH_IDS = new Set([
   "home_smr_glute",
   "home_smr_thoracic",
   "home_smr_quad_itb",
-  "home_dead_hang"
+  "home_dead_hang",
+  "home_hip_90_90",
+  "home_downdog_calf"
 ]);
 
 /**

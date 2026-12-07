@@ -28,6 +28,9 @@ const CURATED_POOLS = {
     "home_bulgarian",
     "home_kb_glute_bridge",
     "home_dips",
+    "home_negative_pullup",
+    "home_kb_pullover",
+    "home_dip_l_sit",
     "home_kb_floor_2arm",
     "gym_leg_press",
     "gym_chest_press"
@@ -43,7 +46,11 @@ const CURATED_POOLS = {
     "home_smr_suboccipital",
     "home_deadbug",
     "home_calf_stretch",
-    "home_hip_flexor_stretch"
+    "home_hip_flexor_stretch",
+    "home_hollow_hold",
+    "home_prone_ytw",
+    "home_hip_90_90",
+    "home_downdog_calf"
   ],
   care: [
     "home_smr_glute",
@@ -56,7 +63,11 @@ const CURATED_POOLS = {
     "home_pushup_scapula",
     "home_thoracic_rot",
     "home_smr",
-    "home_smr_quad_itb"
+    "home_smr_quad_itb",
+    "home_prone_ytw",
+    "home_hollow_hold",
+    "home_hip_90_90",
+    "home_downdog_calf"
   ]
 };
 
@@ -80,7 +91,10 @@ const PRIORITY_HOME_IDS = new Set([
   "home_deadbug",
   "home_bird_dog",
   "home_kb_row",
-  "home_dips"
+  "home_dips",
+  "home_prone_ytw",
+  "home_hollow_hold",
+  "home_kb_pullover"
 ]);
 
 export function getVolumePresetsForExercise(ex) {
