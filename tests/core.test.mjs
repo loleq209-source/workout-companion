@@ -6,7 +6,7 @@ import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 
 import { formatLocalDate, addDaysLocal, parseLocalDateNoon, getWorkoutDateStr } from "../src/js/date.mjs";
-import { EXERCISES, ENRICHED_DB, getGuideMedia, getMuscleGroup, isWarmupOrStretch, resolveAssetBase, parseTimedSeconds, isBilateralTimedExercise, getExerciseTags, getExerciseEffect, getTagTone, renderTagBadgesHtml, matchesTagFilter, getTrainingProfile } from "../src/js/data.mjs";
+import { EXERCISES, ENRICHED_DB, VIDEO_GUIDE_IDS, getGuideMedia, getMuscleGroup, isWarmupOrStretch, resolveAssetBase, parseTimedSeconds, isBilateralTimedExercise, getExerciseTags, getExerciseEffect, getTagTone, renderTagBadgesHtml, matchesTagFilter, getTrainingProfile } from "../src/js/data.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const enrichedJson = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../data/exercises_enriched_34.json"), "utf8"));
@@ -790,6 +790,16 @@ test("Full 75-exercise catalog audit invariants hold (variable 1-6 frame assets,
     if (frameCount > 1) {
       expectedFiles.add(`${ex.id}_full.webp`);
       assert.ok(guideFiles.includes(`${ex.id}_full.webp`), `Missing ${ex.id}_full.webp on disk`);
+      expectedFiles.add(`${ex.id}_anim.webp`);
+      assert.ok(guideFiles.includes(`${ex.id}_anim.webp`), `Missing ${ex.id}_anim.webp on disk`);
+      assert.equal(media.anim, `./assets/guides/${ex.id}_anim.webp`);
+    } else {
+      assert.equal(media.anim, null);
+    }
+    if (VIDEO_GUIDE_IDS.has(ex.id)) {
+      assert.equal(media.video, `./assets/videos/${ex.id}.mp4`);
+    } else {
+      assert.equal(media.video, null);
     }
     for (let s = 1; s <= frameCount; s++) {
       expectedFiles.add(`${ex.id}_${s}.webp`);
@@ -827,9 +837,24 @@ test("Full 75-exercise catalog audit invariants hold (variable 1-6 frame assets,
   assert.equal(ENRICHED_DB.home_gyro_ball.painAlternatives[0].altId, "home_smr");
   assert.deepEqual(mapExerciseToMuscleRegions(EXERCISES.find(x => x.id === "home_pushup_scapula")).primary, ["front_delts"]);
 
-  // Verify zero orphan guide WebPs & variable 1/2/3/4 frame assignments
+  // Verify zero orphan guide WebPs, hybrid media priority (71 anim WebPs + extensible VIDEO_GUIDE_IDS) & 1/2/3/4 frame assignments
   assert.equal(guideFiles.length, expectedFiles.size);
+  assert.equal(VIDEO_GUIDE_IDS.size, 0);
+  assert.equal(getGuideMedia("home_kb_squat_15").video, null);
+  assert.equal(getGuideMedia("home_kb_squat_15").anim, "./assets/guides/home_kb_squat_15_anim.webp");
+  assert.equal(getGuideMedia("home_kb_step_up").video, null);
+  assert.equal(getGuideMedia("home_kb_step_up").anim, "./assets/guides/home_kb_step_up_anim.webp");
   assert.equal(getGuideMedia("home_wall_sit").frameCount, 1);
+  assert.equal(getGuideMedia("home_wall_sit").anim, null);
+  // Hybrid opt-in: adding an ID to VIDEO_GUIDE_IDS automatically exposes video URL while retaining anim fallback
+  VIDEO_GUIDE_IDS.add("home_kb_squat_15");
+  try {
+    const withVideo = getGuideMedia("home_kb_squat_15");
+    assert.equal(withVideo.video, "./assets/videos/home_kb_squat_15.mp4");
+    assert.equal(withVideo.anim, "./assets/guides/home_kb_squat_15_anim.webp");
+  } finally {
+    VIDEO_GUIDE_IDS.delete("home_kb_squat_15");
+  }
   assert.equal(getGuideMedia("home_dead_hang").frameCount, 1);
   assert.equal(getGuideMedia("home_forearm_plank").frameCount, 2);
   assert.equal(getGuideMedia("home_kb_clean_press").frameCount, 4);

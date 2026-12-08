@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v12.22";
+const CACHE_NAME = "workout-companion-v12.23";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
@@ -22,7 +22,9 @@ self.addEventListener("install", (e) => {
 
 self.addEventListener("message", (e) => {
   if (!e.data || e.data.type !== "PRECACHE_ASSETS" || !Array.isArray(e.data.urls)) return;
-  const urls = e.data.urls.slice(0, 80);
+  const urls = e.data.urls
+    .filter(u => u && !String(u).includes("/assets/videos/") && !String(u).endsWith(".mp4"))
+    .slice(0, 80);
   e.waitUntil(
     caches.open(CACHE_NAME).then(async (cache) => {
       for (const u of urls) {
@@ -56,6 +58,25 @@ self.addEventListener("fetch", (e) => {
 
   // Ignore cross-origin API calls or Apps Script requests from SW caching
   if (url.origin !== self.location.origin) {
+    return;
+  }
+
+  // Videos (MP4): excluded from precache; bypass SW Cache API on HTTP Range (206) requests so playback/looping works reliably
+  if (url.pathname.includes("/assets/videos/") || url.pathname.endsWith(".mp4")) {
+    if (e.request.headers.has("range")) {
+      return;
+    }
+    e.respondWith(
+      fetch(e.request)
+        .then((resp) => {
+          if (resp && resp.status === 200) {
+            const toCache = resp.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(e.request, toCache));
+          }
+          return resp;
+        })
+        .catch(() => caches.match(e.request))
+    );
     return;
   }
 

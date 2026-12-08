@@ -19,7 +19,7 @@ import { showActionToast } from "./toast.mjs";
 export function createModalController({ store, sync, uiHistory = null, onRenderAll, showToast }) {
   let pendingRpeExerciseId = null;
   let guidePlayTimer = null;
-  let guideViewMode = "full"; // "full" | "frame"
+  let guideViewMode = "anim"; // "anim" | "full" | "frame"
   let guideFrameIdx = 0; // 0 | 1 | 2
   let guidePlaying = false;
   let activeGuideEx = null;
@@ -47,6 +47,11 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
     stopGuideAutoPlay();
     activeGuideEx = null;
     const modal = document.getElementById("zoomModal");
+    if (modal) {
+      modal.querySelectorAll("video[data-guide-video]").forEach(v => {
+        try { v.pause(); } catch (e) {}
+      });
+    }
     const wasOpen = modal && !modal.classList.contains("hidden");
     if (modal) modal.classList.add("hidden");
     if (wasOpen && uiHistory) {
@@ -69,7 +74,11 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
     const lastRec = store.getLastRecord(ex.id, ex.name);
     const phases = enriched && Array.isArray(enriched.phases) ? enriched.phases : [];
     const frameCount = media ? (media.frameCount || (Array.isArray(media.frames) ? media.frames.length : 1)) : 0;
+    const hasHybridAnim = Boolean(media && (media.video || media.anim));
     if (frameCount > 0 && guideFrameIdx >= frameCount) guideFrameIdx = 0;
+    if (guideViewMode === "anim" && !hasHybridAnim) {
+      guideViewMode = frameCount <= 1 ? "frame" : "full";
+    }
     if (frameCount === 1 && guideViewMode === "full") guideViewMode = "frame";
     const activePhase = phases[guideFrameIdx] || null;
 
@@ -77,17 +86,20 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
       titleEl.textContent = `${ex.name}`;
     }
 
-    const currentImgSrc = media
-      ? guideViewMode === "full" && frameCount > 1
-        ? media.full
-        : media.frames[guideFrameIdx] || media.full
+    const isAnimMode = guideViewMode === "anim" && hasHybridAnim;
+    const currentMediaSrc = media
+      ? isAnimMode
+        ? (media.video || media.anim || media.full)
+        : guideViewMode === "full" && frameCount > 1
+          ? media.full
+          : media.frames[guideFrameIdx] || media.full
       : null;
 
     if (flagSlot) {
       flagSlot.innerHTML = renderFlagButtonHtml(ex, store.issueReports, {
         id: "zoomModalFlagBtn",
         screen: "detail_modal",
-        imageUrlOrPath: currentImgSrc || ""
+        imageUrlOrPath: (media && media.full) || currentMediaSrc || ""
       });
       bindFlagGestureButtons(flagSlot, {
         issueStore: store.issueReports,
@@ -101,26 +113,37 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
 
     const pref = rec.preference;
 
+    const zoomMediaInner = isAnimMode
+      ? media.video
+        ? `<video data-guide-video="1" data-fallback-anim="${media.anim || media.full}" data-fallback-full="${media.full}" src="${media.video}" poster="${media.frames[0] || media.full}" autoplay loop muted playsinline preload="metadata" style="width:100%; height:100%; object-fit:contain; display:block; background:#000;"></video>
+           <span style="position:absolute; top:8px; left:8px; background:rgba(0,0,0,0.78); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:8px; padding:2px 8px; font-size:10.5px; font-weight:800;">🎬 AI 영상</span>`
+        : `<img data-ex-media-img="1" data-guide-anim="1" data-fallback-full="${media.full}" src="${media.anim}" alt="${ex.name} 애니메이션 가이드" loading="lazy" style="width:100%; height:100%; object-fit:contain; display:block;">
+           <span style="position:absolute; top:8px; left:8px; background:rgba(0,0,0,0.78); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:8px; padding:2px 8px; font-size:10.5px; font-weight:800;">🎞️ 애니메이션</span>`
+      : `<img data-ex-media-img="1" src="${currentMediaSrc}" alt="${ex.name}" style="width:100%; height:100%; object-fit:contain; display:block;">
+         <span style="position:absolute; top:8px; left:8px; background:rgba(0,0,0,0.78); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:8px; padding:2px 8px; font-size:10.5px; font-weight:800;">
+           ${frameCount <= 1 ? (activePhase ? `1단계 · ${activePhase.title}` : "핵심 자세") : guideViewMode === "full" ? `전체 ${frameCount}컷 보기` : `${guideFrameIdx + 1}/${frameCount}단계${activePhase ? ` · ${activePhase.title}` : ""}`}
+         </span>`;
+
+    const zoomBarCols = (hasHybridAnim ? 1 : 0) + (frameCount > 1 ? 1 + frameCount : (hasHybridAnim && frameCount === 1 ? 1 : 0));
+
     body.innerHTML = `
       ${
-        currentImgSrc
+        currentMediaSrc
           ? `
         <div style="background:#000; border:1px solid var(--border); border-radius:14px; overflow:hidden;">
           <div id="zoomGuideMediaBox" style="position:relative; width:100%; aspect-ratio:16/9; display:flex; align-items:center; justify-content:center;">
-            <img data-ex-media-img="1" src="${currentImgSrc}" alt="${ex.name}" style="width:100%; height:100%; object-fit:contain; display:block;">
-            <span style="position:absolute; top:8px; left:8px; background:rgba(0,0,0,0.78); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:8px; padding:2px 8px; font-size:10.5px; font-weight:800;">
-              ${frameCount <= 1 ? (activePhase ? `1단계 · ${activePhase.title}` : "핵심 자세") : guideViewMode === "full" ? `전체 ${frameCount}컷 보기` : `${guideFrameIdx + 1}/${frameCount}단계${activePhase ? ` · ${activePhase.title}` : ""}`}
-            </span>
+            ${zoomMediaInner}
           </div>
           ${
-            frameCount > 1
+            frameCount > 1 || hasHybridAnim
               ? `
-          <div style="display:grid; grid-template-columns:repeat(${frameCount + 1}, 1fr) auto; gap:5px; padding:8px; background:var(--card-2); border-top:1px solid var(--border);">
-            <button type="button" data-gm-action="view-full" class="btn-tap ${guideViewMode === "full" ? "badge-lime" : "badge-muted"}" style="height:30px; border-radius:8px; font-size:11px; justify-content:center;">전체컷</button>
-            ${Array.from({ length: frameCount }, (_, i) => `
+          <div style="display:grid; grid-template-columns:repeat(${zoomBarCols}, 1fr)${frameCount > 1 ? " auto" : ""}; gap:5px; padding:8px; background:var(--card-2); border-top:1px solid var(--border);">
+            ${hasHybridAnim ? `<button type="button" data-gm-action="view-anim" class="btn-tap ${guideViewMode === "anim" ? "badge-lime" : "badge-muted"}" style="height:30px; border-radius:8px; font-size:11px; justify-content:center;">애니메이션</button>` : ""}
+            ${frameCount > 1 ? `<button type="button" data-gm-action="view-full" class="btn-tap ${guideViewMode === "full" ? "badge-lime" : "badge-muted"}" style="height:30px; border-radius:8px; font-size:11px; justify-content:center;">${frameCount}컷 보기</button>` : (hasHybridAnim ? `<button type="button" data-gm-action="view-frame" data-step="0" class="btn-tap ${guideViewMode === "frame" ? "badge-lime" : "badge-muted"}" style="height:30px; border-radius:8px; font-size:11px; justify-content:center;">정지컷</button>` : "")}
+            ${frameCount > 1 ? Array.from({ length: frameCount }, (_, i) => `
               <button type="button" data-gm-action="view-frame" data-step="${i}" class="btn-tap ${guideViewMode === "frame" && guideFrameIdx === i ? "badge-lime" : "badge-muted"}" style="height:30px; border-radius:8px; font-size:11px; justify-content:center;">${i + 1}단계</button>
-            `).join("")}
-            <button type="button" data-gm-action="toggle-play" class="btn-tap ${guidePlaying ? "badge-amber" : "badge-muted"}" style="height:30px; padding:0 10px; border-radius:8px; font-size:11px;">${guidePlaying ? "⏸" : "▶"}</button>
+            `).join("") : ""}
+            ${frameCount > 1 ? `<button type="button" data-gm-action="toggle-play" class="btn-tap ${guidePlaying ? "badge-amber" : "badge-muted"}" style="height:30px; padding:0 10px; border-radius:8px; font-size:11px;">${guidePlaying ? "⏸" : "▶"}</button>` : ""}
           </div>
           `
               : ""
@@ -194,7 +217,7 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
 
     const zoomMediaBox = document.getElementById("zoomGuideMediaBox");
     if (zoomMediaBox) {
-      if (currentImgSrc) {
+      if (currentMediaSrc) {
         attachMediaErrorDetector(zoomMediaBox, {
           ex,
           screen: "detail_modal",
@@ -224,7 +247,11 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
     body.querySelectorAll("[data-gm-action]").forEach(btn => {
       btn.addEventListener("click", () => {
         const act = btn.dataset.gmAction;
-        if (act === "view-full") {
+        if (act === "view-anim") {
+          stopGuideAutoPlay();
+          guideViewMode = "anim";
+          renderGuideModalBody();
+        } else if (act === "view-full") {
           stopGuideAutoPlay();
           guideViewMode = "full";
           renderGuideModalBody();
@@ -281,11 +308,13 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
     });
   }
 
-  function openExerciseGuideModal(ex, initialMode = "full") {
+  function openExerciseGuideModal(ex, initialMode = "anim") {
     if (!ex) return;
     stopGuideAutoPlay();
     activeGuideEx = ex;
-    guideViewMode = initialMode;
+    const media = getGuideMedia(ex.id);
+    const hasHybrid = Boolean(media && (media.video || media.anim));
+    guideViewMode = initialMode === "anim" && !hasHybrid ? "full" : initialMode;
     guideFrameIdx = 0;
     const modal = document.getElementById("zoomModal");
     if (modal) {

@@ -464,11 +464,15 @@ body {
   cursor: zoom-in;
   border-bottom: 1px solid var(--border);
 }
-.unified-hero-media img {
+.unified-hero-media img,
+.unified-hero-media video {
   width: 100%;
   height: 100%;
   display: block;
   object-fit: contain;
+}
+.unified-hero-media video {
+  background: #000000;
 }
 .unified-hero-media img.img-cover,
 .unified-hero-media img.img-contain {
@@ -1257,10 +1261,11 @@ body {
   }
   .unified-hero-media {
     aspect-ratio: auto;
-    height: 226px;
+    height: 220px;
     background: #111318;
   }
   .unified-hero-media img,
+  .unified-hero-media video,
   .unified-hero-media img.img-cover,
   .unified-hero-media img.img-contain {
     width: 100%;
@@ -2123,6 +2128,28 @@ body {
 .hero-step-pill.active {
   background: rgba(163, 230, 53, 0.22);
   border-color: var(--accent);
+  color: var(--accent);
+}
+.hero-mode-toggle-btn {
+  position: absolute;
+  left: 7px;
+  bottom: 7px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 7px;
+  background: rgba(12, 14, 18, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #e2e8f0;
+  font-size: 10.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  z-index: 3;
+}
+.hero-mode-toggle-btn.is-anim {
+  background: rgba(163, 230, 53, 0.18);
+  border-color: rgba(163, 230, 53, 0.5);
   color: var(--accent);
 }
 .card-multi-step-tabs {
@@ -4789,6 +4816,8 @@ body {
       return "./";
     }
     
+    const VIDEO_GUIDE_IDS = new Set();
+    
     function getGuideMedia(exId) {
       const base = resolveAssetBase();
       // Custom exercises have no built-in WebP illustrations
@@ -4809,7 +4838,9 @@ body {
       return {
         frameCount,
         full: frameCount === 1 ? frames[0] : `${base}assets/guides/${exId}_full.webp`,
-        frames
+        frames,
+        anim: frameCount > 1 ? `${base}assets/guides/${exId}_anim.webp` : null,
+        video: VIDEO_GUIDE_IDS.has(exId) ? `${base}assets/videos/${exId}.mp4` : null
       };
     }
     
@@ -5111,6 +5142,7 @@ body {
     __exp.getTrainingProfile = getTrainingProfile;
     __exp.ENRICHED_DB = ENRICHED_DB;
     __exp.PRESETS = PRESETS;
+    __exp.VIDEO_GUIDE_IDS = VIDEO_GUIDE_IDS;
     __exp.LEGACY_EXERCISE_ALIASES = LEGACY_EXERCISE_ALIASES;
     
   };
@@ -10332,14 +10364,11 @@ body {
       { ex, screen, store, issueStore, sync, modals, showToast, includeCornerFlag = true, reasonText }
     ) {
       if (!boxEl || !ex) return;
-      const imgEls = Array.from(boxEl.querySelectorAll("img"));
-      if (!imgEls.length) return;
     
       let handled = false;
-      const onBroken = imgEl => {
+      const triggerBroken = failedUrl => {
         if (handled) return;
         handled = true;
-        const failedUrl = imgEl.getAttribute("src") || "";
         activateMissingImagePlaceholder(boxEl, {
           ex,
           screen,
@@ -10354,12 +10383,57 @@ body {
         });
       };
     
-      for (const imgEl of imgEls) {
-        imgEl.addEventListener("error", () => onBroken(imgEl), { once: true });
+      const bindImgEl = imgEl => {
+        const onImgErr = () => {
+          const fallbackUrl = imgEl.dataset ? imgEl.dataset.fallbackFull : "";
+          if (fallbackUrl && imgEl.dataset.fallbackTried !== "1") {
+            imgEl.dataset.fallbackTried = "1";
+            imgEl.src = fallbackUrl;
+            imgEl.addEventListener("error", () => triggerBroken(imgEl.getAttribute("src") || ""), { once: true });
+            return;
+          }
+          triggerBroken(imgEl.getAttribute("src") || "");
+        };
+        imgEl.addEventListener("error", onImgErr, { once: true });
         if (imgEl.complete && imgEl.naturalWidth === 0) {
-          onBroken(imgEl);
-          break;
+          onImgErr();
+          return false;
         }
+        return true;
+      };
+    
+      const videoEl = boxEl.querySelector("video[data-guide-video]");
+      if (videoEl) {
+        videoEl.addEventListener(
+          "error",
+          () => {
+            const fbAnim = videoEl.dataset ? videoEl.dataset.fallbackAnim : "";
+            const fbFull = videoEl.dataset ? videoEl.dataset.fallbackFull : "";
+            const nextSrc = fbAnim || fbFull;
+            if (nextSrc && videoEl.parentNode) {
+              const img = document.createElement("img");
+              img.setAttribute("data-ex-media-img", "1");
+              img.setAttribute("alt", ex.name || "");
+              img.className = "img-contain";
+              img.style.width = "100%";
+              img.style.height = "100%";
+              img.style.objectFit = "contain";
+              img.style.display = "block";
+              if (fbFull && nextSrc !== fbFull) img.dataset.fallbackFull = fbFull;
+              img.src = nextSrc;
+              videoEl.replaceWith(img);
+              bindImgEl(img);
+            } else {
+              triggerBroken(videoEl.getAttribute("src") || "");
+            }
+          },
+          { once: true }
+        );
+      }
+    
+      const imgEls = Array.from(boxEl.querySelectorAll("img"));
+      for (const imgEl of imgEls) {
+        if (!bindImgEl(imgEl)) break;
       }
     }
     
@@ -10556,7 +10630,7 @@ body {
     function createModalController({ store, sync, uiHistory = null, onRenderAll, showToast }) {
       let pendingRpeExerciseId = null;
       let guidePlayTimer = null;
-      let guideViewMode = "full"; // "full" | "frame"
+      let guideViewMode = "anim"; // "anim" | "full" | "frame"
       let guideFrameIdx = 0; // 0 | 1 | 2
       let guidePlaying = false;
       let activeGuideEx = null;
@@ -10584,6 +10658,11 @@ body {
         stopGuideAutoPlay();
         activeGuideEx = null;
         const modal = document.getElementById("zoomModal");
+        if (modal) {
+          modal.querySelectorAll("video[data-guide-video]").forEach(v => {
+            try { v.pause(); } catch (e) {}
+          });
+        }
         const wasOpen = modal && !modal.classList.contains("hidden");
         if (modal) modal.classList.add("hidden");
         if (wasOpen && uiHistory) {
@@ -10606,7 +10685,11 @@ body {
         const lastRec = store.getLastRecord(ex.id, ex.name);
         const phases = enriched && Array.isArray(enriched.phases) ? enriched.phases : [];
         const frameCount = media ? (media.frameCount || (Array.isArray(media.frames) ? media.frames.length : 1)) : 0;
+        const hasHybridAnim = Boolean(media && (media.video || media.anim));
         if (frameCount > 0 && guideFrameIdx >= frameCount) guideFrameIdx = 0;
+        if (guideViewMode === "anim" && !hasHybridAnim) {
+          guideViewMode = frameCount <= 1 ? "frame" : "full";
+        }
         if (frameCount === 1 && guideViewMode === "full") guideViewMode = "frame";
         const activePhase = phases[guideFrameIdx] || null;
     
@@ -10614,17 +10697,20 @@ body {
           titleEl.textContent = `${ex.name}`;
         }
     
-        const currentImgSrc = media
-          ? guideViewMode === "full" && frameCount > 1
-            ? media.full
-            : media.frames[guideFrameIdx] || media.full
+        const isAnimMode = guideViewMode === "anim" && hasHybridAnim;
+        const currentMediaSrc = media
+          ? isAnimMode
+            ? (media.video || media.anim || media.full)
+            : guideViewMode === "full" && frameCount > 1
+              ? media.full
+              : media.frames[guideFrameIdx] || media.full
           : null;
     
         if (flagSlot) {
           flagSlot.innerHTML = renderFlagButtonHtml(ex, store.issueReports, {
             id: "zoomModalFlagBtn",
             screen: "detail_modal",
-            imageUrlOrPath: currentImgSrc || ""
+            imageUrlOrPath: (media && media.full) || currentMediaSrc || ""
           });
           bindFlagGestureButtons(flagSlot, {
             issueStore: store.issueReports,
@@ -10638,26 +10724,37 @@ body {
     
         const pref = rec.preference;
     
+        const zoomMediaInner = isAnimMode
+          ? media.video
+            ? `<video data-guide-video="1" data-fallback-anim="${media.anim || media.full}" data-fallback-full="${media.full}" src="${media.video}" poster="${media.frames[0] || media.full}" autoplay loop muted playsinline preload="metadata" style="width:100%; height:100%; object-fit:contain; display:block; background:#000;"></video>
+               <span style="position:absolute; top:8px; left:8px; background:rgba(0,0,0,0.78); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:8px; padding:2px 8px; font-size:10.5px; font-weight:800;">🎬 AI 영상</span>`
+            : `<img data-ex-media-img="1" data-guide-anim="1" data-fallback-full="${media.full}" src="${media.anim}" alt="${ex.name} 애니메이션 가이드" loading="lazy" style="width:100%; height:100%; object-fit:contain; display:block;">
+               <span style="position:absolute; top:8px; left:8px; background:rgba(0,0,0,0.78); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:8px; padding:2px 8px; font-size:10.5px; font-weight:800;">🎞️ 애니메이션</span>`
+          : `<img data-ex-media-img="1" src="${currentMediaSrc}" alt="${ex.name}" style="width:100%; height:100%; object-fit:contain; display:block;">
+             <span style="position:absolute; top:8px; left:8px; background:rgba(0,0,0,0.78); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:8px; padding:2px 8px; font-size:10.5px; font-weight:800;">
+               ${frameCount <= 1 ? (activePhase ? `1단계 · ${activePhase.title}` : "핵심 자세") : guideViewMode === "full" ? `전체 ${frameCount}컷 보기` : `${guideFrameIdx + 1}/${frameCount}단계${activePhase ? ` · ${activePhase.title}` : ""}`}
+             </span>`;
+    
+        const zoomBarCols = (hasHybridAnim ? 1 : 0) + (frameCount > 1 ? 1 + frameCount : (hasHybridAnim && frameCount === 1 ? 1 : 0));
+    
         body.innerHTML = `
           ${
-            currentImgSrc
+            currentMediaSrc
               ? `
             <div style="background:#000; border:1px solid var(--border); border-radius:14px; overflow:hidden;">
               <div id="zoomGuideMediaBox" style="position:relative; width:100%; aspect-ratio:16/9; display:flex; align-items:center; justify-content:center;">
-                <img data-ex-media-img="1" src="${currentImgSrc}" alt="${ex.name}" style="width:100%; height:100%; object-fit:contain; display:block;">
-                <span style="position:absolute; top:8px; left:8px; background:rgba(0,0,0,0.78); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:8px; padding:2px 8px; font-size:10.5px; font-weight:800;">
-                  ${frameCount <= 1 ? (activePhase ? `1단계 · ${activePhase.title}` : "핵심 자세") : guideViewMode === "full" ? `전체 ${frameCount}컷 보기` : `${guideFrameIdx + 1}/${frameCount}단계${activePhase ? ` · ${activePhase.title}` : ""}`}
-                </span>
+                ${zoomMediaInner}
               </div>
               ${
-                frameCount > 1
+                frameCount > 1 || hasHybridAnim
                   ? `
-              <div style="display:grid; grid-template-columns:repeat(${frameCount + 1}, 1fr) auto; gap:5px; padding:8px; background:var(--card-2); border-top:1px solid var(--border);">
-                <button type="button" data-gm-action="view-full" class="btn-tap ${guideViewMode === "full" ? "badge-lime" : "badge-muted"}" style="height:30px; border-radius:8px; font-size:11px; justify-content:center;">전체컷</button>
-                ${Array.from({ length: frameCount }, (_, i) => `
+              <div style="display:grid; grid-template-columns:repeat(${zoomBarCols}, 1fr)${frameCount > 1 ? " auto" : ""}; gap:5px; padding:8px; background:var(--card-2); border-top:1px solid var(--border);">
+                ${hasHybridAnim ? `<button type="button" data-gm-action="view-anim" class="btn-tap ${guideViewMode === "anim" ? "badge-lime" : "badge-muted"}" style="height:30px; border-radius:8px; font-size:11px; justify-content:center;">애니메이션</button>` : ""}
+                ${frameCount > 1 ? `<button type="button" data-gm-action="view-full" class="btn-tap ${guideViewMode === "full" ? "badge-lime" : "badge-muted"}" style="height:30px; border-radius:8px; font-size:11px; justify-content:center;">${frameCount}컷 보기</button>` : (hasHybridAnim ? `<button type="button" data-gm-action="view-frame" data-step="0" class="btn-tap ${guideViewMode === "frame" ? "badge-lime" : "badge-muted"}" style="height:30px; border-radius:8px; font-size:11px; justify-content:center;">정지컷</button>` : "")}
+                ${frameCount > 1 ? Array.from({ length: frameCount }, (_, i) => `
                   <button type="button" data-gm-action="view-frame" data-step="${i}" class="btn-tap ${guideViewMode === "frame" && guideFrameIdx === i ? "badge-lime" : "badge-muted"}" style="height:30px; border-radius:8px; font-size:11px; justify-content:center;">${i + 1}단계</button>
-                `).join("")}
-                <button type="button" data-gm-action="toggle-play" class="btn-tap ${guidePlaying ? "badge-amber" : "badge-muted"}" style="height:30px; padding:0 10px; border-radius:8px; font-size:11px;">${guidePlaying ? "⏸" : "▶"}</button>
+                `).join("") : ""}
+                ${frameCount > 1 ? `<button type="button" data-gm-action="toggle-play" class="btn-tap ${guidePlaying ? "badge-amber" : "badge-muted"}" style="height:30px; padding:0 10px; border-radius:8px; font-size:11px;">${guidePlaying ? "⏸" : "▶"}</button>` : ""}
               </div>
               `
                   : ""
@@ -10731,7 +10828,7 @@ body {
     
         const zoomMediaBox = document.getElementById("zoomGuideMediaBox");
         if (zoomMediaBox) {
-          if (currentImgSrc) {
+          if (currentMediaSrc) {
             attachMediaErrorDetector(zoomMediaBox, {
               ex,
               screen: "detail_modal",
@@ -10761,7 +10858,11 @@ body {
         body.querySelectorAll("[data-gm-action]").forEach(btn => {
           btn.addEventListener("click", () => {
             const act = btn.dataset.gmAction;
-            if (act === "view-full") {
+            if (act === "view-anim") {
+              stopGuideAutoPlay();
+              guideViewMode = "anim";
+              renderGuideModalBody();
+            } else if (act === "view-full") {
               stopGuideAutoPlay();
               guideViewMode = "full";
               renderGuideModalBody();
@@ -10818,11 +10919,13 @@ body {
         });
       }
     
-      function openExerciseGuideModal(ex, initialMode = "full") {
+      function openExerciseGuideModal(ex, initialMode = "anim") {
         if (!ex) return;
         stopGuideAutoPlay();
         activeGuideEx = ex;
-        guideViewMode = initialMode;
+        const media = getGuideMedia(ex.id);
+        const hasHybrid = Boolean(media && (media.video || media.anim));
+        guideViewMode = initialMode === "anim" && !hasHybrid ? "full" : initialMode;
         guideFrameIdx = 0;
         const modal = document.getElementById("zoomModal");
         if (modal) {
@@ -12432,6 +12535,7 @@ body {
     
     function createCardController({ store, timerCtrl, workTimerCtrl, sync, modals, onRenderAll, showToast }) {
       let cardGuideExId = null;
+      let cardGuideMode = "anim"; // "anim" | "still"
       let cardStepIdx = -1; // -1 = full composite (all frames at once), >= 0 = focused step
       let cardAutoPlayTimer = null;
       let cardAutoPlaying = false;
@@ -12771,19 +12875,42 @@ body {
         if (cardGuideExId !== ex.id) {
           stopCardGuideAutoPlay();
           cardGuideExId = ex.id;
+          cardGuideMode = "anim";
           cardStepIdx = -1;
         }
         if (frameCount > 0 && cardStepIdx >= frameCount) cardStepIdx = -1;
     
         let heroInnerHtml = "";
         let cardMediaUrl = "";
+        const hasHybridAnim = Boolean(media && (media.video || media.anim));
         if (media) {
-          if (frameCount === 1) {
+          if (hasHybridAnim && cardGuideMode === "anim") {
+            if (media.video) {
+              cardMediaUrl = media.video;
+              heroInnerHtml = `
+                <video class="guide-hero-video" data-guide-video="1" data-fallback-anim="${media.anim || media.full}" data-fallback-full="${media.full}" src="${media.video}" poster="${media.frames[0] || media.full}" autoplay loop muted playsinline preload="metadata"></video>
+                <span class="hero-step-badge">🎬 AI 영상</span>
+                ${renderFlagButtonHtml(ex, store.issueReports, { screen: "card", imageUrlOrPath: media.full, extraClass: "flag-overlay-corner" })}
+                <button type="button" data-card-hero-mode="still" class="btn-tap hero-mode-toggle-btn">${frameCount > 1 ? `${frameCount}컷 보기` : "정지컷 보기"}</button>
+                <span style="position:absolute; right:8px; bottom:8px; font-size:10px; font-weight:800; background:rgba(0,0,0,0.8); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:6px; padding:2px 7px;">🔍 크게 보기</span>
+              `;
+            } else {
+              cardMediaUrl = media.anim;
+              heroInnerHtml = `
+                <img data-ex-media-img="1" data-guide-anim="1" data-fallback-full="${media.full}" src="${media.anim}" alt="${ex.name} 애니메이션 가이드" loading="lazy" class="img-contain">
+                <span class="hero-step-badge">🎞️ 애니메이션</span>
+                ${renderFlagButtonHtml(ex, store.issueReports, { screen: "card", imageUrlOrPath: media.full, extraClass: "flag-overlay-corner" })}
+                <button type="button" data-card-hero-mode="still" class="btn-tap hero-mode-toggle-btn">${frameCount}컷 보기</button>
+                <span style="position:absolute; right:8px; bottom:8px; font-size:10px; font-weight:800; background:rgba(0,0,0,0.8); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:6px; padding:2px 7px;">🔍 크게 보기</span>
+              `;
+            }
+          } else if (frameCount === 1) {
             cardMediaUrl = media.frames[0] || media.full;
             heroInnerHtml = `
               <img data-ex-media-img="1" src="${cardMediaUrl}" alt="${ex.name}" loading="eager" class="img-contain">
               <span class="hero-step-badge">1컷 핵심 자세</span>
               ${renderFlagButtonHtml(ex, store.issueReports, { screen: "card", imageUrlOrPath: cardMediaUrl, extraClass: "flag-overlay-corner" })}
+              ${hasHybridAnim ? `<button type="button" data-card-hero-mode="anim" class="btn-tap hero-mode-toggle-btn is-anim">▶ 애니메이션</button>` : ""}
               <span style="position:absolute; right:8px; bottom:8px; font-size:10px; font-weight:800; background:rgba(0,0,0,0.8); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:6px; padding:2px 7px;">🔍 자세 크게 보기</span>
             `;
           } else if (frameCount === 2) {
@@ -12800,6 +12927,7 @@ body {
                 </div>
               </div>
               ${renderFlagButtonHtml(ex, store.issueReports, { screen: "card", imageUrlOrPath: cardMediaUrl, extraClass: "flag-overlay-corner" })}
+              ${hasHybridAnim ? `<button type="button" data-card-hero-mode="anim" class="btn-tap hero-mode-toggle-btn is-anim">▶ 애니메이션</button>` : ""}
               <span style="position:absolute; right:8px; bottom:8px; font-size:10px; font-weight:800; background:rgba(0,0,0,0.8); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:6px; padding:2px 7px;">🔍 단계별 확대</span>
             `;
           } else if (frameCount >= 4) {
@@ -12811,6 +12939,7 @@ body {
               <span class="hero-step-badge">${isStepFocus ? `${cardStepIdx + 1}/${frameCount}${activeStepPhase ? ` · ${activeStepPhase.title}` : ""}` : `전체 ${frameCount}컷`}</span>
               ${renderFlagButtonHtml(ex, store.issueReports, { screen: "card", imageUrlOrPath: cardMediaUrl, extraClass: "flag-overlay-corner" })}
               <div class="hero-step-bar">
+                ${hasHybridAnim ? `<button type="button" class="btn-tap hero-step-pill" data-card-hero-mode="anim" title="애니메이션으로 돌아가기">▶ 애니</button>` : ""}
                 <button type="button" class="btn-tap hero-step-pill ${!isStepFocus && !cardAutoPlaying ? "active" : ""}" data-card-hero-step="-1">전체</button>
                 ${Array.from({ length: frameCount }, (_, i) => `
                   <button type="button" class="btn-tap hero-step-pill ${cardStepIdx === i ? "active" : ""}" data-card-hero-step="${i}">${i + 1}</button>
@@ -12824,6 +12953,7 @@ body {
             heroInnerHtml = `
               <img data-ex-media-img="1" src="${cardMediaUrl}" alt="${ex.name} 3컷 동작" loading="eager" class="img-contain">
               ${renderFlagButtonHtml(ex, store.issueReports, { screen: "card", imageUrlOrPath: cardMediaUrl, extraClass: "flag-overlay-corner" })}
+              ${hasHybridAnim ? `<button type="button" data-card-hero-mode="anim" class="btn-tap hero-mode-toggle-btn is-anim">▶ 애니메이션</button>` : ""}
               <span style="position:absolute; right:8px; bottom:8px; font-size:10px; font-weight:800; background:rgba(0,0,0,0.8); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:6px; padding:2px 7px;">🔍 단계별 재생·확대</span>
             `;
           }
@@ -12997,6 +13127,15 @@ body {
           showToast
         });
     
+        container.querySelectorAll("[data-card-hero-mode]").forEach(btn => {
+          btn.addEventListener("click", e => {
+            e.stopPropagation();
+            stopCardGuideAutoPlay();
+            cardGuideMode = btn.dataset.cardHeroMode === "still" ? "still" : "anim";
+            renderFocusedCard();
+          });
+        });
+    
         container.querySelectorAll("[data-card-hero-step]").forEach(btn => {
           btn.addEventListener("click", e => {
             e.stopPropagation();
@@ -13060,9 +13199,12 @@ body {
           }
     
           imgWrap.addEventListener("click", e => {
-            if (e.target.closest('[data-flag-btn="1"], [data-missing-img-save="1"], [data-card-hero-step], [data-card-hero-play]')) return;
+            if (e.target.closest('[data-flag-btn="1"], [data-missing-img-save="1"], [data-card-hero-step], [data-card-hero-play], [data-card-hero-mode]')) return;
             const fc = media ? (media.frameCount || (Array.isArray(media.frames) ? media.frames.length : 1)) : 3;
-            const openMode = fc <= 1 || (fc >= 4 && cardStepIdx >= 0) ? "frame" : "full";
+            const hasHybrid = Boolean(media && (media.video || media.anim));
+            const openMode = hasHybrid && cardGuideMode === "anim"
+              ? "anim"
+              : (fc <= 1 || (fc >= 4 && cardStepIdx >= 0) ? "frame" : "full");
             modals.openExerciseGuideModal(ex, openMode);
           });
         }
@@ -14309,6 +14451,19 @@ body {
       }
     }
     
+    function syncGuideVideosPlayback() {
+      if (typeof document === "undefined") return;
+      const isDocVisible = document.visibilityState !== "hidden";
+      document.querySelectorAll("video[data-guide-video]").forEach(video => {
+        const insideHiddenContainer = Boolean(video.closest(".hidden"));
+        if (!isDocVisible || insideHiddenContainer) {
+          try { video.pause(); } catch (e) {}
+        } else if (video.paused) {
+          video.play?.().catch(() => {});
+        }
+      });
+    }
+    
     function renderAll() {
       store.ensureCurrentSessionDate();
       const state = store.state;
@@ -14351,6 +14506,7 @@ body {
       }
     
       updateFloatingTimerPill();
+      syncGuideVideosPlayback();
       if (powerSaveCtrl) powerSaveCtrl.sync({ reason: "render" });
     }
     
@@ -14795,12 +14951,15 @@ body {
     });
     
     document.addEventListener("visibilitychange", () => {
+      syncGuideVideosPlayback();
       if (document.visibilityState === "visible") {
         triggerThrottledAutoSync();
       }
     });
     
+    window.addEventListener("pagehide", syncGuideVideosPlayback);
     window.addEventListener("pageshow", () => {
+      syncGuideVideosPlayback();
       triggerThrottledAutoSync();
     });
     

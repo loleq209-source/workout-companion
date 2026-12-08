@@ -253,14 +253,11 @@ export function attachMediaErrorDetector(
   { ex, screen, store, issueStore, sync, modals, showToast, includeCornerFlag = true, reasonText }
 ) {
   if (!boxEl || !ex) return;
-  const imgEls = Array.from(boxEl.querySelectorAll("img"));
-  if (!imgEls.length) return;
 
   let handled = false;
-  const onBroken = imgEl => {
+  const triggerBroken = failedUrl => {
     if (handled) return;
     handled = true;
-    const failedUrl = imgEl.getAttribute("src") || "";
     activateMissingImagePlaceholder(boxEl, {
       ex,
       screen,
@@ -275,11 +272,56 @@ export function attachMediaErrorDetector(
     });
   };
 
-  for (const imgEl of imgEls) {
-    imgEl.addEventListener("error", () => onBroken(imgEl), { once: true });
+  const bindImgEl = imgEl => {
+    const onImgErr = () => {
+      const fallbackUrl = imgEl.dataset ? imgEl.dataset.fallbackFull : "";
+      if (fallbackUrl && imgEl.dataset.fallbackTried !== "1") {
+        imgEl.dataset.fallbackTried = "1";
+        imgEl.src = fallbackUrl;
+        imgEl.addEventListener("error", () => triggerBroken(imgEl.getAttribute("src") || ""), { once: true });
+        return;
+      }
+      triggerBroken(imgEl.getAttribute("src") || "");
+    };
+    imgEl.addEventListener("error", onImgErr, { once: true });
     if (imgEl.complete && imgEl.naturalWidth === 0) {
-      onBroken(imgEl);
-      break;
+      onImgErr();
+      return false;
     }
+    return true;
+  };
+
+  const videoEl = boxEl.querySelector("video[data-guide-video]");
+  if (videoEl) {
+    videoEl.addEventListener(
+      "error",
+      () => {
+        const fbAnim = videoEl.dataset ? videoEl.dataset.fallbackAnim : "";
+        const fbFull = videoEl.dataset ? videoEl.dataset.fallbackFull : "";
+        const nextSrc = fbAnim || fbFull;
+        if (nextSrc && videoEl.parentNode) {
+          const img = document.createElement("img");
+          img.setAttribute("data-ex-media-img", "1");
+          img.setAttribute("alt", ex.name || "");
+          img.className = "img-contain";
+          img.style.width = "100%";
+          img.style.height = "100%";
+          img.style.objectFit = "contain";
+          img.style.display = "block";
+          if (fbFull && nextSrc !== fbFull) img.dataset.fallbackFull = fbFull;
+          img.src = nextSrc;
+          videoEl.replaceWith(img);
+          bindImgEl(img);
+        } else {
+          triggerBroken(videoEl.getAttribute("src") || "");
+        }
+      },
+      { once: true }
+    );
+  }
+
+  const imgEls = Array.from(boxEl.querySelectorAll("img"));
+  for (const imgEl of imgEls) {
+    if (!bindImgEl(imgEl)) break;
   }
 }

@@ -452,11 +452,15 @@ body {
   cursor: zoom-in;
   border-bottom: 1px solid var(--border);
 }
-.unified-hero-media img {
+.unified-hero-media img,
+.unified-hero-media video {
   width: 100%;
   height: 100%;
   display: block;
   object-fit: contain;
+}
+.unified-hero-media video {
+  background: #000000;
 }
 .unified-hero-media img.img-cover,
 .unified-hero-media img.img-contain {
@@ -1245,10 +1249,11 @@ body {
   }
   .unified-hero-media {
     aspect-ratio: auto;
-    height: 226px;
+    height: 220px;
     background: #111318;
   }
   .unified-hero-media img,
+  .unified-hero-media video,
   .unified-hero-media img.img-cover,
   .unified-hero-media img.img-contain {
     width: 100%;
@@ -2111,6 +2116,28 @@ body {
 .hero-step-pill.active {
   background: rgba(163, 230, 53, 0.22);
   border-color: var(--accent);
+  color: var(--accent);
+}
+.hero-mode-toggle-btn {
+  position: absolute;
+  left: 7px;
+  bottom: 7px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 7px;
+  background: rgba(12, 14, 18, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #e2e8f0;
+  font-size: 10.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  z-index: 3;
+}
+.hero-mode-toggle-btn.is-anim {
+  background: rgba(163, 230, 53, 0.18);
+  border-color: rgba(163, 230, 53, 0.5);
   color: var(--accent);
 }
 .card-multi-step-tabs {

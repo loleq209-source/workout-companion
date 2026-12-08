@@ -45,6 +45,19 @@ function updateFloatingTimerPill() {
   }
 }
 
+function syncGuideVideosPlayback() {
+  if (typeof document === "undefined") return;
+  const isDocVisible = document.visibilityState !== "hidden";
+  document.querySelectorAll("video[data-guide-video]").forEach(video => {
+    const insideHiddenContainer = Boolean(video.closest(".hidden"));
+    if (!isDocVisible || insideHiddenContainer) {
+      try { video.pause(); } catch (e) {}
+    } else if (video.paused) {
+      video.play?.().catch(() => {});
+    }
+  });
+}
+
 function renderAll() {
   store.ensureCurrentSessionDate();
   const state = store.state;
@@ -87,6 +100,7 @@ function renderAll() {
   }
 
   updateFloatingTimerPill();
+  syncGuideVideosPlayback();
   if (powerSaveCtrl) powerSaveCtrl.sync({ reason: "render" });
 }
 
@@ -531,12 +545,15 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 document.addEventListener("visibilitychange", () => {
+  syncGuideVideosPlayback();
   if (document.visibilityState === "visible") {
     triggerThrottledAutoSync();
   }
 });
 
+window.addEventListener("pagehide", syncGuideVideosPlayback);
 window.addEventListener("pageshow", () => {
+  syncGuideVideosPlayback();
   triggerThrottledAutoSync();
 });
 

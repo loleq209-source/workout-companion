@@ -33,6 +33,8 @@ export function resolveAssetBase() {
   return "./";
 }
 
+export const VIDEO_GUIDE_IDS = new Set();
+
 export function getGuideMedia(exId) {
   const base = resolveAssetBase();
   // Custom exercises have no built-in WebP illustrations
@@ -53,7 +55,9 @@ export function getGuideMedia(exId) {
   return {
     frameCount,
     full: frameCount === 1 ? frames[0] : `${base}assets/guides/${exId}_full.webp`,
-    frames
+    frames,
+    anim: frameCount > 1 ? `${base}assets/guides/${exId}_anim.webp` : null,
+    video: VIDEO_GUIDE_IDS.has(exId) ? `${base}assets/videos/${exId}.mp4` : null
   };
 }
 
