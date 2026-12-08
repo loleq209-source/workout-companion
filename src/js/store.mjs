@@ -677,10 +677,11 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
       state.records[altEx.id] = {
         sets: setsArr,
         isCompleted: false,
+        skipped: false,
         rpe: null,
         preference: (curAltRec && curAltRec.preference) || null,
         preferenceNote: (curAltRec && curAltRec.preferenceNote) || "",
-        lastUpdatedDate: curAltRec && curAltRec.lastUpdatedDate ? curAltRec.lastUpdatedDate : ""
+        lastUpdatedDate: todayDate
       };
     }
 

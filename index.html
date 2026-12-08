@@ -8462,10 +8462,11 @@ body {
           state.records[altEx.id] = {
             sets: setsArr,
             isCompleted: false,
+            skipped: false,
             rpe: null,
             preference: (curAltRec && curAltRec.preference) || null,
             preferenceNote: (curAltRec && curAltRec.preferenceNote) || "",
-            lastUpdatedDate: curAltRec && curAltRec.lastUpdatedDate ? curAltRec.lastUpdatedDate : ""
+            lastUpdatedDate: todayDate
           };
         }
     
@@ -9585,12 +9586,70 @@ body {
       // Apply todayRoutine before checking records so we know today's routine date & items
       let routineChangedToNewerDate = false;
       if (data.todayRoutine && data.todayRoutine.date) {
-        const curDate = state.todayRoutine && state.todayRoutine.date ? state.todayRoutine.date : "";
-        if (!curDate || data.todayRoutine.date >= curDate) {
+        const curRoutine = state.todayRoutine;
+        const curDate = curRoutine && curRoutine.date ? curRoutine.date : "";
+        const hasLocalItems = Boolean(curRoutine && Array.isArray(curRoutine.items) && curRoutine.items.length > 0);
+        if (!curDate || data.todayRoutine.date > curDate || !hasLocalItems) {
           if (curDate && data.todayRoutine.date > curDate) {
             routineChangedToNewerDate = true;
           }
-          state.todayRoutine = data.todayRoutine;
+          state.todayRoutine = Object.assign({}, data.todayRoutine, {
+            items: Array.isArray(data.todayRoutine.items)
+              ? data.todayRoutine.items.map(it => (it ? Object.assign({}, it) : it))
+              : []
+          });
+        } else if (data.todayRoutine.date === curDate) {
+          // Same date: preserve user-swapped, extra, undoable, or locally progressed/completed slots
+          const incItems = Array.isArray(data.todayRoutine.items) ? data.todayRoutine.items : [];
+          const seenActiveIds = new Set();
+          const seenOriginIds = new Set();
+          const mergedItems = curRoutine.items.map((localIt, idx) => {
+            if (!localIt) return localIt;
+            const localId = localIt.id;
+            const localRec = localId && state.records ? state.records[localId] : null;
+            const hasLocalProgress = Boolean(
+              localRec &&
+                localRec.lastUpdatedDate === today &&
+                (localRec.isCompleted || localRec.skipped || (Array.isArray(localRec.sets) && localRec.sets.some(s => s && s.done)))
+            );
+            const hasLocalCustomization = Boolean(
+              localIt.swappedFrom || localIt.isExtra || localIt.undoItem || localIt.doneOffsetSets
+            );
+    
+            let chosen = Object.assign({}, localIt);
+            const incByIdx = incItems[idx];
+            const incMatch =
+              (incByIdx && ((incByIdx.swappedFrom || incByIdx.id) === (localIt.swappedFrom || localId) || incByIdx.id === localId))
+                ? incByIdx
+                : incItems.find(x => x && ((x.swappedFrom || x.id) === (localIt.swappedFrom || localId) || x.id === localId));
+    
+            if (!hasLocalCustomization && !hasLocalProgress && incMatch) {
+              chosen = Object.assign({}, incMatch);
+            } else if (incMatch && incMatch.id === chosen.id) {
+              // Safe metadata enrichment only when exercise ID matches
+              if (!chosen.progressionBadge && incMatch.progressionBadge) chosen.progressionBadge = incMatch.progressionBadge;
+              if (chosen.isProgression == null && incMatch.isProgression != null) chosen.isProgression = incMatch.isProgression;
+              if (!chosen.targetRpe && incMatch.targetRpe) chosen.targetRpe = incMatch.targetRpe;
+            }
+    
+            if (chosen && chosen.id) seenActiveIds.add(chosen.id);
+            if (chosen && (chosen.swappedFrom || chosen.id)) seenOriginIds.add(chosen.swappedFrom || chosen.id);
+            return chosen;
+          });
+    
+          incItems.forEach(incIt => {
+            if (!incIt || !incIt.id) return;
+            const origId = incIt.swappedFrom || incIt.id;
+            if (incIt.isExtra && !seenActiveIds.has(incIt.id) && !seenOriginIds.has(origId)) {
+              seenActiveIds.add(incIt.id);
+              seenOriginIds.add(origId);
+              mergedItems.push(Object.assign({}, incIt));
+            }
+          });
+    
+          state.todayRoutine = Object.assign({}, data.todayRoutine, curRoutine, {
+            items: mergedItems
+          });
         }
       }
     
@@ -9629,7 +9688,9 @@ body {
           if (driveBelongsToToday && !routineChangedToNewerDate) {
             const curDone = cur && Array.isArray(cur.sets) ? cur.sets.filter(s => s.done).length : 0;
             const incDone = Array.isArray(inc.sets) ? inc.sets.filter(s => s.done).length : 0;
-            if (!localHasTodayProgress || incDone >= curDone) {
+            const curCompleted = Boolean(cur && cur.isCompleted);
+            const incCompleted = Boolean(inc.isCompleted);
+            if (!localHasTodayProgress || incDone > curDone || (incDone === curDone && incCompleted && !curCompleted)) {
               state.records[exId] = Object.assign({}, inc, {
                 sets: Array.isArray(inc.sets) ? inc.sets.map(s => Object.assign({}, s)) : []
               });

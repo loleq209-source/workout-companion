@@ -2125,3 +2125,161 @@ test("Swap history overwrite, nextDayPlan, progressionBadge/targetRpe & manualRi
   assert.equal(histDay.exercises[0].swappedFrom, "home_deep_pushup");
   assert.equal(histDay.exercises.some(e => e.id === "home_deep_pushup"), false);
 });
+
+test("Swapped exercise stays swapped & completed across same-date Drive pull and Code.gs GET load", () => {
+  const today = getWorkoutDateStr();
+  const tomorrow = addDaysLocal(today, 1);
+
+  const rawTodayRoutine = {
+    date: today,
+    mode: "home",
+    items: [
+      { id: "home_deep_pushup", label: "푸시업 바 딥 푸시업", sets: 3, reps: "12회" },
+      { id: "home_kb_goblet_squat", label: "케틀벨 고블릿 스쿼트", sets: 3, reps: "10회" }
+    ]
+  };
+  const store = createStore(
+    makeMemoryStorage({
+      sessionDate: today,
+      todayRoutine: JSON.parse(JSON.stringify(rawTodayRoutine))
+    })
+  );
+
+  // 1. Swap exercise A (home_deep_pushup) -> B (home_kb_floor_2arm)
+  const swapped = store.replaceTodayRoutineExercise(0, "home_kb_floor_2arm", "variation");
+  assert.equal(swapped, true);
+
+  let items = store.getTodayRoutineExercises();
+  assert.equal(items[0].id, "home_kb_floor_2arm");
+  assert.equal(items[0].swappedFrom, "home_deep_pushup");
+
+  const altRecAfterSwap = store.state.records.home_kb_floor_2arm;
+  assert.equal(altRecAfterSwap.lastUpdatedDate, today);
+  assert.equal(altRecAfterSwap.skipped, false);
+  assert.equal(altRecAfterSwap.sets.length, items[0].defaultSets);
+
+  // 2. Complete all sets of replacement exercise B
+  const rec = store.getRecord(items[0], today);
+  rec.sets.forEach(s => { s.done = true; });
+  rec.isCompleted = true;
+  rec.rpe = 8;
+  rec.lastUpdatedDate = today;
+  upsertTodayHistory(store, today);
+  store.persistState();
+
+  // 3. Same-date Drive pull returning raw today_routine (still holding original A) + stale record for B
+  const pullRes = applyLoadedDriveData(
+    store,
+    {
+      ok: true,
+      todayRoutine: JSON.parse(JSON.stringify(rawTodayRoutine)),
+      records: {
+        home_kb_floor_2arm: {
+          sets: [
+            { weightKg: 16, reps: "10회", done: false },
+            { weightKg: 16, reps: "10회", done: false },
+            { weightKg: 16, reps: "10회", done: false }
+          ],
+          isCompleted: false,
+          rpe: null,
+          lastUpdatedDate: "2025-01-01"
+        },
+        home_deep_pushup: {
+          sets: [{ weightKg: 0, reps: "12회", done: false }],
+          isCompleted: false,
+          lastUpdatedDate: today
+        }
+      },
+      history: []
+    },
+    { today, silent: true }
+  );
+  assert.equal(pullRes, true);
+
+  // Assert B stays swapped and completed after same-date merge
+  items = store.getTodayRoutineExercises();
+  assert.equal(items[0].id, "home_kb_floor_2arm");
+  assert.equal(items[0].swappedFrom, "home_deep_pushup");
+  assert.equal(items.length, 2);
+  const recAfterPull = store.getRecord(items[0], today);
+  assert.equal(recAfterPull.isCompleted, true);
+  assert.equal(recAfterPull.sets.every(s => s.done), true);
+  assert.equal(recAfterPull.rpe, 8);
+
+  // 4. Verify Apps Script Code.gs preserves swapped todayRoutine even when raw today_routine_YYYY-MM-DD.json exists
+  const codePath = path.resolve(__dirname, "../../workout-drive-sync/Code.gs");
+  const src = fs.readFileSync(codePath, "utf8");
+  const driveFiles = new Map();
+  const makeMockFile = (id, name, initialText = "") => {
+    let text = initialText;
+    return {
+      getId: () => id,
+      getName: () => name,
+      isTrashed: () => false,
+      setTrashed: () => {},
+      setContent: s => { text = s; },
+      getLastUpdated: () => new Date(),
+      getBlob: () => ({ getDataAsString: () => text, getBytes: () => Buffer.from(text, "utf8") })
+    };
+  };
+  let fid = 1;
+  const iter = arr => { let i = 0; return { hasNext: () => i < arr.length, next: () => arr[i++] }; };
+  const folder = {
+    getFiles: () => iter([...driveFiles.values()]),
+    getFilesByName: name => iter([...driveFiles.values()].filter(f => f.getName() === name)),
+    getFolders: () => iter([]),
+    getFoldersByName: () => iter([]),
+    createFile: (name, content) => {
+      const f = makeMockFile(`f_${fid++}`, name, content);
+      driveFiles.set(name, f);
+      return f;
+    }
+  };
+  const ctx = {
+    Logger: { log: () => {} },
+    DriveApp: { getFolderById: () => folder, getFileById: () => null },
+    ContentService: { MimeType: { JSON: "JSON", TEXT: "TEXT" }, createTextOutput: s => ({ setMimeType: () => s }) },
+    MimeType: { JSON: "application/json", PLAIN_TEXT: "text/plain" },
+    Utilities: { formatDate: () => today },
+    HtmlService: {},
+    ScriptApp: {}
+  };
+  vm.runInNewContext(src, ctx);
+
+  // Put raw unswapped today_routine_YYYY-MM-DD.json in Drive
+  folder.createFile(`today_routine_${today}.json`, JSON.stringify(rawTodayRoutine));
+
+  const postRes = JSON.parse(ctx.doPost({
+    postData: {
+      contents: JSON.stringify({
+        updatedAt: new Date().toISOString(),
+        todayRoutine: store.state.todayRoutine,
+        records: store.state.records,
+        history: store.state.history,
+        log: buildWorkoutLogPayload(store, today)
+      })
+    }
+  }));
+  assert.equal(postRes.ok, true);
+
+  const loadRes = JSON.parse(ctx.doGet({ parameter: { action: "load" } }));
+  assert.equal(loadRes.ok, true);
+  assert.equal(loadRes.todayRoutine.date, today);
+  assert.equal(loadRes.todayRoutine.items[0].id, "home_kb_floor_2arm");
+  assert.equal(loadRes.todayRoutine.items[0].swappedFrom, "home_deep_pushup");
+  assert.equal(loadRes.records.home_kb_floor_2arm.isCompleted, true);
+
+  // 5. Verify newer-date todayRoutine DOES advance when date increases
+  applyLoadedDriveData(
+    store,
+    {
+      ok: true,
+      todayRoutine: { date: tomorrow, mode: "home", items: [{ id: "home_deep_pushup", label: "푸시업 바 딥 푸시업", sets: 3, reps: "12회" }] },
+      records: {},
+      history: []
+    },
+    { today: tomorrow, silent: true }
+  );
+  assert.equal(store.state.todayRoutine.date, tomorrow);
+  assert.equal(store.getTodayRoutineExercises()[0].id, "home_deep_pushup");
+});
