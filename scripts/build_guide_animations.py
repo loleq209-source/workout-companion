@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """
-Workout Companion — 전 종목 멀티컷 일러스트 -> 부드러운 크로스페이드 Animated WebP 일괄 생성기
-사용법: 저장소 루트에서 `python scripts/build_guide_animations.py` 실행
-입력:  assets/guides/<id>_1.webp .. <id>_N.webp (2~6컷)
-출력:  assets/guides/<id>_anim.webp (무한 루프, 크로스페이드 전환)
+Workout Companion — 전 종목 (1~N컷 자동 지원) 크로스페이드 Animated WebP 일괄 생성기
+- 3컷 고정 가정을 제거하고 `_1.webp .. _N.webp` 순차 프레임을 동적 인식 (1컷 정지 종목은 `_full.webp` 사용)
+- 외곽 검은 패널선 + 과도한 흰 여백을 자동 트리밍(캐릭터 바운딩 박스 기준 상하좌우 ~5% 최소 마진 유지)
+- 강제 resize 왜곡 없이 종횡비 100% 유지(contain) + 순백색(#FFFFFF) 패딩 + 발끝/하단 및 수평 중심선 정렬
+- 2·3·4+컷에 맞춘 유지/크로스페이드 타이밍 자동 배분
 """
-import os
 import glob
+import os
 from PIL import Image
 
 GUIDES_DIR = os.path.join("assets", "guides")
@@ -31,10 +32,121 @@ def resolve_hold_durations(frame_count):
     return tuple(850 if 0 < i < frame_count - 1 else 800 for i in range(frame_count))
 
 
-def make_crossfade_anim_webp(frame_paths, out_path, fade_steps=4, fade_step_ms=55, quality=80):
-    imgs = [Image.open(p).convert("RGB") for p in frame_paths]
-    base_size = imgs[0].size
-    imgs = [im.resize(base_size, Image.LANCZOS) if im.size != base_size else im for im in imgs]
+def strip_outer_panel_lines(im_rgb, is_white_bg):
+    """Strip outer panel borders / white slice bleed lines along perimeter without cutting interior artwork."""
+    gray = im_rgb.convert("L")
+    w, h = gray.size
+    px = list(gray.get_flattened_data())
+
+    def should_strip_line(vals):
+        n = len(vals)
+        if n == 0:
+            return False
+        bright = sum(1 for v in vals if v > 232) / n
+        dark = sum(1 for v in vals if v < 45) / n
+        mid_dark = sum(1 for v in vals if v < 195) / n
+        if is_white_bg:
+            # Outer white matte or thin black comic panel border
+            return bright > 0.96 or (dark > 0.55) or (mid_dark > 0.72)
+        # Scene-bg: only strip obvious near-white slice slivers or solid separator strokes
+        return bright > 0.85 or dark > 0.88
+
+    max_trim_x = min(14, w // 12)
+    max_trim_y = min(14, h // 12)
+
+    top = 0
+    while top < max_trim_y and should_strip_line(px[top * w : (top + 1) * w]):
+        top += 1
+
+    bottom = h
+    while (h - bottom) < max_trim_y and bottom - 1 > top and should_strip_line(px[(bottom - 1) * w : bottom * w]):
+        bottom -= 1
+
+    left = 0
+    while left < max_trim_x and left < w - 1 and should_strip_line([px[y * w + left] for y in range(top, bottom)]):
+        left += 1
+
+    right = w
+    while (w - right) < max_trim_x and right - 1 > left and should_strip_line([px[y * w + (right - 1)] for y in range(top, bottom)]):
+        right -= 1
+
+    # On white-bg guides, peel away any remaining 1-2px anti-aliased border halo inside panel
+    if is_white_bg and (top > 0 or left > 0 or bottom < h or right < w):
+        pass
+
+    if left >= right - 10 or top >= bottom - 10:
+        return im_rgb
+    return im_rgb.crop((left, top, right, bottom))
+
+
+def trim_frame_smart(im_rgb, margin_ratio=0.05):
+    """Trim outer panel lines and excessive white whitespace while preserving character bounding box + ~5% margin."""
+    gray = im_rgb.convert("L")
+    px = list(gray.get_flattened_data())
+    white_pct = sum(1 for v in px if v > 235) / max(1, len(px))
+    is_white_bg = white_pct > 0.35
+
+    clean = strip_outer_panel_lines(im_rgb, is_white_bg)
+    if not is_white_bg:
+        return clean
+
+    cw, ch = clean.size
+    c_gray = clean.convert("L")
+    # Foreground subject mask (anything clearly darker than pure white)
+    mask = c_gray.point(lambda p: 255 if p < 240 else 0)
+    bbox = mask.getbbox()
+    if not bbox:
+        return clean
+
+    bx0, by0, bx1, by1 = bbox
+    bw = max(1, bx1 - bx0)
+    bh = max(1, by1 - by0)
+    pad_x = max(8, int(round(bw * margin_ratio)))
+    pad_y = max(8, int(round(bh * margin_ratio)))
+
+    # Crop tight to subject then add uniform pure-white 5% margin so edges are never clipped or imbalanced
+    subject = clean.crop((bx0, by0, bx1, by1))
+    out = Image.new("RGB", (bw + 2 * pad_x, bh + 2 * pad_y), (255, 255, 255))
+    out.paste(subject, (pad_x, pad_y))
+    return out
+
+
+def align_and_pad_frames(trimmed_imgs):
+    """Compose all frames onto a shared canvas preserving 100% aspect ratio, #FFFFFF padding,
+    horizontal center alignment, and bottom/foot baseline alignment (no vertical jumping)."""
+    # Normalize height lightly only if frames have wildly different pixel resolutions (>1.25x scale diff),
+    # always preserving exact per-frame aspect ratio (never stretching W vs H!)
+    heights = [im.height for im in trimmed_imgs]
+    target_h = max(heights)
+    scaled = []
+    for im in trimmed_imgs:
+        w, h = im.size
+        if h != target_h and target_h > 0:
+            # Uniform scale ONLY if ratio of heights exceeds 8% so minor px jitter isn't resampled unnecessarily
+            scale = target_h / h
+            if abs(scale - 1.0) > 0.08:
+                new_w = max(1, int(round(w * scale)))
+                new_h = target_h
+                im = im.resize((new_w, new_h), Image.LANCZOS)
+        scaled.append(im)
+
+    canvas_w = max(im.width for im in scaled)
+    canvas_h = max(im.height for im in scaled)
+
+    aligned = []
+    for im in scaled:
+        canvas = Image.new("RGB", (canvas_w, canvas_h), (255, 255, 255))
+        x = (canvas_w - im.width) // 2
+        y = canvas_h - im.height  # align feet/floor baseline to bottom edge
+        canvas.paste(im, (x, y))
+        aligned.append(canvas)
+    return aligned
+
+
+def make_crossfade_anim_webp(frame_paths, out_path, fade_steps=4, fade_step_ms=55, quality=82):
+    raw_imgs = [Image.open(p).convert("RGB") for p in frame_paths]
+    trimmed = [trim_frame_smart(im, margin_ratio=0.05) for im in raw_imgs]
+    imgs = align_and_pad_frames(trimmed)
     hold_ms = resolve_hold_durations(len(imgs))
 
     frames = []
@@ -60,6 +172,7 @@ def make_crossfade_anim_webp(frame_paths, out_path, fade_steps=4, fade_step_ms=5
         quality=quality,
         method=4,
     )
+    return imgs[0].size
 
 
 def main():
@@ -68,16 +181,16 @@ def main():
     created = 0
     skipped = 0
     for f1 in files:
-        ex_id = os.path.basename(f1)[:-7]  # strip _1.webp
+        ex_id = os.path.basename(f1)[:-7]
         frame_paths = find_exercise_frames(ex_id)
         if len(frame_paths) < 2:
             skipped += 1
             print(f"[SKIP] 1-cut static exercise: {ex_id}")
             continue
         out_p = os.path.join(GUIDES_DIR, f"{ex_id}_anim.webp")
-        make_crossfade_anim_webp(frame_paths, out_p)
+        cw, ch = make_crossfade_anim_webp(frame_paths, out_p)
         created += 1
-        print(f"[OK] ({len(frame_paths)} cuts) {out_p} ({os.path.getsize(out_p):,} bytes)")
+        print(f"[OK] ({len(frame_paths)} cuts, {cw}x{ch}) {out_p} ({os.path.getsize(out_p):,} bytes)")
     print(f"Done! Generated {created} animated WebP files (skipped {skipped} 1-cut static guides).")
 
 

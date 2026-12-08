@@ -457,27 +457,54 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
     let heroInnerHtml = "";
     let cardMediaUrl = "";
     const hasHybridAnim = Boolean(media && (media.video || media.anim));
+    const stepLabels = Array.from({ length: frameCount }, (_, i) => {
+      const p = phases[i];
+      if (p && p.title) return p.title;
+      const st = Array.isArray(ex.steps) && ex.steps[i] ? ex.steps[i] : "";
+      return st ? st.slice(0, 14) : `${i + 1}단계`;
+    });
+
     if (media) {
       if (hasHybridAnim && cardGuideMode === "anim") {
-        if (media.video) {
-          cardMediaUrl = media.video;
-          heroInnerHtml = `
-            <video class="guide-hero-video" data-guide-video="1" data-fallback-anim="${media.anim || media.full}" data-fallback-full="${media.full}" src="${media.video}" poster="${media.frames[0] || media.full}" autoplay loop muted playsinline preload="metadata"></video>
-            <span class="hero-step-badge">🎬 AI 영상</span>
-            ${renderFlagButtonHtml(ex, store.issueReports, { screen: "card", imageUrlOrPath: media.full, extraClass: "flag-overlay-corner" })}
-            <button type="button" data-card-hero-mode="still" class="btn-tap hero-mode-toggle-btn">${frameCount > 1 ? `${frameCount}컷 보기` : "정지컷 보기"}</button>
-            <span style="position:absolute; right:8px; bottom:8px; font-size:10px; font-weight:800; background:rgba(0,0,0,0.8); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:6px; padding:2px 7px;">🔍 크게 보기</span>
-          `;
-        } else {
-          cardMediaUrl = media.anim;
-          heroInnerHtml = `
-            <img data-ex-media-img="1" data-guide-anim="1" data-fallback-full="${media.full}" src="${media.anim}" alt="${ex.name} 애니메이션 가이드" loading="lazy" class="img-contain">
-            <span class="hero-step-badge">🎞️ 애니메이션</span>
-            ${renderFlagButtonHtml(ex, store.issueReports, { screen: "card", imageUrlOrPath: media.full, extraClass: "flag-overlay-corner" })}
-            <button type="button" data-card-hero-mode="still" class="btn-tap hero-mode-toggle-btn">${frameCount}컷 보기</button>
-            <span style="position:absolute; right:8px; bottom:8px; font-size:10px; font-weight:800; background:rgba(0,0,0,0.8); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:6px; padding:2px 7px;">🔍 크게 보기</span>
-          `;
-        }
+        const animStageMedia = media.video
+          ? `<video class="guide-hero-video" data-guide-video="1" data-fallback-anim="${media.anim || media.full}" data-fallback-full="${media.full}" src="${media.video}" poster="${media.frames[0] || media.full}" autoplay loop muted playsinline preload="metadata"></video>
+             <span class="hero-step-badge">🎬 AI 영상</span>`
+          : `<img data-ex-media-img="1" data-guide-anim="1" data-fallback-full="${media.full}" src="${media.anim}" alt="${ex.name} 애니메이션 가이드" loading="lazy" class="img-contain">
+             <span class="hero-step-badge">🎞️ 애니메이션</span>`;
+        cardMediaUrl = media.video || media.anim;
+
+        const railHtml =
+          frameCount > 1
+            ? `
+            <div class="hero-anim-rail" aria-label="동작 단계 바로보기">
+              ${media.frames
+                .map(
+                  (fUrl, i) => `
+                <button type="button" class="btn-tap hero-rail-item" data-card-rail-step="${i}" title="${i + 1}단계: ${escHtml(stepLabels[i])}">
+                  <img class="hero-rail-thumb" src="${fUrl}" alt="${i + 1}단계" loading="lazy">
+                  <div class="hero-rail-meta">
+                    <span class="hero-rail-num">${i + 1}/${frameCount}단계</span>
+                    <span class="hero-rail-title">${escHtml(stepLabels[i])}</span>
+                  </div>
+                </button>
+              `
+                )
+                .join("")}
+            </div>
+          `
+            : "";
+
+        heroInnerHtml = `
+          <div class="hero-anim-split ${frameCount <= 1 ? "is-landscape" : ""}" data-hero-split="1">
+            <div class="hero-anim-stage">
+              ${animStageMedia}
+              ${renderFlagButtonHtml(ex, store.issueReports, { screen: "card", imageUrlOrPath: media.full, extraClass: "flag-overlay-corner" })}
+              <button type="button" data-card-hero-mode="still" class="btn-tap hero-mode-toggle-btn">${frameCount > 1 ? `${frameCount}컷 보기` : "정지컷 보기"}</button>
+              <span style="position:absolute; right:8px; bottom:8px; font-size:10px; font-weight:800; background:rgba(0,0,0,0.8); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:6px; padding:2px 7px; z-index:2;">🔍 확대</span>
+            </div>
+            ${railHtml}
+          </div>
+        `;
       } else if (frameCount === 1) {
         cardMediaUrl = media.frames[0] || media.full;
         heroInnerHtml = `
@@ -487,30 +514,33 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
           ${hasHybridAnim ? `<button type="button" data-card-hero-mode="anim" class="btn-tap hero-mode-toggle-btn is-anim">▶ 애니메이션</button>` : ""}
           <span style="position:absolute; right:8px; bottom:8px; font-size:10px; font-weight:800; background:rgba(0,0,0,0.8); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:6px; padding:2px 7px;">🔍 자세 크게 보기</span>
         `;
-      } else if (frameCount === 2) {
-        cardMediaUrl = media.full;
-        heroInnerHtml = `
-          <div class="hero-2up-grid">
-            <div class="hero-2up-cell">
-              <img data-ex-media-img="1" src="${media.frames[0]}" alt="${ex.name} 1단계" loading="eager">
-              <span class="hero-step-badge">1</span>
-            </div>
-            <div class="hero-2up-cell">
-              <img data-ex-media-img="1" src="${media.frames[1]}" alt="${ex.name} 2단계" loading="eager">
-              <span class="hero-step-badge">2</span>
-            </div>
-          </div>
-          ${renderFlagButtonHtml(ex, store.issueReports, { screen: "card", imageUrlOrPath: cardMediaUrl, extraClass: "flag-overlay-corner" })}
-          ${hasHybridAnim ? `<button type="button" data-card-hero-mode="anim" class="btn-tap hero-mode-toggle-btn is-anim">▶ 애니메이션</button>` : ""}
-          <span style="position:absolute; right:8px; bottom:8px; font-size:10px; font-weight:800; background:rgba(0,0,0,0.8); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:6px; padding:2px 7px;">🔍 단계별 확대</span>
-        `;
-      } else if (frameCount >= 4) {
+      } else {
         const isStepFocus = cardStepIdx >= 0 && cardStepIdx < frameCount;
         cardMediaUrl = isStepFocus ? media.frames[cardStepIdx] || media.full : media.full;
         const activeStepPhase = isStepFocus ? phases[cardStepIdx] || null : null;
+        const stillContent =
+          !isStepFocus && frameCount <= 3
+            ? `
+              <div class="hero-multi-grid" style="--cols:${frameCount};">
+                ${media.frames
+                  .map(
+                    (fUrl, i) => `
+                  <div class="hero-multi-cell">
+                    <img data-ex-media-img="1" src="${fUrl}" alt="${ex.name} ${i + 1}단계" loading="eager">
+                    <span class="hero-step-badge">${i + 1}</span>
+                  </div>
+                `
+                  )
+                  .join("")}
+              </div>
+            `
+            : `
+              <img data-ex-media-img="1" src="${cardMediaUrl}" alt="${ex.name} ${isStepFocus ? `${cardStepIdx + 1}단계` : `전체 ${frameCount}컷 동작`}" loading="eager" class="img-contain">
+              <span class="hero-step-badge">${isStepFocus ? `${cardStepIdx + 1}/${frameCount}${activeStepPhase ? ` · ${activeStepPhase.title}` : ""}` : `전체 ${frameCount}컷`}</span>
+            `;
+
         heroInnerHtml = `
-          <img data-ex-media-img="1" src="${cardMediaUrl}" alt="${ex.name} ${isStepFocus ? `${cardStepIdx + 1}단계` : `전체 ${frameCount}컷 동작`}" loading="eager" class="img-contain">
-          <span class="hero-step-badge">${isStepFocus ? `${cardStepIdx + 1}/${frameCount}${activeStepPhase ? ` · ${activeStepPhase.title}` : ""}` : `전체 ${frameCount}컷`}</span>
+          ${stillContent}
           ${renderFlagButtonHtml(ex, store.issueReports, { screen: "card", imageUrlOrPath: cardMediaUrl, extraClass: "flag-overlay-corner" })}
           <div class="hero-step-bar">
             ${hasHybridAnim ? `<button type="button" class="btn-tap hero-step-pill" data-card-hero-mode="anim" title="애니메이션으로 돌아가기">▶ 애니</button>` : ""}
@@ -520,15 +550,7 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
             `).join("")}
             <button type="button" class="btn-tap hero-step-pill ${cardAutoPlaying ? "active" : ""}" data-card-hero-play="1" aria-label="단계 자동 재생">${cardAutoPlaying ? "⏸" : "▶"}</button>
           </div>
-          <span style="position:absolute; right:8px; bottom:8px; font-size:10px; font-weight:800; background:rgba(0,0,0,0.8); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:6px; padding:2px 7px;">🔍 전체 ${frameCount}컷</span>
-        `;
-      } else {
-        cardMediaUrl = media.full;
-        heroInnerHtml = `
-          <img data-ex-media-img="1" src="${cardMediaUrl}" alt="${ex.name} 3컷 동작" loading="eager" class="img-contain">
-          ${renderFlagButtonHtml(ex, store.issueReports, { screen: "card", imageUrlOrPath: cardMediaUrl, extraClass: "flag-overlay-corner" })}
-          ${hasHybridAnim ? `<button type="button" data-card-hero-mode="anim" class="btn-tap hero-mode-toggle-btn is-anim">▶ 애니메이션</button>` : ""}
-          <span style="position:absolute; right:8px; bottom:8px; font-size:10px; font-weight:800; background:rgba(0,0,0,0.8); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:6px; padding:2px 7px;">🔍 단계별 재생·확대</span>
+          <span style="position:absolute; right:8px; bottom:8px; font-size:10px; font-weight:800; background:rgba(0,0,0,0.8); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:6px; padding:2px 7px; z-index:2;">🔍 크게 보기</span>
         `;
       }
     }
@@ -706,9 +728,45 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
         e.stopPropagation();
         stopCardGuideAutoPlay();
         cardGuideMode = btn.dataset.cardHeroMode === "still" ? "still" : "anim";
+        if (cardGuideMode === "still") cardStepIdx = -1;
         renderFocusedCard();
       });
     });
+
+    container.querySelectorAll("[data-card-rail-step]").forEach(btn => {
+      btn.addEventListener("click", e => {
+        e.stopPropagation();
+        stopCardGuideAutoPlay();
+        cardGuideMode = "still";
+        cardStepIdx = Number(btn.dataset.cardRailStep) || 0;
+        renderFocusedCard();
+      });
+    });
+
+    const splitEl = container.querySelector('[data-hero-split="1"]');
+    if (splitEl) {
+      const updateOrientation = (w, h) => {
+        if (!w || !h) return;
+        const isLandscape = w / h >= 1.15;
+        splitEl.classList.toggle("is-landscape", isLandscape);
+      };
+      const animImg = splitEl.querySelector("img[data-guide-anim]");
+      if (animImg) {
+        if (animImg.complete && animImg.naturalWidth > 0) {
+          updateOrientation(animImg.naturalWidth, animImg.naturalHeight);
+        } else {
+          animImg.addEventListener("load", () => updateOrientation(animImg.naturalWidth, animImg.naturalHeight), { once: true });
+        }
+      }
+      const animVid = splitEl.querySelector("video[data-guide-video]");
+      if (animVid) {
+        if (animVid.videoWidth > 0) {
+          updateOrientation(animVid.videoWidth, animVid.videoHeight);
+        } else {
+          animVid.addEventListener("loadedmetadata", () => updateOrientation(animVid.videoWidth, animVid.videoHeight), { once: true });
+        }
+      }
+    }
 
     container.querySelectorAll("[data-card-hero-step]").forEach(btn => {
       btn.addEventListener("click", e => {
@@ -773,12 +831,12 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
       }
 
       imgWrap.addEventListener("click", e => {
-        if (e.target.closest('[data-flag-btn="1"], [data-missing-img-save="1"], [data-card-hero-step], [data-card-hero-play], [data-card-hero-mode]')) return;
+        if (e.target.closest('[data-flag-btn="1"], [data-missing-img-save="1"], [data-card-hero-step], [data-card-hero-play], [data-card-hero-mode], [data-card-rail-step]')) return;
         const fc = media ? (media.frameCount || (Array.isArray(media.frames) ? media.frames.length : 1)) : 3;
         const hasHybrid = Boolean(media && (media.video || media.anim));
         const openMode = hasHybrid && cardGuideMode === "anim"
           ? "anim"
-          : (fc <= 1 || (fc >= 4 && cardStepIdx >= 0) ? "frame" : "full");
+          : (fc <= 1 || cardStepIdx >= 0 ? "frame" : "full");
         modals.openExerciseGuideModal(ex, openMode);
       });
     }

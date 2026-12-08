@@ -115,11 +115,11 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
 
     const zoomMediaInner = isAnimMode
       ? media.video
-        ? `<video data-guide-video="1" data-fallback-anim="${media.anim || media.full}" data-fallback-full="${media.full}" src="${media.video}" poster="${media.frames[0] || media.full}" autoplay loop muted playsinline preload="metadata" style="width:100%; height:100%; object-fit:contain; display:block; background:#000;"></video>
+        ? `<video data-guide-video="1" data-fallback-anim="${media.anim || media.full}" data-fallback-full="${media.full}" src="${media.video}" poster="${media.frames[0] || media.full}" autoplay loop muted playsinline preload="metadata" style="width:100%; height:100%; object-fit:contain; display:block; background:#ffffff;"></video>
            <span style="position:absolute; top:8px; left:8px; background:rgba(0,0,0,0.78); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:8px; padding:2px 8px; font-size:10.5px; font-weight:800;">🎬 AI 영상</span>`
-        : `<img data-ex-media-img="1" data-guide-anim="1" data-fallback-full="${media.full}" src="${media.anim}" alt="${ex.name} 애니메이션 가이드" loading="lazy" style="width:100%; height:100%; object-fit:contain; display:block;">
+        : `<img data-ex-media-img="1" data-guide-anim="1" data-fallback-full="${media.full}" src="${media.anim}" alt="${ex.name} 애니메이션 가이드" loading="lazy" style="width:100%; height:100%; object-fit:contain; display:block; background:#ffffff;">
            <span style="position:absolute; top:8px; left:8px; background:rgba(0,0,0,0.78); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:8px; padding:2px 8px; font-size:10.5px; font-weight:800;">🎞️ 애니메이션</span>`
-      : `<img data-ex-media-img="1" src="${currentMediaSrc}" alt="${ex.name}" style="width:100%; height:100%; object-fit:contain; display:block;">
+      : `<img data-ex-media-img="1" src="${currentMediaSrc}" alt="${ex.name}" style="width:100%; height:100%; object-fit:contain; display:block; background:#ffffff;">
          <span style="position:absolute; top:8px; left:8px; background:rgba(0,0,0,0.78); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:8px; padding:2px 8px; font-size:10.5px; font-weight:800;">
            ${frameCount <= 1 ? (activePhase ? `1단계 · ${activePhase.title}` : "핵심 자세") : guideViewMode === "full" ? `전체 ${frameCount}컷 보기` : `${guideFrameIdx + 1}/${frameCount}단계${activePhase ? ` · ${activePhase.title}` : ""}`}
          </span>`;
@@ -130,8 +130,8 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
       ${
         currentMediaSrc
           ? `
-        <div style="background:#000; border:1px solid var(--border); border-radius:14px; overflow:hidden;">
-          <div id="zoomGuideMediaBox" style="position:relative; width:100%; aspect-ratio:16/9; display:flex; align-items:center; justify-content:center;">
+        <div style="background:#ffffff; border:1px solid var(--border); border-radius:14px; overflow:hidden;">
+          <div id="zoomGuideMediaBox" style="position:relative; width:100%; height:min(340px, 44vh); min-height:200px; background:#ffffff; display:flex; align-items:center; justify-content:center;">
             ${zoomMediaInner}
           </div>
           ${
