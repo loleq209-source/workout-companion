@@ -529,12 +529,12 @@ export function renderSyncTab(store, opts = {}) {
     powerBtn.className = `btn-tap badge ${pwrOn ? "badge-lime" : "badge-amber"}`;
     if (powerHint) {
       powerHint.textContent = pwrOn
-        ? "대시보드·기록 화면 및 90초 미조작 시 자동 절전 전환 (타이머 동작 중 유지)"
+        ? "타이머 동작 중 유지 · 무조작 5분 시 화면 켜짐 해제(Doze) · 15분 시 자동 종료"
         : "앱이 켜진 동안 화면 꺼짐을 방지합니다 (배터리 소모 증가)";
     }
   }
 
-  const blackoutSec = typeof store.state.idleBlackoutSec === "number" ? store.state.idleBlackoutSec : 180;
+  const blackoutSec = typeof store.state.idleBlackoutSec === "number" ? store.state.idleBlackoutSec : 300;
   const pwrOn = store.state.autoPowerSave !== false;
   const blackoutBadge = document.getElementById("idleBlackoutStatusBadge");
   if (blackoutBadge) {

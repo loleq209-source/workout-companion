@@ -94,14 +94,47 @@ export function syncNativeSoundEnabled(soundEnabled = true) {
   } catch (e) {}
 }
 
-export function syncNativePowerSave(keepScreenOn = false, autoPowerSave = true) {
+export function syncNativePowerSave(keepScreenOn = false, autoPowerSave = true, stage1Sec = 300) {
   if (!hasAndroidBridge()) return;
   const b = window.AndroidBridge;
   try {
+    if (typeof b.setPowerSaveIdleTimeoutSec === "function" && Number.isFinite(Number(stage1Sec))) {
+      b.setPowerSaveIdleTimeoutSec(Number(stage1Sec));
+    }
     if (typeof b.setPowerSaveConfig === "function") {
       b.setPowerSaveConfig(Boolean(keepScreenOn), Boolean(autoPowerSave));
     } else if (typeof b.setKeepScreenOn === "function") {
       b.setKeepScreenOn(Boolean(keepScreenOn));
+    }
+  } catch (e) {}
+}
+
+export function syncNativeTimerActive(timerActive = false) {
+  if (!hasAndroidBridge()) return;
+  const b = window.AndroidBridge;
+  try {
+    if (typeof b.setTimerActive === "function") {
+      b.setTimerActive(Boolean(timerActive));
+    }
+  } catch (e) {}
+}
+
+export function syncNativeUserInteraction() {
+  if (!hasAndroidBridge()) return;
+  const b = window.AndroidBridge;
+  try {
+    if (typeof b.reportUserInteraction === "function") {
+      b.reportUserInteraction();
+    }
+  } catch (e) {}
+}
+
+export function syncNativeSyncInProgress(inProgress = false) {
+  if (!hasAndroidBridge()) return;
+  const b = window.AndroidBridge;
+  try {
+    if (typeof b.setSyncInProgress === "function") {
+      b.setSyncInProgress(Boolean(inProgress));
     }
   } catch (e) {}
 }

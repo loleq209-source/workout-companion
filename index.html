@@ -2065,34 +2065,6 @@ body {
   cursor: not-allowed;
 }
 
-/* Stage 2 Pure Blackout Power-Save Curtain */
-.blackout-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 3000;
-  background: #000000;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-  cursor: pointer;
-}
-.blackout-clock {
-  font-size: 38px;
-  font-weight: 300;
-  letter-spacing: 2px;
-  color: rgba(148, 163, 184, 0.24);
-}
-.blackout-hint {
-  font-size: 11.5px;
-  font-weight: 700;
-  color: rgba(148, 163, 184, 0.28);
-}
-
 /* Variable 1-6 Frame Hero Media & 4+ Step Compact Selector */
 .hero-2up-grid {
   width: 100%;
@@ -2415,21 +2387,21 @@ body {
         </div>
         <div class="row-between">
           <div style="min-width:0; padding-right:8px;">
-            <div style="font-size: 12.5px; font-weight: 700; color: var(--text-soft);">🔋 자동 절전 (유휴 시 화면 꺼짐)</div>
-            <div id="powerSaveHint" style="font-size: 10.5px; color: var(--text-muted); margin-top: 1px;">타이머 작동·운동 카드 90초 내 화면 유지, 유휴 시 자동 절전 전환</div>
+            <div style="font-size: 12.5px; font-weight: 700; color: var(--text-soft);">🔋 자동 절전 (시스템 화면 꺼짐·절전)</div>
+            <div id="powerSaveHint" style="font-size: 10.5px; color: var(--text-muted); margin-top: 1px;">타이머 작동 중 유지 · 5분 무조작 시 화면 꺼짐 · 15분 시 자동 종료</div>
           </div>
           <button id="autoPowerSaveToggleBtn" type="button" class="btn-tap badge badge-lime" style="padding: 5px 12px; font-size: 11.5px; flex-shrink:0;">켜짐 (ON)</button>
         </div>
         <div class="stack-1" style="padding: 2px 0 4px;">
           <div class="row-between">
-            <span style="font-size: 11.5px; font-weight: 700; color: var(--text-muted);">🌙 무조작 자동 화면끄기 대기 시간</span>
-            <span id="idleBlackoutStatusBadge" class="badge badge-muted" style="font-size: 10px;">3분</span>
+            <span style="font-size: 11.5px; font-weight: 700; color: var(--text-muted);">🌙 무조작 화면꺼짐 허용 시간</span>
+            <span id="idleBlackoutStatusBadge" class="badge badge-muted" style="font-size: 10px;">5분</span>
           </div>
           <div id="idleBlackoutPresetRow" class="row-gap" style="gap: 5px; flex-wrap: wrap;">
             <button type="button" class="btn-tap badge badge-muted" data-blackout-sec="60" style="padding: 5px 10px; font-size: 11px;">1분</button>
             <button type="button" class="btn-tap badge badge-muted" data-blackout-sec="120" style="padding: 5px 10px; font-size: 11px;">2분</button>
-            <button type="button" class="btn-tap badge badge-lime" data-blackout-sec="180" style="padding: 5px 10px; font-size: 11px;">3분</button>
-            <button type="button" class="btn-tap badge badge-muted" data-blackout-sec="300" style="padding: 5px 10px; font-size: 11px;">5분</button>
+            <button type="button" class="btn-tap badge badge-muted" data-blackout-sec="180" style="padding: 5px 10px; font-size: 11px;">3분</button>
+            <button type="button" class="btn-tap badge badge-lime" data-blackout-sec="300" style="padding: 5px 10px; font-size: 11px;">5분</button>
             <button type="button" class="btn-tap badge badge-muted" data-blackout-sec="0" style="padding: 5px 10px; font-size: 11px;">사용 안 함</button>
           </div>
         </div>
@@ -2774,12 +2746,6 @@ body {
         <button id="issueReportSaveBtn" type="button" class="btn-tap issue-save-btn" style="flex: 1; height: 44px;">저장</button>
       </div>
     </div>
-  </div>
-
-  <!-- Stage 2 Power-Save Blackout Curtain (#000000) -->
-  <div id="blackoutOverlay" class="blackout-overlay hidden" role="button" tabindex="0" aria-label="절전 모드 해제: 화면을 터치하면 복귀">
-    <div id="blackoutClock" class="blackout-clock tabular-nums">00:00</div>
-    <div class="blackout-hint">화면을 터치하면 복귀</div>
   </div>
 
   <script>
@@ -6424,14 +6390,47 @@ body {
       } catch (e) {}
     }
     
-    function syncNativePowerSave(keepScreenOn = false, autoPowerSave = true) {
+    function syncNativePowerSave(keepScreenOn = false, autoPowerSave = true, stage1Sec = 300) {
       if (!hasAndroidBridge()) return;
       const b = window.AndroidBridge;
       try {
+        if (typeof b.setPowerSaveIdleTimeoutSec === "function" && Number.isFinite(Number(stage1Sec))) {
+          b.setPowerSaveIdleTimeoutSec(Number(stage1Sec));
+        }
         if (typeof b.setPowerSaveConfig === "function") {
           b.setPowerSaveConfig(Boolean(keepScreenOn), Boolean(autoPowerSave));
         } else if (typeof b.setKeepScreenOn === "function") {
           b.setKeepScreenOn(Boolean(keepScreenOn));
+        }
+      } catch (e) {}
+    }
+    
+    function syncNativeTimerActive(timerActive = false) {
+      if (!hasAndroidBridge()) return;
+      const b = window.AndroidBridge;
+      try {
+        if (typeof b.setTimerActive === "function") {
+          b.setTimerActive(Boolean(timerActive));
+        }
+      } catch (e) {}
+    }
+    
+    function syncNativeUserInteraction() {
+      if (!hasAndroidBridge()) return;
+      const b = window.AndroidBridge;
+      try {
+        if (typeof b.reportUserInteraction === "function") {
+          b.reportUserInteraction();
+        }
+      } catch (e) {}
+    }
+    
+    function syncNativeSyncInProgress(inProgress = false) {
+      if (!hasAndroidBridge()) return;
+      const b = window.AndroidBridge;
+      try {
+        if (typeof b.setSyncInProgress === "function") {
+          b.setSyncInProgress(Boolean(inProgress));
         }
       } catch (e) {}
     }
@@ -6570,6 +6569,9 @@ body {
     __exp.hasGasBridge = hasGasBridge;
     __exp.syncNativeSoundEnabled = syncNativeSoundEnabled;
     __exp.syncNativePowerSave = syncNativePowerSave;
+    __exp.syncNativeTimerActive = syncNativeTimerActive;
+    __exp.syncNativeUserInteraction = syncNativeUserInteraction;
+    __exp.syncNativeSyncInProgress = syncNativeSyncInProgress;
     __exp.syncNativeScreenDim = syncNativeScreenDim;
     __exp.triggerNativeTimer = triggerNativeTimer;
     __exp.cancelNativeTimer = cancelNativeTimer;
@@ -6585,172 +6587,126 @@ body {
 
   __mods["js/powerSave.mjs"] = function(__req, __exp) {
     /**
-     * Adaptive 2-Stage Auto Power-Save Controller (Active -> Dim -> Blackout)
-     * + 10-minute Zombie Timer Cap & Wake-Tap Ghost-Click Guard.
+     * Hardware Auto Power-Save Controller (No fake blackout curtain / No brightness hack):
+     * - Web `navigator.wakeLock` is requested ONLY while a workout/rest timer is actively running,
+     *   and released immediately when stopped or hidden.
+     * - Android Native `FLAG_KEEP_SCREEN_ON` stays active while interacting (< Stage 1 timeout, default 5 min)
+     *   or while a timer is running, then clears so Android system Screen Off + Doze engage natively.
      */
-    const { syncNativePowerSave, syncNativeScreenDim } = __req("js/bridge.mjs");
+    const { syncNativePowerSave, syncNativeTimerActive, syncNativeUserInteraction, syncNativeScreenDim } = __req("js/bridge.mjs");
     
-    const DEFAULT_CARD_IDLE_TIMEOUT_MS = 90_000;
-    const DEFAULT_COMPLETED_CARD_IDLE_MS = 15_000;
+    const DEFAULT_CARD_IDLE_TIMEOUT_MS = 300_000;
+    const DEFAULT_COMPLETED_CARD_IDLE_MS = 300_000;
     const IDLE_BLACKOUT_PRESETS = [60, 120, 180, 300, 0];
-    const DEFAULT_IDLE_BLACKOUT_SEC = 180;
+    const DEFAULT_IDLE_BLACKOUT_SEC = 300;
+    const DEFAULT_STAGE2_EXIT_SEC = 900;
     const DEFAULT_TIMER_ZOMBIE_CAP_MS = 600_000;
     
     function evaluateShouldKeepScreenOn({
       autoPowerSave = true,
       isVisible = true,
       hasRunningTimer = false,
-      activeTab = "today",
-      todayScreen = "dashboard",
-      allExercisesDone = false,
       elapsedSinceInteractionMs = 0,
-      cardIdleTimeoutMs = DEFAULT_CARD_IDLE_TIMEOUT_MS,
-      completedCardIdleMs = DEFAULT_COMPLETED_CARD_IDLE_MS,
+      idleBlackoutSec = DEFAULT_IDLE_BLACKOUT_SEC,
       timerZombieCapMs = DEFAULT_TIMER_ZOMBIE_CAP_MS
     } = {}) {
       if (!isVisible) return false;
       if (!autoPowerSave) return true;
       if (hasRunningTimer) return elapsedSinceInteractionMs < timerZombieCapMs;
-      if (activeTab === "today" && todayScreen === "card") {
-        const limit = allExercisesDone ? completedCardIdleMs : cardIdleTimeoutMs;
-        return elapsedSinceInteractionMs < limit;
-      }
-      return false;
-    }
-    
-    function computeDimThresholdMs(totalMs) {
-      if (totalMs <= 0) return 0;
-      const seventyPct = Math.round(totalMs * 0.7);
-      const thirtyBefore = totalMs - 30_000;
-      return Math.max(1000, Math.min(seventyPct, thirtyBefore > 0 ? thirtyBefore : seventyPct));
+      const stage1Sec = Number(idleBlackoutSec);
+      if (!Number.isFinite(stage1Sec) || stage1Sec <= 0) return true;
+      return elapsedSinceInteractionMs < stage1Sec * 1000;
     }
     
     function evaluatePowerSaveStage({
       autoPowerSave = true,
       isVisible = true,
       hasRunningTimer = false,
-      activeTab = "today",
-      todayScreen = "dashboard",
-      allExercisesDone = false,
       elapsedSinceInteractionMs = 0,
       idleBlackoutSec = DEFAULT_IDLE_BLACKOUT_SEC,
-      cardIdleTimeoutMs = DEFAULT_CARD_IDLE_TIMEOUT_MS,
-      completedCardIdleMs = DEFAULT_COMPLETED_CARD_IDLE_MS,
       timerZombieCapMs = DEFAULT_TIMER_ZOMBIE_CAP_MS
     } = {}) {
       if (!isVisible) {
         return {
-          stage: "active",
+          stage: "background",
           keepScreenOn: false,
+          wakeLockActive: false,
           dimmed: false,
           blackout: false,
           zombieTriggered: false,
-          warnDue: false,
-          nextTransitionMs: 0
-        };
-      }
-      if (!autoPowerSave) {
-        return {
-          stage: "active",
-          keepScreenOn: true,
-          dimmed: false,
-          blackout: false,
-          zombieTriggered: false,
-          warnDue: false,
           nextTransitionMs: 0
         };
       }
     
       if (hasRunningTimer) {
-        if (elapsedSinceInteractionMs >= timerZombieCapMs) {
+        if (autoPowerSave && elapsedSinceInteractionMs >= timerZombieCapMs) {
           return {
-            stage: "blackout",
+            stage: "sleep_allowed",
             keepScreenOn: false,
-            dimmed: true,
-            blackout: true,
+            wakeLockActive: false,
+            dimmed: false,
+            blackout: false,
             zombieTriggered: true,
-            warnDue: false,
             nextTransitionMs: 0
           };
         }
         return {
+          stage: "timer_active",
+          keepScreenOn: true,
+          wakeLockActive: true,
+          dimmed: false,
+          blackout: false,
+          zombieTriggered: false,
+          nextTransitionMs: autoPowerSave ? Math.max(50, timerZombieCapMs - elapsedSinceInteractionMs) : 0
+        };
+      }
+    
+      if (!autoPowerSave) {
+        return {
           stage: "active",
           keepScreenOn: true,
+          wakeLockActive: false,
           dimmed: false,
           blackout: false,
           zombieTriggered: false,
-          warnDue: false,
-          nextTransitionMs: Math.max(50, timerZombieCapMs - elapsedSinceInteractionMs)
-        };
-      }
-    
-      const cardKeep = evaluateShouldKeepScreenOn({
-        autoPowerSave,
-        isVisible,
-        hasRunningTimer: false,
-        activeTab,
-        todayScreen,
-        allExercisesDone,
-        elapsedSinceInteractionMs,
-        cardIdleTimeoutMs,
-        completedCardIdleMs
-      });
-      const cardLimitMs = allExercisesDone ? completedCardIdleMs : cardIdleTimeoutMs;
-      const cardRemainingMs = cardKeep ? Math.max(0, cardLimitMs - elapsedSinceInteractionMs) : 0;
-    
-      const blackoutSec = Number(idleBlackoutSec);
-      if (!Number.isFinite(blackoutSec) || blackoutSec <= 0) {
-        return {
-          stage: "active",
-          keepScreenOn: cardKeep,
-          dimmed: false,
-          blackout: false,
-          zombieTriggered: false,
-          warnDue: false,
-          nextTransitionMs: cardRemainingMs
-        };
-      }
-    
-      const totalMs = blackoutSec * 1000;
-      const dimStartMs = computeDimThresholdMs(totalMs);
-      const warnAtMs = totalMs > 15_000 ? Math.max(dimStartMs, totalMs - 10_000) : 0;
-    
-      if (elapsedSinceInteractionMs >= totalMs) {
-        return {
-          stage: "blackout",
-          keepScreenOn: false,
-          dimmed: true,
-          blackout: true,
-          zombieTriggered: false,
-          warnDue: false,
           nextTransitionMs: 0
         };
       }
     
-      if (elapsedSinceInteractionMs >= dimStartMs) {
-        const nextWarnMs = warnAtMs > 0 && elapsedSinceInteractionMs < warnAtMs ? warnAtMs - elapsedSinceInteractionMs : Infinity;
-        const toBlackoutMs = totalMs - elapsedSinceInteractionMs;
+      const stage1Sec = Number(idleBlackoutSec);
+      if (!Number.isFinite(stage1Sec) || stage1Sec <= 0) {
         return {
-          stage: "dim",
-          keepScreenOn: false,
-          dimmed: true,
+          stage: "active",
+          keepScreenOn: true,
+          wakeLockActive: false,
+          dimmed: false,
           blackout: false,
           zombieTriggered: false,
-          warnDue: warnAtMs > 0 && elapsedSinceInteractionMs >= warnAtMs,
-          nextTransitionMs: Math.max(50, Math.min(nextWarnMs, toBlackoutMs))
+          nextTransitionMs: 0
         };
       }
     
-      const toDimMs = dimStartMs - elapsedSinceInteractionMs;
-      const nextWake = cardKeep && cardRemainingMs > 0 ? Math.min(cardRemainingMs, toDimMs) : toDimMs;
+      const totalMs = stage1Sec * 1000;
+      if (elapsedSinceInteractionMs >= totalMs) {
+        return {
+          stage: "sleep_allowed",
+          keepScreenOn: false,
+          wakeLockActive: false,
+          dimmed: false,
+          blackout: false,
+          zombieTriggered: false,
+          nextTransitionMs: 0
+        };
+      }
+    
       return {
         stage: "active",
-        keepScreenOn: cardKeep,
+        keepScreenOn: true,
+        wakeLockActive: false,
         dimmed: false,
         blackout: false,
         zombieTriggered: false,
-        warnDue: false,
-        nextTransitionMs: Math.max(50, nextWake)
+        nextTransitionMs: Math.max(50, totalMs - elapsedSinceInteractionMs)
       };
     }
     
@@ -6759,13 +6715,8 @@ body {
       {
         getRuntimeContext = () => ({}),
         nowFn = () => Date.now(),
-        cardIdleTimeoutMs = DEFAULT_CARD_IDLE_TIMEOUT_MS,
-        completedCardIdleMs = DEFAULT_COMPLETED_CARD_IDLE_MS,
         timerZombieCapMs = DEFAULT_TIMER_ZOMBIE_CAP_MS,
-        onPreBlackoutWarning = null,
         onZombieTimerPause = null,
-        onBlackoutChange = null,
-        onWakeFromBlackout = null,
         onAutoSleepTransition = null,
         onStateChange = null
       } = {}
@@ -6773,19 +6724,14 @@ body {
       let lastInteractionAt = nowFn();
       let lastThrottleAt = 0;
       let idleTimeoutId = null;
-      let clockIntervalId = null;
       let currentKeepScreenOn = false;
+      let currentWakeLockActive = false;
+      let currentTimerProtected = false;
       let currentStage = "active";
-      let currentDimmed = false;
-      let warnedThisCycle = false;
-      let zombiePausedNoticePending = false;
       let wakeLockSentinel = null;
       let wakeLockPending = false;
       let attached = false;
       let cleanupFns = [];
-      let overlayElRef = null;
-      let clockElRef = null;
-      let swallowClicksUntil = 0;
     
       function clearIdleTimer() {
         if (idleTimeoutId !== null) {
@@ -6794,50 +6740,22 @@ body {
         }
       }
     
-      function stopBlackoutClock() {
-        if (clockIntervalId !== null) {
-          clearInterval(clockIntervalId);
-          clockIntervalId = null;
-        }
-      }
-    
-      function updateBlackoutClockText() {
-        if (!clockElRef) return;
-        const d = new Date(nowFn());
-        const hh = String(d.getHours()).padStart(2, "0");
-        const mm = String(d.getMinutes()).padStart(2, "0");
-        clockElRef.textContent = `${hh}:${mm}`;
-      }
-    
-      function applyBlackoutOverlay(show) {
-        if (overlayElRef) {
-          overlayElRef.classList.toggle("hidden", !show);
-          if (show) {
-            updateBlackoutClockText();
-            stopBlackoutClock();
-            clockIntervalId = setInterval(updateBlackoutClockText, 15_000);
-          } else {
-            stopBlackoutClock();
-          }
-        }
-      }
-    
       function isDocVisible() {
         if (typeof document === "undefined") return true;
         return document.visibilityState !== "hidden";
       }
     
-      async function syncBrowserWakeLock(keepOn) {
+      async function syncBrowserWakeLock(shouldAcquire) {
         if (typeof navigator === "undefined" || !navigator.wakeLock || typeof navigator.wakeLock.request !== "function") {
           return;
         }
-        if (keepOn) {
+        if (shouldAcquire) {
           if (wakeLockSentinel || wakeLockPending || !isDocVisible()) return;
           wakeLockPending = true;
           try {
             const sentinel = await navigator.wakeLock.request("screen");
             wakeLockPending = false;
-            if (!currentKeepScreenOn || !isDocVisible()) {
+            if (!currentWakeLockActive || !isDocVisible()) {
               sentinel.release?.().catch(() => {});
               return;
             }
@@ -6862,9 +6780,6 @@ body {
         const autoPowerSave = store.state.autoPowerSave !== false;
         const isVisible = rt.isVisible !== undefined ? Boolean(rt.isVisible) : isDocVisible();
         const hasRunningTimer = Boolean(rt.hasRunningTimer);
-        const activeTab = rt.activeTab != null ? rt.activeTab : store.state.activeTab;
-        const todayScreen = rt.todayScreen != null ? rt.todayScreen : store.state.todayScreen;
-        const allExercisesDone = Boolean(rt.allExercisesDone);
         const idleBlackoutSec =
           rt.idleBlackoutSec !== undefined
             ? Number(rt.idleBlackoutSec)
@@ -6876,13 +6791,8 @@ body {
           autoPowerSave,
           isVisible,
           hasRunningTimer,
-          activeTab,
-          todayScreen,
-          allExercisesDone,
           elapsedSinceInteractionMs,
           idleBlackoutSec,
-          cardIdleTimeoutMs,
-          completedCardIdleMs,
           timerZombieCapMs
         });
     
@@ -6890,14 +6800,17 @@ body {
           autoPowerSave,
           idleBlackoutSec,
           shouldKeep: evalRes.keepScreenOn,
+          wakeLockActive: evalRes.wakeLockActive,
           stage: evalRes.stage,
-          dimmed: evalRes.dimmed,
-          blackout: evalRes.blackout,
+          dimmed: false,
+          blackout: false,
           zombieTriggered: evalRes.zombieTriggered,
-          warnDue: evalRes.warnDue,
           nextTransitionMs: evalRes.nextTransitionMs,
           hasRunningTimer,
-          isVisible
+          timerProtected: Boolean(hasRunningTimer && !evalRes.zombieTriggered && isVisible),
+          isVisible,
+          lastInteractionAt,
+          elapsedSinceInteractionMs
         };
       }
     
@@ -6905,39 +6818,24 @@ body {
         clearIdleTimer();
         const snap = computeSnapshot();
         const wasKeeping = currentKeepScreenOn;
-        const prevStage = currentStage;
-        const prevDimmed = currentDimmed;
+        const prevTimerProtected = currentTimerProtected;
     
         currentKeepScreenOn = snap.shouldKeep;
+        currentWakeLockActive = snap.wakeLockActive;
+        currentTimerProtected = snap.timerProtected;
         currentStage = snap.stage;
-        currentDimmed = snap.dimmed;
     
-        if (snap.zombieTriggered) {
-          zombiePausedNoticePending = true;
-          if (typeof onZombieTimerPause === "function") {
-            onZombieTimerPause(snap);
-          }
+        if (snap.zombieTriggered && typeof onZombieTimerPause === "function") {
+          onZombieTimerPause(snap);
         }
     
-        syncNativePowerSave(snap.shouldKeep, snap.autoPowerSave);
-        syncBrowserWakeLock(snap.shouldKeep);
-    
-        if (snap.dimmed !== prevDimmed || reason === "init") {
-          syncNativeScreenDim(snap.dimmed);
+        if (reason === "init" || snap.timerProtected !== prevTimerProtected) {
+          syncNativeTimerActive(snap.timerProtected);
         }
-    
-        if (snap.stage === "dim" && snap.warnDue && !warnedThisCycle) {
-          warnedThisCycle = true;
-          if (typeof onPreBlackoutWarning === "function") {
-            onPreBlackoutWarning(snap);
-          }
-        }
-    
-        if (snap.blackout !== (prevStage === "blackout")) {
-          applyBlackoutOverlay(snap.blackout);
-          if (typeof onBlackoutChange === "function") {
-            onBlackoutChange(snap.blackout, snap);
-          }
+        syncNativePowerSave(snap.shouldKeep, snap.autoPowerSave, snap.idleBlackoutSec);
+        syncBrowserWakeLock(snap.wakeLockActive);
+        if (reason === "init") {
+          syncNativeScreenDim(false);
         }
     
         if (snap.nextTransitionMs > 0) {
@@ -6955,78 +6853,32 @@ body {
         return snap;
       }
     
-      function wakeFromBlackout(event = null) {
-        if (event) {
-          if (typeof event.preventDefault === "function") event.preventDefault();
-          if (typeof event.stopPropagation === "function") event.stopPropagation();
-          if (typeof event.stopImmediatePropagation === "function") event.stopImmediatePropagation();
-        }
-        swallowClicksUntil = nowFn() + 450;
-        const hadZombie = zombiePausedNoticePending;
-        zombiePausedNoticePending = false;
-        warnedThisCycle = false;
-        lastInteractionAt = nowFn();
-        lastThrottleAt = lastInteractionAt;
-        const snap = sync({ reason: "wake_from_blackout" });
-        if (typeof onWakeFromBlackout === "function") {
-          onWakeFromBlackout({ hadZombiePause: hadZombie, snap });
-        }
-        return snap;
-      }
-    
       function markInteraction({ force = false } = {}) {
         const now = nowFn();
-        if (currentStage === "blackout" && !force) {
-          return null;
-        }
         lastInteractionAt = now;
-        warnedThisCycle = false;
-        if (!force && now - lastThrottleAt < 1000 && currentKeepScreenOn && currentStage === "active" && !currentDimmed) {
+        if (!force && now - lastThrottleAt < 1000 && currentKeepScreenOn && currentStage === "active") {
           return null;
         }
         lastThrottleAt = now;
+        syncNativeUserInteraction();
         return sync({ reason: "interaction" });
-      }
-    
-      function attachBlackoutOverlay(overlayEl, clockEl = null) {
-        overlayElRef = overlayEl || null;
-        clockElRef = clockEl || null;
-        if (!overlayElRef) return;
-        const onWakeEvent = e => {
-          if (currentStage !== "blackout") return;
-          wakeFromBlackout(e);
-        };
-        ["pointerdown", "touchstart", "click"].forEach(evt => {
-          overlayElRef.addEventListener(evt, onWakeEvent, { passive: false });
-          cleanupFns.push(() => overlayElRef.removeEventListener(evt, onWakeEvent));
-        });
       }
     
       function attachWindowListeners() {
         if (attached || typeof document === "undefined") return;
         attached = true;
         const onUserAct = () => markInteraction();
-        const onCaptureClickGuard = e => {
-          if (nowFn() <= swallowClicksUntil) {
-            if (typeof e.preventDefault === "function") e.preventDefault();
-            if (typeof e.stopPropagation === "function") e.stopPropagation();
-            if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
-          }
-        };
         const onVisChange = () => {
           if (document.visibilityState === "visible") {
             lastInteractionAt = nowFn();
-            warnedThisCycle = false;
-          } else {
-            syncNativeScreenDim(false);
           }
           sync({ reason: "visibility" });
         };
     
         const events = [
-          [document, "click", onCaptureClickGuard, true],
           [document, "pointerdown", onUserAct, { passive: true }],
           [document, "touchstart", onUserAct, { passive: true }],
+          [document, "click", onUserAct, { passive: true }],
           [document, "keydown", onUserAct, { passive: true }],
           [document, "visibilitychange", onVisChange, false]
         ];
@@ -7042,8 +6894,6 @@ body {
     
       function destroy() {
         clearIdleTimer();
-        stopBlackoutClock();
-        applyBlackoutOverlay(false);
         cleanupFns.forEach(fn => {
           try {
             fn();
@@ -7052,18 +6902,20 @@ body {
         cleanupFns = [];
         attached = false;
         currentKeepScreenOn = false;
+        currentWakeLockActive = false;
+        currentTimerProtected = false;
         currentStage = "active";
-        currentDimmed = false;
+        syncNativeTimerActive(false);
         syncNativeScreenDim(false);
-        syncNativePowerSave(false, store.state.autoPowerSave !== false);
+        syncNativePowerSave(false, store.state.autoPowerSave !== false, DEFAULT_IDLE_BLACKOUT_SEC);
         syncBrowserWakeLock(false);
       }
     
       function getState() {
         return {
           keepScreenOn: currentKeepScreenOn,
+          wakeLockActive: currentWakeLockActive,
           stage: currentStage,
-          dimmed: currentDimmed,
           ...computeSnapshot()
         };
       }
@@ -7071,8 +6923,7 @@ body {
       return {
         sync,
         markInteraction,
-        wakeFromBlackout,
-        attachBlackoutOverlay,
+        attachBlackoutOverlay: () => {},
         attachWindowListeners,
         destroy,
         getState
@@ -7080,13 +6931,13 @@ body {
     }
     
     __exp.evaluateShouldKeepScreenOn = evaluateShouldKeepScreenOn;
-    __exp.computeDimThresholdMs = computeDimThresholdMs;
     __exp.evaluatePowerSaveStage = evaluatePowerSaveStage;
     __exp.createPowerSaveController = createPowerSaveController;
     __exp.DEFAULT_CARD_IDLE_TIMEOUT_MS = DEFAULT_CARD_IDLE_TIMEOUT_MS;
     __exp.DEFAULT_COMPLETED_CARD_IDLE_MS = DEFAULT_COMPLETED_CARD_IDLE_MS;
     __exp.IDLE_BLACKOUT_PRESETS = IDLE_BLACKOUT_PRESETS;
     __exp.DEFAULT_IDLE_BLACKOUT_SEC = DEFAULT_IDLE_BLACKOUT_SEC;
+    __exp.DEFAULT_STAGE2_EXIT_SEC = DEFAULT_STAGE2_EXIT_SEC;
     __exp.DEFAULT_TIMER_ZOMBIE_CAP_MS = DEFAULT_TIMER_ZOMBIE_CAP_MS;
     
   };
@@ -7823,7 +7674,7 @@ body {
         catalogFilter: (saved && saved.catalogFilter) || "all", // "all" | "like" | "dislike" | "completed"
         soundEnabled: saved && typeof saved.soundEnabled === "boolean" ? saved.soundEnabled : true,
         autoPowerSave: saved && typeof saved.autoPowerSave === "boolean" ? saved.autoPowerSave : true,
-        idleBlackoutSec: saved && typeof saved.idleBlackoutSec === "number" ? saved.idleBlackoutSec : 180,
+        idleBlackoutSec: saved && typeof saved.idleBlackoutSec === "number" ? saved.idleBlackoutSec : 300,
         autoDetectMissingImage: saved && typeof saved.autoDetectMissingImage === "boolean" ? saved.autoDetectMissingImage : true,
         weightStepKg: saved && typeof saved.weightStepKg === "number" ? saved.weightStepKg : 2,
         autoCompleteWorkTimer: saved && typeof saved.autoCompleteWorkTimer === "boolean" ? saved.autoCompleteWorkTimer : false,
@@ -9382,7 +9233,7 @@ body {
      * Bidirectional Google Drive Sync, Payload Builder, and Anti-Midnight Contamination Guard.
      */
     const { getTodayStr, getWorkoutDateStr, addDaysLocal, formatLocalTimeHHMM } = __req("js/date.mjs");
-    const { hasGasBridge } = __req("js/bridge.mjs");
+    const { hasGasBridge, syncNativeSyncInProgress } = __req("js/bridge.mjs");
     const { calculateWorkoutMetrics } = __req("js/metrics.mjs");
     const { ENRICHED_DB } = __req("js/data.mjs");
     
@@ -9808,6 +9659,26 @@ body {
       let activeAutoSyncPromise = null;
       let issueReportPushTimer = null;
       let activeIssueReportPromise = null;
+      let inFlightSyncCount = 0;
+    
+      function beginSyncActivity() {
+        inFlightSyncCount += 1;
+        if (inFlightSyncCount === 1) syncNativeSyncInProgress(true);
+      }
+    
+      function endSyncActivity() {
+        inFlightSyncCount = Math.max(0, inFlightSyncCount - 1);
+        if (inFlightSyncCount === 0) syncNativeSyncInProgress(false);
+      }
+    
+      async function withSyncTracking(fn) {
+        beginSyncActivity();
+        try {
+          return await fn();
+        } finally {
+          endSyncActivity();
+        }
+      }
     
       async function pushIssueReportsNow() {
         if (!store || !store.issueReports) return false;
@@ -9841,23 +9712,25 @@ body {
           }
     
           if (!state.gasUrl) return false;
-          try {
-            const res = await fetch(state.gasUrl, {
-              method: "POST",
-              headers: { "Content-Type": "text/plain;charset=utf-8" },
-              body: JSON.stringify(payload)
-            });
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            const resData = await res.json();
-            if (resData && resData.ok) {
-              store.issueReports.markSynced(snap, resData);
-              if (uiHooks.onIssueReportsSynced) uiHooks.onIssueReportsSynced(resData);
-              return true;
+          return await withSyncTracking(async () => {
+            try {
+              const res = await fetch(state.gasUrl, {
+                method: "POST",
+                headers: { "Content-Type": "text/plain;charset=utf-8" },
+                body: JSON.stringify(payload)
+              });
+              if (!res.ok) throw new Error(`HTTP ${res.status}`);
+              const resData = await res.json();
+              if (resData && resData.ok) {
+                store.issueReports.markSynced(snap, resData);
+                if (uiHooks.onIssueReportsSynced) uiHooks.onIssueReportsSynced(resData);
+                return true;
+              }
+              return false;
+            } catch (err) {
+              return false;
             }
-            return false;
-          } catch (err) {
-            return false;
-          }
+          });
         })();
     
         try {
@@ -9952,25 +9825,27 @@ body {
           return false;
         }
     
-        try {
-          const res = await fetch(state.gasUrl, {
-            method: "POST",
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify(bodyObj)
-          });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const resData = await res.json();
-          if (resData && resData.ok) {
-            markSuccess(resData);
-            return true;
+        return await withSyncTracking(async () => {
+          try {
+            const res = await fetch(state.gasUrl, {
+              method: "POST",
+              headers: { "Content-Type": "text/plain;charset=utf-8" },
+              body: JSON.stringify(bodyObj)
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const resData = await res.json();
+            if (resData && resData.ok) {
+              markSuccess(resData);
+              return true;
+            }
+            if (uiHooks.onBadge) uiHooks.onBadge("동기화 실패");
+            return false;
+          } catch (err) {
+            if (uiHooks.onBadge) uiHooks.onBadge("동기화 오류");
+            if (uiHooks.onStatus) uiHooks.onStatus(`❌ 드라이브 저장 오류: ${err.message}`, true);
+            return false;
           }
-          if (uiHooks.onBadge) uiHooks.onBadge("동기화 실패");
-          return false;
-        } catch (err) {
-          if (uiHooks.onBadge) uiHooks.onBadge("동기화 오류");
-          if (uiHooks.onStatus) uiHooks.onStatus(`❌ 드라이브 저장 오류: ${err.message}`, true);
-          return false;
-        }
+        });
       }
     
       function scheduleAutoPush(delay = 800) {
@@ -10038,22 +9913,24 @@ body {
           return false;
         }
     
-        try {
-          const res = await fetch(`${state.gasUrl}?action=load`);
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const data = await res.json();
-          return applyLoadedDriveData(store, data, {
-            silent,
-            onUpdated: uiHooks.onLoaded,
-            onBadge: uiHooks.onBadge,
-            onStatus: uiHooks.onStatus,
-            onToast: uiHooks.onToast
-          });
-        } catch (err) {
-          if (uiHooks.onStatus) uiHooks.onStatus(`❌ 드라이브 불러오기 실패: ${err.message}`, true);
-          if (!silent && uiHooks.onToast) uiHooks.onToast("❌ 드라이브 불러오기에 실패했습니다.");
-          return false;
-        }
+        return await withSyncTracking(async () => {
+          try {
+            const res = await fetch(`${state.gasUrl}?action=load`);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+            return applyLoadedDriveData(store, data, {
+              silent,
+              onUpdated: uiHooks.onLoaded,
+              onBadge: uiHooks.onBadge,
+              onStatus: uiHooks.onStatus,
+              onToast: uiHooks.onToast
+            });
+          } catch (err) {
+            if (uiHooks.onStatus) uiHooks.onStatus(`❌ 드라이브 불러오기 실패: ${err.message}`, true);
+            if (!silent && uiHooks.onToast) uiHooks.onToast("❌ 드라이브 불러오기에 실패했습니다.");
+            return false;
+          }
+        });
       }
     
       function commitTodayHistory(today = getTodayStr()) {
@@ -10101,7 +9978,8 @@ body {
         fetchIssueReportsFromDrive,
         pullFromGoogleDrive,
         runAutoSync,
-        commitTodayHistory
+        commitTodayHistory,
+        isSyncInFlight: () => inFlightSyncCount > 0
       };
     }
     
@@ -14338,12 +14216,12 @@ body {
         powerBtn.className = `btn-tap badge ${pwrOn ? "badge-lime" : "badge-amber"}`;
         if (powerHint) {
           powerHint.textContent = pwrOn
-            ? "대시보드·기록 화면 및 90초 미조작 시 자동 절전 전환 (타이머 동작 중 유지)"
+            ? "타이머 동작 중 유지 · 무조작 5분 시 화면 켜짐 해제(Doze) · 15분 시 자동 종료"
             : "앱이 켜진 동안 화면 꺼짐을 방지합니다 (배터리 소모 증가)";
         }
       }
     
-      const blackoutSec = typeof store.state.idleBlackoutSec === "number" ? store.state.idleBlackoutSec : 180;
+      const blackoutSec = typeof store.state.idleBlackoutSec === "number" ? store.state.idleBlackoutSec : 300;
       const pwrOn = store.state.autoPowerSave !== false;
       const blackoutBadge = document.getElementById("idleBlackoutStatusBadge");
       if (blackoutBadge) {
@@ -14550,27 +14428,14 @@ body {
     cardCtrl = createCardController({ store, timerCtrl, workTimerCtrl, sync, modals, onRenderAll: renderAll, showToast });
     powerSaveCtrl = createPowerSaveController(store, {
       getRuntimeContext: () => {
-        const items = store.getTodayRoutineExercises();
-        const allDone =
-          items.length > 0 &&
-          items.every(ex => {
-            const rec = store.getRecord(ex);
-            return rec.isCompleted || rec.skipped;
-          });
         const workActive =
           workTimerCtrl &&
           workTimerCtrl.workTimer &&
           ["prep", "running", "switch_prep"].includes(workTimerCtrl.workTimer.phase);
         const guidePlaying = modals && typeof modals.isGuideAutoPlaying === "function" && modals.isGuideAutoPlaying();
         return {
-          activeTab: store.state.activeTab,
-          todayScreen: store.state.todayScreen,
-          allExercisesDone: allDone,
           hasRunningTimer: Boolean((timerCtrl && timerCtrl.timer && timerCtrl.timer.running) || workActive || guidePlaying)
         };
-      },
-      onPreBlackoutWarning: () => {
-        showToast("🌙 곧 절전 모드로 전환됩니다 · 터치하여 연장");
       },
       onZombieTimerPause: () => {
         if (timerCtrl && timerCtrl.timer && timerCtrl.timer.running) {
@@ -14585,13 +14450,8 @@ body {
         }
         updateFloatingTimerPill();
       },
-      onWakeFromBlackout: ({ hadZombiePause } = {}) => {
-        if (hadZombiePause) {
-          showToast("⏱️ 장시간 미조작으로 절전 전환되어 타이머가 일시정지되었습니다");
-        }
-      },
       onAutoSleepTransition: () => {
-        showToast("🔋 미조작 유휴 상태 · 자동 절전 모드로 전환되었습니다.");
+        showToast("🔋 장시간 미조작 · 시스템 화면 절전 모드로 전환됩니다.");
       }
     });
     
@@ -14611,6 +14471,8 @@ body {
     
     if (typeof window !== "undefined") {
       window.onNativeResume = triggerThrottledAutoSync;
+      window.__workoutCompanionPersist = () => store.persistState();
+      window.__workoutCompanionIsSyncInFlight = () => sync.isSyncInFlight();
     }
     
     document.addEventListener("DOMContentLoaded", () => {
@@ -14803,7 +14665,7 @@ body {
         renderSyncTab(store, { sync, showToast });
         showToast(
           store.state.autoPowerSave
-            ? "🔋 자동 절전 켜짐 (유휴·비운동 화면 시 화면 자동 꺼짐)"
+            ? "🔋 자동 절전 켜짐 (무조작 시 시스템 화면 꺼짐 및 자동 종료)"
             : "🔆 항상 켜짐 모드 (앱 실행 중 화면 꺼짐 방지)"
         );
       });
@@ -14811,14 +14673,14 @@ body {
       document.querySelectorAll("#idleBlackoutPresetRow [data-blackout-sec]").forEach(btn => {
         btn.addEventListener("click", () => {
           const sec = Number(btn.dataset.blackoutSec);
-          store.state.idleBlackoutSec = Number.isFinite(sec) ? sec : 180;
+          store.state.idleBlackoutSec = Number.isFinite(sec) ? sec : 300;
           store.persistState();
           if (powerSaveCtrl) powerSaveCtrl.markInteraction({ force: true });
           renderSyncTab(store, { sync, showToast });
           showToast(
             store.state.idleBlackoutSec <= 0
-              ? "🌙 무조작 자동 화면끄기 사용 안 함"
-              : `🌙 ${Math.round(store.state.idleBlackoutSec / 60)}분 무조작 시 자동 절전 전환`
+              ? "🌙 무조작 화면꺼짐 허용 사용 안 함"
+              : `🌙 ${Math.round(store.state.idleBlackoutSec / 60)}분 무조작 시 화면 켜짐 해제`
           );
         });
       });
@@ -14920,10 +14782,6 @@ body {
       }
       syncNativeSoundEnabled(store.state.soundEnabled);
       if (powerSaveCtrl) {
-        powerSaveCtrl.attachBlackoutOverlay(
-          document.getElementById("blackoutOverlay"),
-          document.getElementById("blackoutClock")
-        );
         powerSaveCtrl.attachWindowListeners();
         powerSaveCtrl.sync({ reason: "init" });
       }

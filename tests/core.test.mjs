@@ -1353,94 +1353,105 @@ test("Separate training methodology rules apply cleanly between stretches/SMR an
   assert.equal(strCal.completedStretchRounds, 2);
 });
 
-test("Adaptive auto power-save releases screen wake lock on idle/non-card screens and preserves it during timers", async () => {
-  // 1. Default store autoPowerSave is enabled (true) and persists cleanly
+test("Hardware auto power-save acquires browser wakeLock only during timers & releases native keepScreenOn after idle timeout", async () => {
+  // 1. Default store autoPowerSave=true & idleBlackoutSec=300 (5 min) persist cleanly
   const mem = makeMemoryStorage();
   const s1 = createStore(mem);
   assert.equal(s1.state.autoPowerSave, true);
+  assert.equal(s1.state.idleBlackoutSec, 300);
   s1.state.autoPowerSave = false;
   s1.persistState();
   const s2 = createStore(mem);
   assert.equal(s2.state.autoPowerSave, false);
 
-  // 2. Pure policy evaluation across all workout states
-  // Dashboard / Catalog / Sync without active timer -> allow tablet sleep immediately (false)
-  assert.equal(evaluateShouldKeepScreenOn({ autoPowerSave: true, isVisible: true, hasRunningTimer: false, activeTab: "today", todayScreen: "dashboard" }), false);
-  assert.equal(evaluateShouldKeepScreenOn({ autoPowerSave: true, isVisible: true, hasRunningTimer: false, activeTab: "catalog", todayScreen: "card" }), false);
-  assert.equal(evaluateShouldKeepScreenOn({ autoPowerSave: true, isVisible: true, hasRunningTimer: false, activeTab: "sync", todayScreen: "dashboard" }), false);
+  // 2. Pure policy evaluation across hardware sleep stages (no fake dim/blackout)
+  assert.equal(evaluateShouldKeepScreenOn({ autoPowerSave: true, isVisible: true, hasRunningTimer: false, elapsedSinceInteractionMs: 60_000, idleBlackoutSec: 300 }), true);
+  assert.equal(evaluateShouldKeepScreenOn({ autoPowerSave: true, isVisible: true, hasRunningTimer: false, elapsedSinceInteractionMs: 300_000, idleBlackoutSec: 300 }), false);
+  assert.equal(evaluateShouldKeepScreenOn({ autoPowerSave: true, isVisible: true, hasRunningTimer: true, elapsedSinceInteractionMs: 300_000, idleBlackoutSec: 300 }), true);
+  assert.equal(evaluateShouldKeepScreenOn({ autoPowerSave: false, isVisible: true, elapsedSinceInteractionMs: 999_999, idleBlackoutSec: 300 }), true);
+  assert.equal(evaluateShouldKeepScreenOn({ autoPowerSave: false, isVisible: false, hasRunningTimer: true }), false);
 
-  // Active running timer keeps screen on even if browsing dashboard or away from card
-  assert.equal(evaluateShouldKeepScreenOn({ autoPowerSave: true, isVisible: true, hasRunningTimer: true, activeTab: "today", todayScreen: "dashboard" }), true);
-
-  // Incomplete workout card stays awake for 90s after interaction, then releases at >= 90s
-  assert.equal(evaluateShouldKeepScreenOn({ autoPowerSave: true, isVisible: true, hasRunningTimer: false, activeTab: "today", todayScreen: "card", allExercisesDone: false, elapsedSinceInteractionMs: 45_000 }), true);
-  assert.equal(evaluateShouldKeepScreenOn({ autoPowerSave: true, isVisible: true, hasRunningTimer: false, activeTab: "today", todayScreen: "card", allExercisesDone: false, elapsedSinceInteractionMs: 90_000 }), false);
-
-  // Completed workout card tightens grace period to 15s
-  assert.equal(evaluateShouldKeepScreenOn({ autoPowerSave: true, isVisible: true, hasRunningTimer: false, activeTab: "today", todayScreen: "card", allExercisesDone: true, elapsedSinceInteractionMs: 10_000 }), true);
-  assert.equal(evaluateShouldKeepScreenOn({ autoPowerSave: true, isVisible: true, hasRunningTimer: false, activeTab: "today", todayScreen: "card", allExercisesDone: true, elapsedSinceInteractionMs: 15_000 }), false);
-
-  // Explicit opt-out keeps foreground awake, background always releases
-  assert.equal(evaluateShouldKeepScreenOn({ autoPowerSave: false, isVisible: true, activeTab: "today", todayScreen: "dashboard" }), true);
-  assert.equal(evaluateShouldKeepScreenOn({ autoPowerSave: false, isVisible: false, hasRunningTimer: true, activeTab: "today", todayScreen: "card" }), false);
-
-  // 3. Bridge & Web WakeLock + idle transition timer integration
+  // 3. Bridge + navigator.wakeLock strict timer-only lifecycle
   const bridgeCalls = [];
+  let wakeLockAcquireCount = 0;
+  let wakeLockReleaseCount = 0;
   let sleepToasts = 0;
   let now = 1000;
   let runningTimer = false;
-  let curScreen = "dashboard";
   const prevWindow = globalThis.window;
+  const prevNavDesc = Object.getOwnPropertyDescriptor(globalThis, "navigator");
   try {
     globalThis.window = {
       AndroidBridge: {
-        setPowerSaveConfig: (keepOn, autoSave) => bridgeCalls.push(["setPowerSaveConfig", keepOn, autoSave])
+        setPowerSaveConfig: (keepOn, autoSave) => bridgeCalls.push(["setPowerSaveConfig", keepOn, autoSave]),
+        setPowerSaveIdleTimeoutSec: sec => bridgeCalls.push(["setPowerSaveIdleTimeoutSec", sec]),
+        setTimerActive: active => bridgeCalls.push(["setTimerActive", active]),
+        reportUserInteraction: () => bridgeCalls.push(["reportUserInteraction"])
       }
     };
+    Object.defineProperty(globalThis, "navigator", {
+      configurable: true,
+      value: {
+        wakeLock: {
+          request: async type => {
+            assert.equal(type, "screen");
+            wakeLockAcquireCount += 1;
+            return {
+              release: async () => {
+                wakeLockReleaseCount += 1;
+              }
+            };
+          }
+        }
+      }
+    });
 
-    const store = createStore(makeMemoryStorage());
+    const store = createStore(makeMemoryStorage({ idleBlackoutSec: 1 }));
     const ctrl = createPowerSaveController(store, {
       nowFn: () => now,
-      cardIdleTimeoutMs: 60,
       getRuntimeContext: () => ({
         isVisible: true,
-        hasRunningTimer: runningTimer,
-        activeTab: "today",
-        todayScreen: curScreen,
-        allExercisesDone: false
+        hasRunningTimer: runningTimer
       }),
       onAutoSleepTransition: () => {
         sleepToasts++;
       }
     });
 
-    // Dashboard launch -> keepScreenOn=false immediately
+    // Init without running timer: Android keepScreenOn=true initially, browser wakeLock NOT acquired!
     ctrl.sync({ reason: "init" });
-    assert.deepEqual(bridgeCalls.at(-1), ["setPowerSaveConfig", false, true]);
+    await new Promise(r => setTimeout(r, 10));
+    assert.deepEqual(bridgeCalls.filter(c => c[0] === "setTimerActive").at(-1), ["setTimerActive", false]);
+    assert.deepEqual(bridgeCalls.filter(c => c[0] === "setPowerSaveConfig").at(-1), ["setPowerSaveConfig", true, true]);
+    assert.equal(wakeLockAcquireCount, 0);
 
-    // Enter card -> keepScreenOn=true, then wait out short idle -> auto-sleep fires cleanly
-    curScreen = "card";
-    ctrl.markInteraction({ force: true });
-    assert.deepEqual(bridgeCalls.at(-1), ["setPowerSaveConfig", true, true]);
-    now += 80;
-    await new Promise(r => setTimeout(r, 130));
-    assert.deepEqual(bridgeCalls.at(-1), ["setPowerSaveConfig", false, true]);
-    assert.equal(sleepToasts, 1);
-
-    // Start running timer -> keeps awake again, then disable autoPowerSave -> always keeps awake
+    // Start running timer -> navigator.wakeLock acquired & setTimerActive(true)
     runningTimer = true;
     ctrl.sync({ reason: "timer" });
-    assert.deepEqual(bridgeCalls.at(-1), ["setPowerSaveConfig", true, true]);
+    await new Promise(r => setTimeout(r, 10));
+    assert.equal(wakeLockAcquireCount, 1);
+    assert.equal(wakeLockReleaseCount, 0);
+    assert.deepEqual(bridgeCalls.filter(c => c[0] === "setTimerActive").at(-1), ["setTimerActive", true]);
+
+    // Stop timer -> navigator.wakeLock released immediately & setTimerActive(false)
     runningTimer = false;
-    curScreen = "dashboard";
-    store.state.autoPowerSave = false;
-    syncNativePowerSave(true, false);
-    ctrl.sync({ reason: "toggle_off" });
-    assert.deepEqual(bridgeCalls.at(-1), ["setPowerSaveConfig", true, false]);
+    ctrl.sync({ reason: "timer_stop" });
+    await new Promise(r => setTimeout(r, 10));
+    assert.equal(wakeLockReleaseCount, 1);
+    assert.deepEqual(bridgeCalls.filter(c => c[0] === "setTimerActive").at(-1), ["setTimerActive", false]);
+
+    // Wait out Stage 1 idle timeout (1s) -> native keepScreenOn=false so system turns screen off
+    now += 1_200;
+    ctrl.sync({ reason: "idle_timeout" });
+    assert.deepEqual(bridgeCalls.filter(c => c[0] === "setPowerSaveConfig").at(-1), ["setPowerSaveConfig", false, true]);
+    assert.equal(sleepToasts, 1);
+
     ctrl.destroy();
   } finally {
     if (prevWindow === undefined) delete globalThis.window;
     else globalThis.window = prevWindow;
+    if (prevNavDesc) Object.defineProperty(globalThis, "navigator", prevNavDesc);
+    else delete globalThis.navigator;
   }
 });
 
@@ -1826,137 +1837,118 @@ test("Apps Script Code.gs upserts, merges, reopens, removes, co-bundles, and que
   assert.deepEqual(fetched.items[0].issueTypes, ["app_bug"]);
 });
 
-test("2-stage idle Dim -> Blackout, timeout presets (0=off), 10-min zombie timer cap, wake touch guard & setScreenDim bridge", () => {
+test("Real screen-off presets (5m default, 0=off), zero fake dim/blackout, 10-min zombie timer cap & sync tracking bridge", async () => {
   assert.deepEqual(IDLE_BLACKOUT_PRESETS, [60, 120, 180, 300, 0]);
   assert.equal(DEFAULT_TIMER_ZOMBIE_CAP_MS, 600_000);
 
-  // 1. Preset 180s -> Active (0~125s), Stage 1 Dim (126s~179s), Stage 2 Blackout (>=180s)
-  const sActive = evaluatePowerSaveStage({ autoPowerSave: true, idleBlackoutSec: 180, elapsedSinceInteractionMs: 100_000 });
+  // 1. Default 300s (5m): Active (0~299s -> keepScreenOn=true), Sleep Allowed (>=300s -> keepScreenOn=false), zero fake dim/blackout
+  const sActive = evaluatePowerSaveStage({ autoPowerSave: true, idleBlackoutSec: 300, elapsedSinceInteractionMs: 299_000 });
   assert.equal(sActive.stage, "active");
+  assert.equal(sActive.keepScreenOn, true);
+  assert.equal(sActive.wakeLockActive, false);
   assert.equal(sActive.dimmed, false);
   assert.equal(sActive.blackout, false);
 
-  const sDim = evaluatePowerSaveStage({ autoPowerSave: true, idleBlackoutSec: 180, elapsedSinceInteractionMs: 126_000 });
-  assert.equal(sDim.stage, "dim");
-  assert.equal(sDim.dimmed, true);
-  assert.equal(sDim.blackout, false);
-  assert.equal(sDim.keepScreenOn, false);
+  const sSleep = evaluatePowerSaveStage({ autoPowerSave: true, idleBlackoutSec: 300, elapsedSinceInteractionMs: 300_000 });
+  assert.equal(sSleep.stage, "sleep_allowed");
+  assert.equal(sSleep.keepScreenOn, false);
+  assert.equal(sSleep.wakeLockActive, false);
+  assert.equal(sSleep.dimmed, false);
+  assert.equal(sSleep.blackout, false);
 
-  const sWarn = evaluatePowerSaveStage({ autoPowerSave: true, idleBlackoutSec: 180, elapsedSinceInteractionMs: 171_000 });
-  assert.equal(sWarn.stage, "dim");
-  assert.equal(sWarn.warnDue, true);
-
-  const sBlack = evaluatePowerSaveStage({ autoPowerSave: true, idleBlackoutSec: 180, elapsedSinceInteractionMs: 180_000 });
-  assert.equal(sBlack.stage, "blackout");
-  assert.equal(sBlack.dimmed, true);
-  assert.equal(sBlack.blackout, true);
-  assert.equal(sBlack.keepScreenOn, false);
-
-  // 2. Preset 60s -> Dim at 30s (min(42s, 60-30s)), Blackout at 60s; Preset 0 -> disabled
-  assert.equal(evaluatePowerSaveStage({ autoPowerSave: true, idleBlackoutSec: 60, elapsedSinceInteractionMs: 30_000 }).stage, "dim");
-  assert.equal(evaluatePowerSaveStage({ autoPowerSave: true, idleBlackoutSec: 60, elapsedSinceInteractionMs: 60_000 }).stage, "blackout");
+  // 2. Preset 60s & 0 (off)
+  assert.equal(evaluatePowerSaveStage({ autoPowerSave: true, idleBlackoutSec: 60, elapsedSinceInteractionMs: 60_000 }).stage, "sleep_allowed");
   const sOffPreset = evaluatePowerSaveStage({ autoPowerSave: true, idleBlackoutSec: 0, elapsedSinceInteractionMs: 999_999 });
   assert.equal(sOffPreset.stage, "active");
+  assert.equal(sOffPreset.keepScreenOn, true);
   assert.equal(sOffPreset.dimmed, false);
   assert.equal(sOffPreset.blackout, false);
 
-  // 3. Running timer stays awake under 10m, then triggers Zombie Timer pause + Blackout at 10m (600,000ms)
+  // 3. Running timer stays awake with wakeLockActive=true under 10m, then triggers Zombie pause at 10m (600,000ms)
   const sTimerOk = evaluatePowerSaveStage({ autoPowerSave: true, hasRunningTimer: true, elapsedSinceInteractionMs: 599_000 });
-  assert.equal(sTimerOk.stage, "active");
+  assert.equal(sTimerOk.stage, "timer_active");
   assert.equal(sTimerOk.keepScreenOn, true);
+  assert.equal(sTimerOk.wakeLockActive, true);
   assert.equal(sTimerOk.zombieTriggered, false);
 
   const sZombie = evaluatePowerSaveStage({ autoPowerSave: true, hasRunningTimer: true, elapsedSinceInteractionMs: 600_000 });
-  assert.equal(sZombie.stage, "blackout");
-  assert.equal(sZombie.dimmed, true);
-  assert.equal(sZombie.blackout, true);
-  assert.equal(sZombie.zombieTriggered, true);
+  assert.equal(sZombie.stage, "sleep_allowed");
   assert.equal(sZombie.keepScreenOn, false);
+  assert.equal(sZombie.wakeLockActive, false);
+  assert.equal(sZombie.zombieTriggered, true);
 
-  // 4. Controller transitions, setScreenDim bridge, zombie pause callback, & wake touch event consumption
+  // 4. Controller never emits setScreenDim(true) & sync service reports setSyncInProgress(true/false) around network calls
   const bridgeEvents = [];
   const prevWindow = globalThis.window;
+  const prevFetch = globalThis.fetch;
   try {
     globalThis.window = {
       AndroidBridge: {
         setPowerSaveConfig: (keep, auto) => bridgeEvents.push(["setPowerSaveConfig", keep, auto]),
+        setPowerSaveIdleTimeoutSec: sec => bridgeEvents.push(["setPowerSaveIdleTimeoutSec", sec]),
+        setTimerActive: active => bridgeEvents.push(["setTimerActive", active]),
+        reportUserInteraction: () => bridgeEvents.push(["reportUserInteraction"]),
+        setSyncInProgress: inProg => bridgeEvents.push(["setSyncInProgress", inProg]),
         setScreenDim: dimmed => bridgeEvents.push(["setScreenDim", dimmed])
       }
     };
 
     const storage = makeMemoryStorage();
     const store = createStore(storage);
-    assert.equal(store.state.idleBlackoutSec, 180);
-    store.state.idleBlackoutSec = 60;
-    store.persistState();
-    assert.equal(createStore(storage).state.idleBlackoutSec, 60);
-
     let fakeNow = 10_000;
     let timerRunning = false;
     let zombiePaused = 0;
-    let blackoutChanges = [];
-    let wakeEvents = [];
-    let warnings = 0;
 
     const ctrl = createPowerSaveController(store, {
       nowFn: () => fakeNow,
       getRuntimeContext: () => ({
         isVisible: true,
-        activeTab: "today",
-        todayScreen: "dashboard",
         hasRunningTimer: timerRunning
       }),
-      onPreBlackoutWarning: () => { warnings += 1; },
-      onZombieTimerPause: () => { zombiePaused += 1; timerRunning = false; },
-      onBlackoutChange: val => blackoutChanges.push(val),
-      onWakeFromBlackout: info => wakeEvents.push(info)
+      onZombieTimerPause: () => {
+        zombiePaused += 1;
+        timerRunning = false;
+      }
     });
 
     ctrl.sync({ reason: "init" });
-    assert.deepEqual(bridgeEvents.filter(e => e[0] === "setScreenDim").at(-1), ["setScreenDim", false]);
-
-    // Advance to 52s -> Stage 1 Dim + 10s warning + setScreenDim(true)
-    fakeNow += 52_000;
+    fakeNow += 305_000;
     ctrl.sync({ reason: "idle_timeout" });
-    assert.equal(ctrl.getState().stage, "dim");
-    assert.equal(warnings, 1);
-    assert.deepEqual(bridgeEvents.filter(e => e[0] === "setScreenDim").at(-1), ["setScreenDim", true]);
+    assert.equal(ctrl.getState().stage, "sleep_allowed");
+    assert.equal(ctrl.getState().keepScreenOn, false);
+    assert.equal(bridgeEvents.some(e => e[0] === "setScreenDim" && e[1] === true), false);
 
-    // Advance past 60s -> Stage 2 Blackout
-    fakeNow += 10_000;
-    ctrl.sync({ reason: "idle_timeout" });
-    assert.equal(ctrl.getState().stage, "blackout");
-    assert.deepEqual(blackoutChanges, [true]);
-
-    // Wake with touch event -> event consumed (preventDefault + stopPropagation) & brightness restored
-    let prevented = false;
-    let stopped = false;
-    ctrl.wakeFromBlackout({
-      preventDefault: () => { prevented = true; },
-      stopPropagation: () => { stopped = true; }
-    });
-    assert.equal(prevented, true);
-    assert.equal(stopped, true);
+    // Interaction restores active state
+    ctrl.markInteraction({ force: true });
     assert.equal(ctrl.getState().stage, "active");
-    assert.deepEqual(blackoutChanges, [true, false]);
-    assert.deepEqual(bridgeEvents.filter(e => e[0] === "setScreenDim").at(-1), ["setScreenDim", false]);
-    assert.equal(wakeEvents[0].hadZombiePause, false);
+    assert.equal(ctrl.getState().keepScreenOn, true);
 
-    // Simulate running timer idle for 10m -> pauses timer, enters blackout, and notifies on wake
+    // Zombie timer pause at 10m
     timerRunning = true;
     ctrl.markInteraction({ force: true });
     fakeNow += 600_000;
     ctrl.sync({ reason: "idle_timeout" });
     assert.equal(zombiePaused, 1);
     assert.equal(timerRunning, false);
-    assert.equal(ctrl.getState().stage, "blackout");
 
-    ctrl.wakeFromBlackout();
-    assert.equal(wakeEvents[1].hadZombiePause, true);
-    assert.deepEqual(bridgeEvents.filter(e => e[0] === "setScreenDim").at(-1), ["setScreenDim", false]);
-    syncNativeScreenDim(false);
+    // Sync service notifies setSyncInProgress(true -> false) around fetch
+    globalThis.fetch = async () => ({
+      ok: true,
+      json: async () => ({ ok: true, todayRoutine: store.state.todayRoutine, records: {}, history: [] })
+    });
+    const syncSvc = createSyncService(store);
+    assert.equal(syncSvc.isSyncInFlight(), false);
+    const pullOk = await syncSvc.pullFromGoogleDrive(true);
+    assert.equal(pullOk, true);
+    assert.equal(syncSvc.isSyncInFlight(), false);
+    assert.deepEqual(
+      bridgeEvents.filter(e => e[0] === "setSyncInProgress"),
+      [["setSyncInProgress", true], ["setSyncInProgress", false]]
+    );
+
     ctrl.destroy();
   } finally {
+    globalThis.fetch = prevFetch;
     if (prevWindow === undefined) delete globalThis.window;
     else globalThis.window = prevWindow;
   }

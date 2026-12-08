@@ -164,27 +164,14 @@ modals = createModalController({ store, sync, uiHistory, onRenderAll: renderAll,
 cardCtrl = createCardController({ store, timerCtrl, workTimerCtrl, sync, modals, onRenderAll: renderAll, showToast });
 powerSaveCtrl = createPowerSaveController(store, {
   getRuntimeContext: () => {
-    const items = store.getTodayRoutineExercises();
-    const allDone =
-      items.length > 0 &&
-      items.every(ex => {
-        const rec = store.getRecord(ex);
-        return rec.isCompleted || rec.skipped;
-      });
     const workActive =
       workTimerCtrl &&
       workTimerCtrl.workTimer &&
       ["prep", "running", "switch_prep"].includes(workTimerCtrl.workTimer.phase);
     const guidePlaying = modals && typeof modals.isGuideAutoPlaying === "function" && modals.isGuideAutoPlaying();
     return {
-      activeTab: store.state.activeTab,
-      todayScreen: store.state.todayScreen,
-      allExercisesDone: allDone,
       hasRunningTimer: Boolean((timerCtrl && timerCtrl.timer && timerCtrl.timer.running) || workActive || guidePlaying)
     };
-  },
-  onPreBlackoutWarning: () => {
-    showToast("🌙 곧 절전 모드로 전환됩니다 · 터치하여 연장");
   },
   onZombieTimerPause: () => {
     if (timerCtrl && timerCtrl.timer && timerCtrl.timer.running) {
@@ -199,13 +186,8 @@ powerSaveCtrl = createPowerSaveController(store, {
     }
     updateFloatingTimerPill();
   },
-  onWakeFromBlackout: ({ hadZombiePause } = {}) => {
-    if (hadZombiePause) {
-      showToast("⏱️ 장시간 미조작으로 절전 전환되어 타이머가 일시정지되었습니다");
-    }
-  },
   onAutoSleepTransition: () => {
-    showToast("🔋 미조작 유휴 상태 · 자동 절전 모드로 전환되었습니다.");
+    showToast("🔋 장시간 미조작 · 시스템 화면 절전 모드로 전환됩니다.");
   }
 });
 
@@ -225,6 +207,8 @@ function triggerThrottledAutoSync() {
 
 if (typeof window !== "undefined") {
   window.onNativeResume = triggerThrottledAutoSync;
+  window.__workoutCompanionPersist = () => store.persistState();
+  window.__workoutCompanionIsSyncInFlight = () => sync.isSyncInFlight();
 }
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -417,7 +401,7 @@ document.addEventListener("DOMContentLoaded", () => {
     renderSyncTab(store, { sync, showToast });
     showToast(
       store.state.autoPowerSave
-        ? "🔋 자동 절전 켜짐 (유휴·비운동 화면 시 화면 자동 꺼짐)"
+        ? "🔋 자동 절전 켜짐 (무조작 시 시스템 화면 꺼짐 및 자동 종료)"
         : "🔆 항상 켜짐 모드 (앱 실행 중 화면 꺼짐 방지)"
     );
   });
@@ -425,14 +409,14 @@ document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll("#idleBlackoutPresetRow [data-blackout-sec]").forEach(btn => {
     btn.addEventListener("click", () => {
       const sec = Number(btn.dataset.blackoutSec);
-      store.state.idleBlackoutSec = Number.isFinite(sec) ? sec : 180;
+      store.state.idleBlackoutSec = Number.isFinite(sec) ? sec : 300;
       store.persistState();
       if (powerSaveCtrl) powerSaveCtrl.markInteraction({ force: true });
       renderSyncTab(store, { sync, showToast });
       showToast(
         store.state.idleBlackoutSec <= 0
-          ? "🌙 무조작 자동 화면끄기 사용 안 함"
-          : `🌙 ${Math.round(store.state.idleBlackoutSec / 60)}분 무조작 시 자동 절전 전환`
+          ? "🌙 무조작 화면꺼짐 허용 사용 안 함"
+          : `🌙 ${Math.round(store.state.idleBlackoutSec / 60)}분 무조작 시 화면 켜짐 해제`
       );
     });
   });
@@ -534,10 +518,6 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   syncNativeSoundEnabled(store.state.soundEnabled);
   if (powerSaveCtrl) {
-    powerSaveCtrl.attachBlackoutOverlay(
-      document.getElementById("blackoutOverlay"),
-      document.getElementById("blackoutClock")
-    );
     powerSaveCtrl.attachWindowListeners();
     powerSaveCtrl.sync({ reason: "init" });
   }

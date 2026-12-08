@@ -38,7 +38,7 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
     catalogFilter: (saved && saved.catalogFilter) || "all", // "all" | "like" | "dislike" | "completed"
     soundEnabled: saved && typeof saved.soundEnabled === "boolean" ? saved.soundEnabled : true,
     autoPowerSave: saved && typeof saved.autoPowerSave === "boolean" ? saved.autoPowerSave : true,
-    idleBlackoutSec: saved && typeof saved.idleBlackoutSec === "number" ? saved.idleBlackoutSec : 180,
+    idleBlackoutSec: saved && typeof saved.idleBlackoutSec === "number" ? saved.idleBlackoutSec : 300,
     autoDetectMissingImage: saved && typeof saved.autoDetectMissingImage === "boolean" ? saved.autoDetectMissingImage : true,
     weightStepKg: saved && typeof saved.weightStepKg === "number" ? saved.weightStepKg : 2,
     autoCompleteWorkTimer: saved && typeof saved.autoCompleteWorkTimer === "boolean" ? saved.autoCompleteWorkTimer : false,

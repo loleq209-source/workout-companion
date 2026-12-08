@@ -2,7 +2,7 @@
  * Bidirectional Google Drive Sync, Payload Builder, and Anti-Midnight Contamination Guard.
  */
 import { getTodayStr, getWorkoutDateStr, addDaysLocal, formatLocalTimeHHMM } from "./date.mjs";
-import { hasGasBridge } from "./bridge.mjs";
+import { hasGasBridge, syncNativeSyncInProgress } from "./bridge.mjs";
 import { calculateWorkoutMetrics } from "./metrics.mjs";
 import { ENRICHED_DB } from "./data.mjs";
 
@@ -428,6 +428,26 @@ export function createSyncService(store, uiHooks = {}) {
   let activeAutoSyncPromise = null;
   let issueReportPushTimer = null;
   let activeIssueReportPromise = null;
+  let inFlightSyncCount = 0;
+
+  function beginSyncActivity() {
+    inFlightSyncCount += 1;
+    if (inFlightSyncCount === 1) syncNativeSyncInProgress(true);
+  }
+
+  function endSyncActivity() {
+    inFlightSyncCount = Math.max(0, inFlightSyncCount - 1);
+    if (inFlightSyncCount === 0) syncNativeSyncInProgress(false);
+  }
+
+  async function withSyncTracking(fn) {
+    beginSyncActivity();
+    try {
+      return await fn();
+    } finally {
+      endSyncActivity();
+    }
+  }
 
   async function pushIssueReportsNow() {
     if (!store || !store.issueReports) return false;
@@ -461,23 +481,25 @@ export function createSyncService(store, uiHooks = {}) {
       }
 
       if (!state.gasUrl) return false;
-      try {
-        const res = await fetch(state.gasUrl, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify(payload)
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const resData = await res.json();
-        if (resData && resData.ok) {
-          store.issueReports.markSynced(snap, resData);
-          if (uiHooks.onIssueReportsSynced) uiHooks.onIssueReportsSynced(resData);
-          return true;
+      return await withSyncTracking(async () => {
+        try {
+          const res = await fetch(state.gasUrl, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const resData = await res.json();
+          if (resData && resData.ok) {
+            store.issueReports.markSynced(snap, resData);
+            if (uiHooks.onIssueReportsSynced) uiHooks.onIssueReportsSynced(resData);
+            return true;
+          }
+          return false;
+        } catch (err) {
+          return false;
         }
-        return false;
-      } catch (err) {
-        return false;
-      }
+      });
     })();
 
     try {
@@ -572,25 +594,27 @@ export function createSyncService(store, uiHooks = {}) {
       return false;
     }
 
-    try {
-      const res = await fetch(state.gasUrl, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(bodyObj)
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const resData = await res.json();
-      if (resData && resData.ok) {
-        markSuccess(resData);
-        return true;
+    return await withSyncTracking(async () => {
+      try {
+        const res = await fetch(state.gasUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(bodyObj)
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const resData = await res.json();
+        if (resData && resData.ok) {
+          markSuccess(resData);
+          return true;
+        }
+        if (uiHooks.onBadge) uiHooks.onBadge("동기화 실패");
+        return false;
+      } catch (err) {
+        if (uiHooks.onBadge) uiHooks.onBadge("동기화 오류");
+        if (uiHooks.onStatus) uiHooks.onStatus(`❌ 드라이브 저장 오류: ${err.message}`, true);
+        return false;
       }
-      if (uiHooks.onBadge) uiHooks.onBadge("동기화 실패");
-      return false;
-    } catch (err) {
-      if (uiHooks.onBadge) uiHooks.onBadge("동기화 오류");
-      if (uiHooks.onStatus) uiHooks.onStatus(`❌ 드라이브 저장 오류: ${err.message}`, true);
-      return false;
-    }
+    });
   }
 
   function scheduleAutoPush(delay = 800) {
@@ -658,22 +682,24 @@ export function createSyncService(store, uiHooks = {}) {
       return false;
     }
 
-    try {
-      const res = await fetch(`${state.gasUrl}?action=load`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      return applyLoadedDriveData(store, data, {
-        silent,
-        onUpdated: uiHooks.onLoaded,
-        onBadge: uiHooks.onBadge,
-        onStatus: uiHooks.onStatus,
-        onToast: uiHooks.onToast
-      });
-    } catch (err) {
-      if (uiHooks.onStatus) uiHooks.onStatus(`❌ 드라이브 불러오기 실패: ${err.message}`, true);
-      if (!silent && uiHooks.onToast) uiHooks.onToast("❌ 드라이브 불러오기에 실패했습니다.");
-      return false;
-    }
+    return await withSyncTracking(async () => {
+      try {
+        const res = await fetch(`${state.gasUrl}?action=load`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        return applyLoadedDriveData(store, data, {
+          silent,
+          onUpdated: uiHooks.onLoaded,
+          onBadge: uiHooks.onBadge,
+          onStatus: uiHooks.onStatus,
+          onToast: uiHooks.onToast
+        });
+      } catch (err) {
+        if (uiHooks.onStatus) uiHooks.onStatus(`❌ 드라이브 불러오기 실패: ${err.message}`, true);
+        if (!silent && uiHooks.onToast) uiHooks.onToast("❌ 드라이브 불러오기에 실패했습니다.");
+        return false;
+      }
+    });
   }
 
   function commitTodayHistory(today = getTodayStr()) {
@@ -721,6 +747,7 @@ export function createSyncService(store, uiHooks = {}) {
     fetchIssueReportsFromDrive,
     pullFromGoogleDrive,
     runAutoSync,
-    commitTodayHistory
+    commitTodayHistory,
+    isSyncInFlight: () => inFlightSyncCount > 0
   };
 }
