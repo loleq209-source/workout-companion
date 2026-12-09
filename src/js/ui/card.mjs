@@ -747,7 +747,7 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
     if (splitEl) {
       const updateOrientation = (w, h) => {
         if (!w || !h) return;
-        const isLandscape = w / h >= 1.15;
+        const isLandscape = w / h >= 1.35;
         splitEl.classList.toggle("is-landscape", isLandscape);
       };
       const animImg = splitEl.querySelector("img[data-guide-anim]");

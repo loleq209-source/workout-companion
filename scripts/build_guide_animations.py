@@ -36,7 +36,7 @@ def strip_outer_panel_lines(im_rgb, is_white_bg):
     """Strip outer panel borders / white slice bleed lines along perimeter without cutting interior artwork."""
     gray = im_rgb.convert("L")
     w, h = gray.size
-    px = list(gray.get_flattened_data())
+    px = list(gray.get_flattened_data() if hasattr(gray, 'get_flattened_data') else gray.getdata())
 
     def should_strip_line(vals):
         n = len(vals)
@@ -82,7 +82,7 @@ def strip_outer_panel_lines(im_rgb, is_white_bg):
 def trim_frame_smart(im_rgb, margin_ratio=0.05):
     """Trim outer panel lines and excessive white whitespace while preserving character bounding box + ~5% margin."""
     gray = im_rgb.convert("L")
-    px = list(gray.get_flattened_data())
+    px = list(gray.get_flattened_data() if hasattr(gray, 'get_flattened_data') else gray.getdata())
     white_pct = sum(1 for v in px if v > 235) / max(1, len(px))
     is_white_bg = white_pct > 0.35
 
@@ -112,32 +112,39 @@ def trim_frame_smart(im_rgb, margin_ratio=0.05):
 
 
 def align_and_pad_frames(trimmed_imgs):
-    """Compose all frames onto a shared canvas preserving 100% aspect ratio, #FFFFFF padding,
-    horizontal center alignment, and bottom/foot baseline alignment (no vertical jumping)."""
-    # Normalize height lightly only if frames have wildly different pixel resolutions (>1.25x scale diff),
-    # always preserving exact per-frame aspect ratio (never stretching W vs H!)
+    """Compose all frames onto a unified standard canvas (600x600 1:1 or 960x540 16:9),
+    preserving 100% aspect ratio, #FFFFFF padding, horizontal center, and bottom/foot baseline alignment."""
+    # First normalize relative frame heights so multi-cut frames match character scale
     heights = [im.height for im in trimmed_imgs]
-    target_h = max(heights)
-    scaled = []
+    ref_h = max(heights) if heights else 1
+    rel_scaled = []
     for im in trimmed_imgs:
         w, h = im.size
-        if h != target_h and target_h > 0:
-            # Uniform scale ONLY if ratio of heights exceeds 8% so minor px jitter isn't resampled unnecessarily
-            scale = target_h / h
-            if abs(scale - 1.0) > 0.08:
-                new_w = max(1, int(round(w * scale)))
-                new_h = target_h
-                im = im.resize((new_w, new_h), Image.LANCZOS)
-        scaled.append(im)
+        if h != ref_h and h > 0:
+            scale = ref_h / h
+            if abs(scale - 1.0) > 0.05:
+                im = im.resize((max(1, int(round(w * scale))), ref_h), Image.LANCZOS)
+        rel_scaled.append(im)
 
-    canvas_w = max(im.width for im in scaled)
-    canvas_h = max(im.height for im in scaled)
+    raw_w = max(im.width for im in rel_scaled)
+    raw_h = max(im.height for im in rel_scaled)
+    # Classify into unified standard spec: 16:9 (960x540) if wide (>=1.35), else 1:1 (600x600)
+    if raw_w / max(1, raw_h) >= 1.35:
+        canvas_w, canvas_h = 960, 540
+    else:
+        canvas_w, canvas_h = 600, 600
 
+    # Uniformly fit the bounding box of all frames into the standard canvas (preserving 100% aspect ratio)
+    fit_scale = min(canvas_w / max(1, raw_w), canvas_h / max(1, raw_h))
     aligned = []
-    for im in scaled:
+    for im in rel_scaled:
+        fw = max(1, int(round(im.width * fit_scale)))
+        fh = max(1, int(round(im.height * fit_scale)))
+        if (fw, fh) != im.size:
+            im = im.resize((fw, fh), Image.LANCZOS)
         canvas = Image.new("RGB", (canvas_w, canvas_h), (255, 255, 255))
-        x = (canvas_w - im.width) // 2
-        y = canvas_h - im.height  # align feet/floor baseline to bottom edge
+        x = (canvas_w - fw) // 2
+        y = canvas_h - fh  # align feet/floor baseline to bottom edge
         canvas.paste(im, (x, y))
         aligned.append(canvas)
     return aligned
