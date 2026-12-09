@@ -1,6 +1,6 @@
 {
-  "version": "10.1",
-  "updatedAt": "2026-12-09T22:10:00+09:00",
+  "version": "10.2",
+  "updatedAt": "2026-12-10T00:05:00+09:00",
   "totalExercises": 86,
   "exercises": {
     "home_smr": {
@@ -268,7 +268,7 @@
         "⚠️ 어깨주의"
       ],
       "effect": "푸시업 바 깊은 가동범위로 대흉근 전반 탄력 강화",
-      "frameCount": 3
+      "frameCount": 4
     },
     "home_pike_pushup": {
       "tempo": "3-1-1",
@@ -305,7 +305,7 @@
         "⚠️ 어깨주의"
       ],
       "effect": "체중을 어깨에 실어 둥근 삼각근과 상부 가슴 강화",
-      "frameCount": 2
+      "frameCount": 4
     },
     "home_kb_halo": {
       "tempo": "회전 4초 천천히",
@@ -349,7 +349,7 @@
         "🛡️ 관절친화"
       ],
       "effect": "어깨 회전근개를 부드럽게 깨워 부상 예방·가동성 확대",
-      "frameCount": 3
+      "frameCount": 4
     },
     "home_kb_press": {
       "tempo": "1-1-3",
@@ -386,7 +386,7 @@
         "⚠️ 어깨주의"
       ],
       "effect": "수직 프레스로 어깨 볼륨과 전신 코어 지지력 강화",
-      "frameCount": 2
+      "frameCount": 4
     },
     "home_kb_floor_1arm": {
       "tempo": "2-1-1",
@@ -430,7 +430,7 @@
         "🔇 무소음"
       ],
       "effect": "바닥 지지로 어깨 과신전을 막고 한쪽 가슴·코어 균형",
-      "frameCount": 3
+      "frameCount": 4
     },
     "home_kb_floor_2arm": {
       "tempo": "2-1-1",
@@ -474,7 +474,7 @@
         "🔇 무소음"
       ],
       "effect": "바닥 지지로 어깨 부담 줄이고 대흉근 중앙 수축 집중",
-      "frameCount": 3
+      "frameCount": 4
     },
     "home_close_pushup": {
       "tempo": "3-1-1",
@@ -518,7 +518,7 @@
         "⚠️ 손목주의"
       ],
       "effect": "팔 뒤쪽 삼두근과 안쪽 가슴을 집중 자극해 팔 탄력",
-      "frameCount": 3
+      "frameCount": 4
     },
     "home_goblet_squat": {
       "tempo": "3-1-1",
@@ -562,7 +562,7 @@
         "⚠️ 무릎주의"
       ],
       "effect": "상체를 세운 깊은 스쿼트로 라이딩 페달링 파워 향상",
-      "frameCount": 3
+      "frameCount": 4
     },
     "home_bulgarian": {
       "tempo": "3-1-1",
@@ -606,7 +606,7 @@
         "⚠️ 무릎주의"
       ],
       "effect": "한 발 지지 하체 근력과 좌우 밸런스·둔근 동시 강화",
-      "frameCount": 3
+      "frameCount": 4
     },
     "home_kickstand_rdl": {
       "tempo": "3-1-1",
@@ -650,7 +650,7 @@
         "⚠️ 허리주의"
       ],
       "effect": "허리 부담 줄이고 햄스트링·둔근 후면 사슬 탄력 강화",
-      "frameCount": 3
+      "frameCount": 4
     },
     "home_kb_swing": {
       "tempo": "폭발적 힙 스냅",
@@ -1425,7 +1425,7 @@
         "⚠️ 어깨주의"
       ],
       "effect": "아래쪽 가슴 라인과 삼두근 근매스를 묵직하게 강화",
-      "frameCount": 3
+      "frameCount": 4
     },
     "home_decline_pushup": {
       "tempo": "2-1-1",
@@ -1462,7 +1462,7 @@
         "⚠️ 어깨주의"
       ],
       "effect": "발을 높여 쇄골 아래 윗가슴과 전면 어깨 집중 타격",
-      "frameCount": 2
+      "frameCount": 4
     },
     "home_kb_triceps": {
       "tempo": "2-1-2",
@@ -1506,7 +1506,7 @@
         "⚠️ 팔꿈치주의"
       ],
       "effect": "팔꿈치를 고정해 묵직한 삼두근 장두와 팔 뒤태 조각",
-      "frameCount": 3
+      "frameCount": 4
     },
     "home_kb_glute_bridge": {
       "tempo": "1-2-2",
@@ -1550,7 +1550,7 @@
         "🔇 무소음"
       ],
       "effect": "허리 개입 없이 둔근만 수축해 힙업·라이딩 출력 보강",
-      "frameCount": 3
+      "frameCount": 4
     },
     "home_kb_suitcase_carry": {
       "tempo": "1초 1보 리듬 행진",
@@ -1840,7 +1840,7 @@
         "🔇 무소음"
       ],
       "effect": "뭉친 종아리·아킬레스건을 풀어 쥐 예방·발목 이완",
-      "frameCount": 2
+      "frameCount": 4
     },
     "home_smr_glute": {
       "phases": [
@@ -2039,7 +2039,7 @@
         "🛡️ 관절친화"
       ],
       "effect": "넓은 스탠스로 허벅지 안쪽 내전근·둔근을 고르게 강화",
-      "frameCount": 3
+      "frameCount": 4
     },
     "home_kb_reverse_lunge": {
       "phases": [
@@ -2080,7 +2080,7 @@
         "⚠️ 무릎주의"
       ],
       "effect": "앞무릎 충격을 줄이고 둔근·앞허벅지 페달링 파워 강화",
-      "frameCount": 3
+      "frameCount": 4
     },
     "home_kb_calf_raise": {
       "phases": [
@@ -2115,7 +2115,7 @@
         "🔇 무소음"
       ],
       "effect": "탄탄한 종아리 비복근을 키워 보행·페달링 반발력 업",
-      "frameCount": 2
+      "frameCount": 4
     },
     "home_kb_clean_press": {
       "phases": [
@@ -2209,7 +2209,7 @@
         "🔇 무소음"
       ],
       "effect": "날개뼈 들뜸(익상)을 막는 전거근을 깨워 어깨 안정화",
-      "frameCount": 3
+      "frameCount": 4
     },
     "home_kb_upright_row": {
       "phases": [
@@ -2256,7 +2256,7 @@
         "⚠️ 어깨주의"
       ],
       "effect": "측면 삼각근을 끌어올려 직각 어깨 라인과 상부 등 보강",
-      "frameCount": 3
+      "frameCount": 4
     },
     "home_inverted_row": {
       "phases": [
@@ -2458,7 +2458,7 @@
         "🛡️ 관절친화"
       ],
       "effect": "자전거 페달링 다운스트로크와 동일한 수직 궤적으로 편측 하체 추진력 극대화",
-      "frameCount": 3
+      "frameCount": 4
     },
     "home_kb_lateral_lunge": {
       "phases": [
@@ -2495,7 +2495,7 @@
         "밸런스"
       ],
       "effect": "전후면 위주 루틴에 부족한 내전근·중둔근 측면 안정성과 코너링 지지력 보강",
-      "frameCount": 2
+      "frameCount": 4
     },
     "home_kb_curtsy_lunge": {
       "phases": [
@@ -2539,7 +2539,7 @@
         "⚠️ 무릎주의"
       ],
       "effect": "중둔근·대둔근 측면을 집중 강화해 페달링 시 무릎 안쪽 흔들림 방지",
-      "frameCount": 3
+      "frameCount": 4
     },
     "home_kb_cossack_squat": {
       "phases": [
@@ -2630,7 +2630,7 @@
         "#라이딩파워"
       ],
       "effect": "좌우 햄스트링·둔근 비대칭 교정과 발목·코어 밸런스를 동시에 강화",
-      "frameCount": 3
+      "frameCount": 4
     },
     "home_kb_stiff_rdl": {
       "phases": [
@@ -2674,7 +2674,7 @@
         "🛡️ 관절친화"
       ],
       "effect": "스모 데드리프트와 달리 좁은 스탠스로 햄스트링·대둔근 후면 사슬을 집중 강화",
-      "frameCount": 3
+      "frameCount": 4
     },
     "home_kb_squat_15": {
       "phases": [
@@ -2794,7 +2794,7 @@
         "🔇 무소음"
       ],
       "effect": "편측 종아리 근력과 발목 반발력을 강화해 페달링 힘 전달 손실 최소화",
-      "frameCount": 3
+      "frameCount": 4
     },
     "home_prone_ytw": {
       "frameCount": 3,
@@ -2897,7 +2897,7 @@
       "effect": "맨몸 4초 네거티브 버티기로 광배·악력 극대화"
     },
     "home_kb_pullover": {
-      "frameCount": 2,
+      "frameCount": 4,
       "tempo": "3-1-2",
       "unilateral": false,
       "doCue": "허리를 매트에 꾹 누른 채 팔꿈치 각도(15도)를 고정해 머리 뒤 호 그리기",
@@ -2940,7 +2940,7 @@
       "effect": "허리 밀착 풀오버로 광배·흉곽 가동성 동시 강화"
     },
     "home_kb_skull_crusher": {
-      "frameCount": 2,
+      "frameCount": 4,
       "tempo": "2-1-2",
       "unilateral": false,
       "doCue": "상완(위팔)을 천장 수직으로 고정하고 팔꿈치 축으로만 접었다 펴기",
@@ -3099,7 +3099,7 @@
       "effect": "뻣뻣한 고관절 내·외회전 풀어 라이딩 페달링 정렬"
     },
     "home_downdog_calf": {
-      "frameCount": 2,
+      "frameCount": 4,
       "tempo": "교차 1초 지그시 누르기",
       "unilateral": true,
       "doCue": "손바닥으로 매트를 밀어 등을 쭉 편 채 좌우 뒤꿈치를 번갈아 바닥에 누르기",
@@ -3168,7 +3168,7 @@
         "#라이딩파워"
       ],
       "effect": "14kg 비대칭 하중으로 대퇴사두·둔근 근력과 코어 안정성 동시 극대화",
-      "frameCount": 2
+      "frameCount": 4
     },
     "home_kb_pause_goblet_squat": {
       "phases": [
@@ -3203,7 +3203,7 @@
         "#라이딩파워"
       ],
       "effect": "최하단 3초 정지로 탄성 반동을 제거해 14kg으로도 순수 하체 근력과 업힐 토크 극대화",
-      "frameCount": 2
+      "frameCount": 4
     },
     "home_kb_b_stance_squat": {
       "phases": [
@@ -3238,7 +3238,7 @@
         "#라이딩파워"
       ],
       "effect": "한 다리에 체중+14kg의 80% 이상을 실어 피스톨 스쿼트급 편측 근력 자극",
-      "frameCount": 2
+      "frameCount": 4
     },
     "home_kb_split_squat": {
       "phases": [
@@ -3273,7 +3273,7 @@
         "#대퇴사두둔근"
       ],
       "effect": "발 고정으로 밸런스 손실 없이 앞다리 대퇴사두·둔근에 지속적인 고장력 부하 전달",
-      "frameCount": 2
+      "frameCount": 4
     },
     "home_kb_forward_lunge": {
       "phases": [
@@ -3308,7 +3308,7 @@
         "⚠️ 무릎주의"
       ],
       "effect": "전진 감속(신장성) 부하로 대퇴사두 근력과 탄성 반발력 강하게 자극",
-      "frameCount": 2
+      "frameCount": 4
     },
     "home_kb_rack_reverse_lunge": {
       "phases": [
@@ -3343,7 +3343,7 @@
         "#둔근강화"
       ],
       "effect": "편측 랙 홀드로 일반 리버스 런지 대비 둔근·중둔근·코어 부하를 한 단계 끌어올림",
-      "frameCount": 2
+      "frameCount": 4
     },
     "home_kb_single_leg_box_squat": {
       "phases": [
@@ -3378,7 +3378,7 @@
         "#라이딩파워"
       ],
       "effect": "체중 100%+14kg을 한 다리로 지탱해 홈트 최고 수준의 대퇴사두·둔근 근력 발휘",
-      "frameCount": 2
+      "frameCount": 4
     },
     "home_shrimp_squat": {
       "phases": [
@@ -3413,7 +3413,7 @@
         "#밸런스"
       ],
       "effect": "기구 없이도 체중 100%를 한 다리 풀레인지로 실어 대퇴사두·둔근에 극강 부하 부여",
-      "frameCount": 2
+      "frameCount": 4
     },
     "home_kb_15_sumo_deadlift": {
       "phases": [
@@ -3454,7 +3454,7 @@
         "#내전근둔근"
       ],
       "effect": "1.5 반복으로 최저점 고부하 구간 긴장 시간을 2배 늘려 둔근·햄스트링·내전근 동시 강화",
-      "frameCount": 3
+      "frameCount": 4
     },
     "home_kb_tempo_kickstand_rdl": {
       "phases": [
@@ -3489,7 +3489,7 @@
         "#햄스트링"
       ],
       "effect": "4초 네거티브 템포로 14kg 단일 중량의 한계를 넘어 햄스트링·둔근 근비대 자극 극대화",
-      "frameCount": 2
+      "frameCount": 4
     },
     "home_kb_sumo_pulse_squat": {
       "phases": [
@@ -3524,7 +3524,7 @@
         "#대사스트레스"
       ],
       "effect": "최하단 2펄스로 14kg 부하 하에서 내전근과 둔근의 대사 스트레스·근지구력 극대화",
-      "frameCount": 2
+      "frameCount": 4
     }
   }
 }
