@@ -51,6 +51,17 @@ export const HOME_TO_GYM_MAP = {
   home_kb_squat_15: ["gym_leg_press", "gym_leg_ext"],
   home_wall_sit: ["gym_leg_ext", "gym_leg_press"],
   home_kb_single_calf_raise: ["gym_leg_curl", "gym_leg_press"],
+  home_kb_front_rack_squat: ["gym_leg_press", "gym_leg_ext"],
+  home_kb_pause_goblet_squat: ["gym_leg_press", "gym_leg_ext"],
+  home_kb_b_stance_squat: ["gym_leg_press", "gym_leg_ext"],
+  home_kb_split_squat: ["gym_leg_press", "gym_leg_ext"],
+  home_kb_forward_lunge: ["gym_leg_press", "gym_leg_ext"],
+  home_kb_rack_reverse_lunge: ["gym_leg_press", "gym_inner_thigh"],
+  home_kb_single_leg_box_squat: ["gym_leg_press", "gym_leg_ext"],
+  home_shrimp_squat: ["gym_leg_press", "gym_leg_ext"],
+  home_kb_15_sumo_deadlift: ["gym_inner_thigh", "gym_leg_press"],
+  home_kb_tempo_kickstand_rdl: ["gym_leg_curl", "gym_inner_thigh"],
+  home_kb_sumo_pulse_squat: ["gym_inner_thigh", "gym_leg_press"],
 
   // 하체 (후면·둔근)
   home_kickstand_rdl: ["gym_leg_curl", "gym_inner_thigh"],

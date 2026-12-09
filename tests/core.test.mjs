@@ -44,9 +44,9 @@ test("Date helpers perform local arithmetic without UTC shift", () => {
   assert.equal(addDaysLocal("2026-11-25", -6), "2026-11-19");
 });
 
-test("Data mapping classifies all 75 exercises cleanly & preserves legacy aliases", () => {
-  assert.equal(EXERCISES.length, 75);
-  assert.equal(EXERCISES.filter(x => x.mode === "home").length, 63);
+test("Data mapping classifies all 86 exercises cleanly & preserves legacy aliases", () => {
+  assert.equal(EXERCISES.length, 86);
+  assert.equal(EXERCISES.filter(x => x.mode === "home").length, 74);
   assert.equal(EXERCISES.filter(x => x.mode === "gym").length, 12);
   const legPress = EXERCISES.find(x => x.id === "gym_leg_press");
   const legCurl = EXERCISES.find(x => x.id === "gym_leg_curl");
@@ -770,9 +770,9 @@ test("Quick 2-set mode compresses/restores safely, timer skip resets without chi
   assert.equal(uh.getDepth(), 0);
 });
 
-test("Full 75-exercise catalog audit invariants hold (variable 1-6 frame assets, bilateral reps, pain alts, swap maps & muscle map)", () => {
+test("Full 86-exercise catalog audit invariants hold (variable 1-6 frame assets, bilateral reps, pain alts, swap maps & muscle map)", () => {
   const exIds = new Set(EXERCISES.map(x => x.id));
-  assert.equal(Object.keys(ENRICHED_DB).length, 75);
+  assert.equal(Object.keys(ENRICHED_DB).length, 86);
 
   const guidesDir = path.resolve(__dirname, "../assets/guides");
   const guideFiles = fs.readdirSync(guidesDir);
@@ -858,6 +858,28 @@ test("Full 75-exercise catalog audit invariants hold (variable 1-6 frame assets,
   assert.equal(getGuideMedia("home_dead_hang").frameCount, 1);
   assert.equal(getGuideMedia("home_forearm_plank").frameCount, 2);
   assert.equal(getGuideMedia("home_kb_clean_press").frameCount, 4);
+  const newLower11Ids = [
+    "home_kb_front_rack_squat",
+    "home_kb_pause_goblet_squat",
+    "home_kb_b_stance_squat",
+    "home_kb_split_squat",
+    "home_kb_forward_lunge",
+    "home_kb_rack_reverse_lunge",
+    "home_kb_single_leg_box_squat",
+    "home_shrimp_squat",
+    "home_kb_15_sumo_deadlift",
+    "home_kb_tempo_kickstand_rdl",
+    "home_kb_sumo_pulse_squat"
+  ];
+  for (const id of newLower11Ids) {
+    const ex = EXERCISES.find(x => x.id === id);
+    assert.ok(ex, `Missing exercise ${id}`);
+    assert.equal(ex.mode, "home");
+    assert.equal(getMuscleGroup(ex), "legs");
+    const m = getGuideMedia(id);
+    assert.equal(m.frameCount, id === "home_kb_15_sumo_deadlift" ? 3 : 2);
+    assert.equal(m.anim, `./assets/guides/${id}_anim.webp`);
+  }
   assert.equal(getGuideMedia("home_deadbug").frameCount, 4);
   assert.equal(getGuideMedia("home_kb_squat_15").frameCount, 4);
   assert.equal(getGuideMedia("home_kb_cossack_squat").frameCount, 4);
@@ -1117,7 +1139,7 @@ test("All feedback routes strictly through sound instead of vibration when sound
 });
 
 
-test("All 75 exercises carry 3-axis tags, concise 1-line effect, tight home cues, and catalog tag filtering", () => {
+test("All 86 exercises carry 3-axis tags, concise 1-line effect, tight home cues, and catalog tag filtering", () => {
   const validTypes = new Set(["SMR이완", "스트레칭", "가동성", "등척성", "컴파운드", "고립", "밸런스", "탄성파워"]);
   const validSafety = new Set([
     "🔇 무소음",
@@ -1137,10 +1159,21 @@ test("All 75 exercises carry 3-axis tags, concise 1-line effect, tight home cues
     "home_kb_stiff_rdl",
     "home_kb_squat_15",
     "home_wall_sit",
-    "home_kb_single_calf_raise"
+    "home_kb_single_calf_raise",
+    "home_kb_front_rack_squat",
+    "home_kb_pause_goblet_squat",
+    "home_kb_b_stance_squat",
+    "home_kb_split_squat",
+    "home_kb_forward_lunge",
+    "home_kb_rack_reverse_lunge",
+    "home_kb_single_leg_box_squat",
+    "home_shrimp_squat",
+    "home_kb_15_sumo_deadlift",
+    "home_kb_tempo_kickstand_rdl",
+    "home_kb_sumo_pulse_squat"
   ]);
 
-  assert.equal(EXERCISES.length, 75);
+  assert.equal(EXERCISES.length, 86);
   for (const ex of EXERCISES) {
     const entry = ENRICHED_DB[ex.id];
     assert.ok(entry, `Missing ENRICHED_DB entry for ${ex.id}`);

@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v12.25";
+const CACHE_NAME = "workout-companion-v12.26";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
@@ -24,7 +24,7 @@ self.addEventListener("message", (e) => {
   if (!e.data || e.data.type !== "PRECACHE_ASSETS" || !Array.isArray(e.data.urls)) return;
   const urls = e.data.urls
     .filter(u => u && !String(u).includes("/assets/videos/") && !String(u).endsWith(".mp4"))
-    .slice(0, 80);
+    .slice(0, 200);
   e.waitUntil(
     caches.open(CACHE_NAME).then(async (cache) => {
       for (const u of urls) {
