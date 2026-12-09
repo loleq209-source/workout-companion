@@ -1,6 +1,6 @@
 {
-  "version": "10.2",
-  "updatedAt": "2026-12-10T00:05:00+09:00",
+  "version": "10.3",
+  "updatedAt": "2026-12-10T00:30:00+09:00",
   "totalExercises": 86,
   "exercises": {
     "home_smr": {
@@ -42,7 +42,7 @@
         "🔇 무소음"
       ],
       "effect": "굳은 등 상부와 광배근 근막을 풀어 굽은 등 정렬",
-      "frameCount": 2
+      "frameCount": 4
     },
     "home_thoracic_rot": {
       "tempo": "열기 2초 · 정점 호흡 2초 · 복귀 2초",
@@ -86,7 +86,7 @@
         "🔇 무소음"
       ],
       "effect": "뻣뻣한 흉추 회전 가동성을 열어 어깨 결림 예방",
-      "frameCount": 3
+      "frameCount": 4
     },
     "home_scapular_pullup": {
       "tempo": "2-1-2",
@@ -130,7 +130,7 @@
         "🛡️ 관절친화"
       ],
       "effect": "쳐진 어깨를 끌어내려 견갑 안정성과 바른 자세 교정",
-      "frameCount": 3
+      "frameCount": 4
     },
     "home_kb_row": {
       "tempo": "1-1-2",
@@ -180,7 +180,7 @@
         "🛡️ 관절친화"
       ],
       "effect": "좌우 불균형을 잡고 중부 등·광배근 두께감 형성",
-      "frameCount": 3
+      "frameCount": 4
     },
     "home_kb_curl": {
       "tempo": "1-1-3",
@@ -224,7 +224,7 @@
         "🔇 무소음"
       ],
       "effect": "반동 없이 상완이두근을 고립해 팔 앞쪽 선명도 강화",
-      "frameCount": 3
+      "frameCount": 4
     },
     "home_deep_pushup": {
       "tempo": "3-1-1",
@@ -694,7 +694,7 @@
         "⚠️ 허리주의"
       ],
       "effect": "폭발적 힙 스냅으로 둔근 파워와 심폐 지구력 동시 업",
-      "frameCount": 3
+      "frameCount": 4
     },
     "home_hanging_knee": {
       "tempo": "1-1-2",
@@ -738,7 +738,7 @@
         "⚠️ 어깨주의"
       ],
       "effect": "하복부·고관절 굴곡근을 조여 아랫배 탄력과 악력 강화",
-      "frameCount": 3
+      "frameCount": 4
     },
     "home_side_bend": {
       "tempo": "2-1-2",
@@ -782,7 +782,7 @@
         "🔇 무소음"
       ],
       "effect": "외복사근과 요방형근을 다듬어 허리 측면 지지력 강화",
-      "frameCount": 3
+      "frameCount": 4
     },
     "home_core_twist": {
       "tempo": "1-1-1",
@@ -826,7 +826,7 @@
         "🔇 무소음"
       ],
       "effect": "몸통 회전 근력과 옆구리 코어를 깨워 척추 회전 안정",
-      "frameCount": 3
+      "frameCount": 4
     },
     "gym_leg_press": {
       "tempo": "3-1-1",
@@ -870,7 +870,7 @@
         "🛡️ 관절친화"
       ],
       "effect": "허리 부담 없이 고중량으로 하체·페달링 파워 극대화",
-      "frameCount": 3
+      "frameCount": 4
     },
     "gym_leg_ext": {
       "tempo": "1-1-3",
@@ -914,7 +914,7 @@
         "⚠️ 무릎주의"
       ],
       "effect": "무릎 위 내측광근(VMO)을 정확히 고립해 무릎 안정 강화",
-      "frameCount": 3
+      "frameCount": 4
     },
     "gym_leg_curl": {
       "tempo": "1-1-3",
@@ -951,7 +951,7 @@
         "🛡️ 관절친화"
       ],
       "effect": "뒤허벅지 햄스트링을 고립 자극해 달리기·라이딩 균형",
-      "frameCount": 2
+      "frameCount": 4
     },
     "gym_inner_thigh": {
       "tempo": "1-1-2",
@@ -995,7 +995,7 @@
         "🛡️ 관절친화"
       ],
       "effect": "허벅지 안쪽 내전근을 모아 하체 탄력과 골반 안정 강화",
-      "frameCount": 3
+      "frameCount": 4
     },
     "gym_chest_press": {
       "tempo": "2-1-1",
@@ -1039,7 +1039,7 @@
         "🛡️ 관절친화"
       ],
       "effect": "등받이 고립 궤적으로 안전하게 가슴 중앙 밀기 힘 강화",
-      "frameCount": 3
+      "frameCount": 4
     },
     "gym_bench_press": {
       "tempo": "3-1-1",
@@ -1076,7 +1076,7 @@
         "⚠️ 어깨주의"
       ],
       "effect": "바벨 프리웨이트로 상체 전반 근력과 가슴 볼륨 성장",
-      "frameCount": 2
+      "frameCount": 4
     },
     "gym_pec_deck": {
       "tempo": "2-1-2",
@@ -1120,7 +1120,7 @@
         "🛡️ 관절친화"
       ],
       "effect": "팔꿈치 부담을 줄이고 안쪽 가슴(역방향: 후면어깨) 집중",
-      "frameCount": 3
+      "frameCount": 4
     },
     "gym_shoulder_press": {
       "tempo": "1-1-3",
@@ -1157,7 +1157,7 @@
         "⚠️ 어깨주의"
       ],
       "effect": "안정된 머신 궤적으로 전면·측면 삼각근 볼륨 집중 강화",
-      "frameCount": 2
+      "frameCount": 4
     },
     "gym_high_pulley": {
       "tempo": "1-1-3",
@@ -1201,7 +1201,7 @@
         "🛡️ 관절친화"
       ],
       "effect": "와이드 당기기로 넓은 등 라인과 광배근 상부 집중 발달",
-      "frameCount": 3
+      "frameCount": 4
     },
     "gym_long_pull": {
       "tempo": "1-1-2",
@@ -1245,7 +1245,7 @@
         "🛡️ 관절친화"
       ],
       "effect": "가슴을 열어 말린 어깨를 펴고 두꺼운 중부 등 근육 완성",
-      "frameCount": 3
+      "frameCount": 4
     },
     "gym_arm_curl": {
       "tempo": "1-1-3",
@@ -1282,7 +1282,7 @@
         "🛡️ 관절친화"
       ],
       "effect": "프리처 패드로 반동을 차단해 상완이두근을 끝까지 고립",
-      "frameCount": 2
+      "frameCount": 4
     },
     "gym_plank": {
       "tempo": "등척성 50초 유지",
@@ -1317,7 +1317,7 @@
         "🛡️ 관절친화"
       ],
       "effect": "전신 코어를 일직선으로 잠가 척추와 골반 지지력 극대화",
-      "frameCount": 2
+      "frameCount": 4
     },
     "home_dead_hang": {
       "tempo": "정지 유지 30초",
@@ -1381,7 +1381,7 @@
         "⚠️ 손목주의"
       ],
       "effect": "원심력 저항으로 전완근과 손목 인대를 빈틈없이 강화",
-      "frameCount": 2
+      "frameCount": 4
     },
     "home_dips": {
       "tempo": "2-1-1",
@@ -1594,7 +1594,7 @@
         "🔇 무소음"
       ],
       "effect": "한쪽 부하에 맞서 버티며 척추 측방 코어·보행 안정화",
-      "frameCount": 3
+      "frameCount": 4
     },
     "home_band_pullup": {
       "phases": [
@@ -1641,7 +1641,7 @@
         "⚠️ 어깨주의"
       ],
       "effect": "광배근을 넓혀 상체 V라인과 수직 당기기 근력 강화",
-      "frameCount": 3
+      "frameCount": 4
     },
     "home_band_chinup": {
       "phases": [
@@ -1688,7 +1688,7 @@
         "⚠️ 팔꿈치주의"
       ],
       "effect": "광배근 하부와 이두근을 함께 자극해 당기기 입문",
-      "frameCount": 3
+      "frameCount": 4
     },
     "home_forearm_plank": {
       "phases": [
@@ -1723,7 +1723,7 @@
         "🔇 무소음"
       ],
       "effect": "허리 꺾임 없이 심부 복횡근을 잠가 코어 지구력 구축",
-      "frameCount": 2
+      "frameCount": 4
     },
     "home_deadbug": {
       "phases": [
@@ -1805,7 +1805,7 @@
         "🔇 무소음"
       ],
       "effect": "라이딩·좌식으로 짧아진 장요근을 늘려 골반 정렬",
-      "frameCount": 2
+      "frameCount": 4
     },
     "home_calf_stretch": {
       "phases": [
@@ -1881,7 +1881,7 @@
         "🔇 무소음"
       ],
       "effect": "뭉친 둔근·이상근을 풀어 골반 뻐근함과 좌골 긴장 해소",
-      "frameCount": 3
+      "frameCount": 4
     },
     "home_smr_thoracic": {
       "phases": [
@@ -1922,7 +1922,7 @@
         "🔇 무소음"
       ],
       "effect": "굽은 흉추를 펴 거북목과 상체 뻣뻣함 즉각 완화",
-      "frameCount": 3
+      "frameCount": 4
     },
     "home_smr_suboccipital": {
       "phases": [
@@ -1957,7 +1957,7 @@
         "🔇 무소음"
       ],
       "effect": "뒷목 경직을 풀어 거북목·두통과 어깨 긴장 완화",
-      "frameCount": 2
+      "frameCount": 4
     },
     "home_smr_chest_open": {
       "phases": [
@@ -1992,7 +1992,7 @@
         "🔇 무소음"
       ],
       "effect": "말린 어깨와 소흉근을 열어 라운드숄더 자세 교정",
-      "frameCount": 2
+      "frameCount": 4
     },
     "home_kb_sumo_deadlift": {
       "phases": [
@@ -2303,7 +2303,7 @@
         "🛡️ 관절친화"
       ],
       "effect": "당기기가 부담될 때 체중 부하를 낮춰 등 근육 안전 강화",
-      "frameCount": 3
+      "frameCount": 4
     },
     "home_side_plank": {
       "phases": [
@@ -2338,7 +2338,7 @@
         "🔇 무소음"
       ],
       "effect": "옆구리·중둔근을 단단히 잠가 골반 흔들림과 허리 보호",
-      "frameCount": 2
+      "frameCount": 4
     },
     "home_bird_dog": {
       "phases": [
@@ -2379,7 +2379,7 @@
         "🔇 무소음"
       ],
       "effect": "팔다리 교차 밸런스로 척추 기립근·심부 코어 협응 업",
-      "frameCount": 2
+      "frameCount": 4
     },
     "home_smr_quad_itb": {
       "phases": [
@@ -2414,7 +2414,7 @@
         "🔇 무소음"
       ],
       "effect": "라이딩 후 뭉친 앞허벅지·장경인대를 풀어 무릎 보호",
-      "frameCount": 2
+      "frameCount": 4
     },
     "home_kb_step_up": {
       "phases": [
@@ -2797,7 +2797,7 @@
       "frameCount": 4
     },
     "home_prone_ytw": {
-      "frameCount": 3,
+      "frameCount": 4,
       "tempo": "1-1-2",
       "unilateral": false,
       "doCue": "이마를 바닥에 대고 허리 반동 없이 날개뼈·후면어깨 힘으로만 들기",
@@ -2847,7 +2847,7 @@
       "effect": "말린 어깨·거북목 펴는 후면삼각·하부승모 강화"
     },
     "home_negative_pullup": {
-      "frameCount": 3,
+      "frameCount": 4,
       "tempo": "4초 천천히 하강",
       "unilateral": false,
       "doCue": "발판으로 상단 위치 잡은 뒤 어깨 하강을 풀지 않고 4초 버티며 내려오기",
@@ -3055,7 +3055,7 @@
       "effect": "어깨 누름·하복부 수축을 동시에 잡는 평행봉 코어"
     },
     "home_hip_90_90": {
-      "frameCount": 3,
+      "frameCount": 4,
       "tempo": "좌우 2초 전환·1초 지그시",
       "unilateral": true,
       "doCue": "발뒤꿈치를 고정 축으로 골반 안팎이 부드럽게 회전하도록 척추 세우기",

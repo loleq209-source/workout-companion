@@ -787,9 +787,9 @@ test("Full 86-exercise catalog audit invariants hold (variable 1-6 frame assets,
 
     const media = getGuideMedia(ex.id);
     assert.ok(media && media.frameCount === frameCount && Array.isArray(media.frames) && media.frames.length === frameCount, `Missing/mismatched getGuideMedia for ${ex.id}`);
+    expectedFiles.add(`${ex.id}_full.webp`);
+    assert.ok(guideFiles.includes(`${ex.id}_full.webp`), `Missing ${ex.id}_full.webp on disk`);
     if (frameCount > 1) {
-      expectedFiles.add(`${ex.id}_full.webp`);
-      assert.ok(guideFiles.includes(`${ex.id}_full.webp`), `Missing ${ex.id}_full.webp on disk`);
       expectedFiles.add(`${ex.id}_anim.webp`);
       assert.ok(guideFiles.includes(`${ex.id}_anim.webp`), `Missing ${ex.id}_anim.webp on disk`);
       assert.equal(media.anim, `./assets/guides/${ex.id}_anim.webp`);
@@ -856,8 +856,12 @@ test("Full 86-exercise catalog audit invariants hold (variable 1-6 frame assets,
     VIDEO_GUIDE_IDS.delete("home_kb_squat_15");
   }
   assert.equal(getGuideMedia("home_dead_hang").frameCount, 1);
-  assert.equal(getGuideMedia("home_forearm_plank").frameCount, 2);
+  assert.equal(getGuideMedia("home_dip_l_sit").frameCount, 1);
+  assert.equal(getGuideMedia("home_hollow_hold").frameCount, 1);
+  assert.equal(getGuideMedia("home_wall_sit").frameCount, 1);
+  assert.equal(getGuideMedia("home_forearm_plank").frameCount, 4);
   assert.equal(getGuideMedia("home_kb_clean_press").frameCount, 4);
+  assert.equal(getGuideMedia("gym_bench_press").frameCount, 4);
   const newLower11Ids = [
     "home_kb_front_rack_squat",
     "home_kb_pause_goblet_squat",
