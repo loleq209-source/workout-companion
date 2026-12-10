@@ -107,7 +107,7 @@ export function renderCatalog({ store, sync, modals, uiHistory = null, onRenderA
     card.addEventListener("click", e => {
       if (e.target.closest("[data-cat-act], [data-flag-btn]")) return;
       const ex = allEx.find(x => x.id === card.dataset.exId);
-      if (ex) modals.openExerciseGuideModal(ex, "full");
+      if (ex) modals.openExerciseGuideModal(ex, "anim");
     });
   });
 
