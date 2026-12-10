@@ -3,6 +3,7 @@
  * Interactive Set Undo Dots, Swipe Navigation, and Step Bar.
  */
 import { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, parseTimedSeconds, isBilateralTimedExercise, findPainAlertAlternative, getExerciseTags, getExerciseEffect, renderTagBadgesHtml, getTrainingProfile } from "../data.mjs";
+import { resolveWarmupAutoFlowTransition } from "../timer.mjs";
 import { getTodayStr, getWorkoutDateStr } from "../date.mjs";
 import { playTapSound } from "../bridge.mjs";
 import { showActionToast } from "./toast.mjs";
@@ -38,73 +39,165 @@ function stepRepsText(repsStr, delta) {
   return `${prefix}${nextVal}${suffix}`;
 }
 
-export function updateTimerDom(timer) {
-  const ring = document.getElementById("timerRingProgress");
-  const timeText = document.getElementById("timerRingTime");
-  const labelText = document.getElementById("timerRingLabel");
-  const toggleBtn = document.getElementById("timerToggleBtn");
-  const skipBtn = document.getElementById("timerSkipBtn");
+function formatClockMMSS(totalSec) {
+  const s = Math.max(0, Math.round(Number(totalSec) || 0));
+  const m = String(Math.floor(s / 60)).padStart(2, "0");
+  const sec = String(s % 60).padStart(2, "0");
+  return `${m}:${sec}`;
+}
 
-  if (timeText) {
-    const m = String(Math.floor(timer.remaining / 60)).padStart(2, "0");
-    const s = String(timer.remaining % 60).padStart(2, "0");
-    timeText.textContent = `${m}:${s}`;
+export function computeUnifiedHubState({
+  t,
+  wt,
+  ex,
+  timedSec = 0,
+  isStretch = false,
+  isBilateral = false,
+  useBilateralTimer = true,
+  autoCompleteWorkTimer = false,
+  warmupAutoFlow = false,
+  autoFlowPending = false
+} = {}) {
+  const exId = (ex && ex.id) || "";
+  const wtMatch = Boolean(wt && exId && wt.exerciseId === exId);
+  const wtActive = Boolean(wtMatch && wt.phase && wt.phase !== "idle");
+  const tMatch = Boolean(t && exId && t.exerciseId === exId);
+  const restActive = Boolean(!wtActive && tMatch && (t.running || (t.duration > 0 && t.remaining < t.duration && t.remaining > 0)));
+  const isDual = wtMatch ? wt.totalSides === 2 : Boolean(isBilateral && useBilateralTimer);
+  const targetSec = (wtMatch && wt.duration) || timedSec || 30;
+  const targetLabel = isDual ? `좌우 각 ${targetSec}초` : `${targetSec}초`;
+
+  if (wtActive) {
+    let pct = 100;
+    let statusLabel = "";
+    let stateClass = `is-work-${wt.phase}`;
+    const sidePrefix = wt.totalSides === 2 ? `${wt.sideIndex}/2쪽 · ` : "";
+    if (wt.phase === "prep") {
+      pct = Math.max(0, Math.min(100, (wt.prepRemaining / 3) * 100));
+      statusLabel = `⚡ ${wt.totalSides === 2 ? "1/2쪽 " : ""}준비 ${wt.prepRemaining}초`;
+    } else if (wt.phase === "switch_prep") {
+      const swDur = wt.switchDuration || 5;
+      pct = Math.max(0, Math.min(100, (wt.prepRemaining / swDur) * 100));
+      statusLabel = `🔄 반대쪽 전환 ${wt.prepRemaining}초`;
+    } else if (wt.phase === "running") {
+      pct = wt.duration > 0 ? Math.max(0, Math.min(100, (wt.remaining / wt.duration) * 100)) : 0;
+      statusLabel = `${sidePrefix}⏱ ${wt.remaining}초`;
+    } else if (wt.phase === "paused") {
+      pct = wt.duration > 0 ? Math.max(0, Math.min(100, (wt.remaining / wt.duration) * 100)) : 0;
+      statusLabel = wt.pausedFromPhase === "switch_prep"
+        ? `⏸ 전환 일시정지 (${wt.prepRemaining}초)`
+        : `${sidePrefix}⏸ ${wt.remaining}초 일시정지`;
+    } else if (wt.phase === "done") {
+      pct = 100;
+      statusLabel = `✅ ${targetLabel} 완료 · 탭 체크`;
+    }
+    return {
+      mode: "work",
+      stateClass,
+      pct: Math.round(pct * 10) / 10,
+      statusLabel,
+      targetLabel,
+      canSkipSide: wt.totalSides === 2 && wt.sideIndex === 1 && (wt.phase === "prep" || wt.phase === "running" || wt.phase === "switch_prep"),
+      isPaused: wt.phase === "paused",
+      isDone: wt.phase === "done"
+    };
   }
-  if (ring) {
-    const circum = 2 * Math.PI * 28; // 175.9
-    const ratio = timer.duration > 0 ? Math.max(0, Math.min(1, timer.remaining / timer.duration)) : 1;
-    ring.style.strokeDashoffset = String(circum * (1 - ratio));
+
+  if (restActive) {
+    const pct = t.duration > 0 ? Math.max(0, Math.min(100, (t.remaining / t.duration) * 100)) : 100;
+    const prefix = autoFlowPending ? "🔁 다음 준비" : (t.running ? "휴식 중" : "휴식 일시정지");
+    return {
+      mode: "rest",
+      stateClass: `${t.running ? "is-rest-running" : "is-rest-paused"}${autoFlowPending ? " is-autoflow" : ""}`,
+      pct: Math.round(pct * 10) / 10,
+      statusLabel: `${prefix} · ${formatClockMMSS(t.remaining)}`,
+      isRunning: Boolean(t.running)
+    };
   }
-  if (labelText) {
-    labelText.textContent = timer.running ? "휴식 중" : "휴식";
+
+  const restSec = Number((ex && ex.restSec) || (t && t.duration) || 60);
+  return {
+    mode: "idle",
+    stateClass: timedSec > 0 ? (warmupAutoFlow ? "is-idle-timed is-autoflow" : "is-idle-timed") : "is-idle-reps",
+    pct: 0,
+    isTimed: timedSec > 0,
+    isStretch: Boolean(isStretch),
+    targetLabel,
+    restSec,
+    autoCompleteWorkTimer: Boolean(autoCompleteWorkTimer),
+    warmupAutoFlow: Boolean(warmupAutoFlow)
+  };
+}
+
+function applyHubDomSnapshot(hub, snap) {
+  if (!hub || !snap) return;
+  const fillEl = hub.querySelector("#unifiedTimerFill");
+  const labelEl = hub.querySelector("#unifiedTimerText");
+  hub.classList.remove(
+    "is-rest-running",
+    "is-rest-paused",
+    "is-work-prep",
+    "is-work-running",
+    "is-work-switch_prep",
+    "is-work-paused",
+    "is-work-done",
+    "is-idle-timed",
+    "is-idle-reps",
+    "is-autoflow"
+  );
+  if (snap.stateClass) {
+    snap.stateClass.split(/\s+/).filter(Boolean).forEach(cls => hub.classList.add(cls));
   }
-  if (toggleBtn) {
-    toggleBtn.textContent = timer.running ? "⏸ 정지" : "▶ 시작";
-  }
-  if (skipBtn) {
-    const showSkip = Boolean(timer.running || timer.remaining < timer.duration);
-    skipBtn.classList.toggle("hidden", !showSkip);
+  if (fillEl) fillEl.style.width = `${snap.pct}%`;
+  if (labelEl) labelEl.textContent = snap.statusLabel || "";
+
+  if (snap.mode === "rest") {
+    const toggleBtn = hub.querySelector("#timerToggleBtn");
+    if (toggleBtn) toggleBtn.textContent = snap.isRunning ? "⏸" : "▶";
+  } else if (snap.mode === "work") {
+    const mainBtn = hub.querySelector("#workTimerMainBtn");
+    if (mainBtn) {
+      mainBtn.textContent = snap.isDone ? "✓ 체크" : snap.isPaused ? "▶ 재개" : "⏸ 정지";
+    }
+    const nextSideBtn = hub.querySelector("#workTimerNextSideBtn");
+    if (nextSideBtn) {
+      nextSideBtn.classList.toggle("hidden", !snap.canSkipSide);
+    }
   }
 }
 
+export function updateTimerDom(timer) {
+  const hub = document.getElementById("unifiedTimerHub");
+  if (!hub || !timer) return;
+  if (hub.dataset.exId && timer.exerciseId && hub.dataset.exId !== timer.exerciseId) return;
+  if (typeof window !== "undefined" && typeof window.__wcSyncUnifiedDock === "function") {
+    window.__wcSyncUnifiedDock("rest");
+    return;
+  }
+  const restActive = Boolean(timer.running || (timer.duration > 0 && timer.remaining < timer.duration && timer.remaining > 0));
+  const snap = restActive
+    ? {
+        mode: "rest",
+        stateClass: timer.running ? "is-rest-running" : "is-rest-paused",
+        pct: timer.duration > 0 ? Math.round(Math.max(0, Math.min(100, (timer.remaining / timer.duration) * 100)) * 10) / 10 : 100,
+        statusLabel: `${timer.running ? "휴식 중" : "휴식 일시정지"} · ${formatClockMMSS(timer.remaining)}`,
+        isRunning: Boolean(timer.running)
+      }
+    : { mode: "idle", stateClass: "is-idle-reps", pct: 0, statusLabel: `⏱ 휴식 ${timer.duration}초 대기` };
+  applyHubDomSnapshot(hub, snap);
+}
+
 export function updateWorkTimerDom(wt) {
-  const btn = document.getElementById("workTimerMainBtn");
-  const resetBtn = document.getElementById("workTimerResetBtn");
-  const nextSideBtn = document.getElementById("workTimerNextSideBtn");
-  if (!btn || !wt) return;
-
-  const isDual = wt.totalSides === 2;
-  const sidePrefix = isDual ? `${wt.sideIndex}/2쪽 · ` : "";
-  const targetLabel = isDual ? `좌우 각 ${wt.duration}초` : `${wt.duration}초`;
-
-  btn.classList.remove("is-prep", "is-running", "is-switch", "is-done");
-  if (wt.phase === "prep") {
-    btn.classList.add("is-prep");
-    btn.textContent = `⚡ ${isDual ? "1/2쪽 " : ""}준비 ${wt.prepRemaining}...`;
-  } else if (wt.phase === "switch_prep") {
-    btn.classList.add("is-switch");
-    btn.textContent = `🔄 반대쪽 전환 ${wt.prepRemaining}초 (탭=일시정지)`;
-  } else if (wt.phase === "running") {
-    btn.classList.add("is-running");
-    btn.textContent = `${sidePrefix}⏸ ${wt.remaining}초 남음 · 일시정지`;
-  } else if (wt.phase === "paused") {
-    btn.textContent =
-      wt.pausedFromPhase === "switch_prep"
-        ? `▶ 전환 ${wt.prepRemaining}초 재개`
-        : `${sidePrefix}▶ ${wt.remaining}초 재개`;
-  } else if (wt.phase === "done") {
-    btn.classList.add("is-done");
-    btn.textContent = `✅ ${targetLabel} 완료 · 탭하여 기록 체크`;
-  } else {
-    btn.textContent = `⏱ ${targetLabel} 수행 시작`;
+  const hub = document.getElementById("unifiedTimerHub");
+  if (!hub || !wt) return;
+  if (hub.dataset.exId && wt.exerciseId && hub.dataset.exId !== wt.exerciseId) return;
+  if (typeof window !== "undefined" && typeof window.__wcSyncUnifiedDock === "function") {
+    window.__wcSyncUnifiedDock("work");
+    return;
   }
-  if (resetBtn) {
-    resetBtn.classList.toggle("hidden", wt.phase === "idle");
-  }
-  if (nextSideBtn) {
-    const canSkipSide = isDual && wt.sideIndex === 1 && (wt.phase === "prep" || wt.phase === "running" || wt.phase === "switch_prep");
-    nextSideBtn.classList.toggle("hidden", !canSkipSide);
-  }
+  const exStub = { id: wt.exerciseId, restSec: 60 };
+  const snap = computeUnifiedHubState({ wt, ex: exStub, timedSec: wt.duration });
+  applyHubDomSnapshot(hub, snap);
 }
 
 export function createCardController({ store, timerCtrl, workTimerCtrl, sync, modals, onRenderAll, showToast }) {
@@ -113,6 +206,91 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
   let cardStepIdx = -1; // -1 = full composite (all frames at once), >= 0 = focused step
   let cardAutoPlayTimer = null;
   let cardAutoPlaying = false;
+  let readyPulseExId = null;
+  let inlineRpeExId = null;
+  let inlineRpeAdvancing = false;
+  let timerOptsOpen = false;
+  let warmupAutoFlow = false;
+  let autoFlowWaitNext = null; // { exerciseId, sec, bilateral }
+
+  function renderUnifiedDockInner(ex, timedSec, isStretch, isBilateral, useBilateralTimer) {
+    const t = timerCtrl.timer;
+    const wt = workTimerCtrl ? workTimerCtrl.workTimer : null;
+    const snap = computeUnifiedHubState({
+      t,
+      wt,
+      ex,
+      timedSec,
+      isStretch,
+      isBilateral,
+      useBilateralTimer,
+      autoCompleteWorkTimer: store.state.autoCompleteWorkTimer,
+      warmupAutoFlow,
+      autoFlowPending: Boolean(autoFlowWaitNext && autoFlowWaitNext.exerciseId === ex.id)
+    });
+
+    let innerHtml = "";
+    if (snap.mode === "rest") {
+      innerHtml = `
+        <div id="unifiedTimerFill" class="unified-timer-fill" style="width:${snap.pct}%;"></div>
+        <div class="unified-timer-row">
+          <span id="unifiedTimerText" class="unified-timer-label tabular-nums">${snap.statusLabel}</span>
+          <div class="unified-timer-actions">
+            <button type="button" data-card-action="timer-sub15" class="btn-tap unified-dock-btn">-15초</button>
+            <button type="button" data-card-action="timer-add" class="btn-tap unified-dock-btn">+15초</button>
+            <button type="button" data-card-action="timer-skip" class="btn-tap unified-dock-btn is-warn">⏭ 스킵</button>
+            <button id="timerToggleBtn" type="button" data-card-action="timer-toggle" class="btn-tap unified-dock-btn is-primary">${snap.isRunning ? "⏸" : "▶"}</button>
+          </div>
+        </div>
+      `;
+    } else if (snap.mode === "work") {
+      innerHtml = `
+        <div id="unifiedTimerFill" class="unified-timer-fill" style="width:${snap.pct}%;"></div>
+        <div class="unified-timer-row">
+          <span id="unifiedTimerText" class="unified-timer-label tabular-nums">${snap.statusLabel}</span>
+          <div class="unified-timer-actions">
+            <button id="workTimerMainBtn" type="button" data-card-action="work-timer-main" class="btn-tap unified-dock-btn is-primary">${snap.isDone ? "✓ 체크" : snap.isPaused ? "▶ 재개" : "⏸ 정지"}</button>
+            <button id="workTimerNextSideBtn" type="button" data-card-action="work-timer-next-side" class="btn-tap unified-dock-btn is-warn ${snap.canSkipSide ? "" : "hidden"}">⏭ 2쪽</button>
+            <button id="workTimerResetBtn" type="button" data-card-action="work-timer-reset" class="btn-tap unified-dock-btn" title="타이머 초기화">↺</button>
+          </div>
+        </div>
+      `;
+    } else if (snap.isTimed) {
+      const autoBtnHtml = isStretch
+        ? `<button type="button" data-card-action="toggle-autoflow" class="btn-tap unified-dock-btn ${warmupAutoFlow ? "is-autoflow-on" : ""}">${warmupAutoFlow ? "⏹ 웜업 연속" : "▶ 웜업 연속"}</button>`
+        : "";
+      innerHtml = `
+        <div id="unifiedTimerFill" class="unified-timer-fill" style="width:0%;"></div>
+        <div class="unified-timer-row">
+          <button id="workTimerMainBtn" type="button" data-card-action="work-timer-main" class="btn-tap unified-start-btn">▶ ${snap.targetLabel} 시작</button>
+          <div class="unified-timer-actions">
+            ${autoBtnHtml}
+            <button type="button" data-card-action="toggle-timer-opts" class="btn-tap unified-dock-btn ${timerOptsOpen ? "is-active" : ""}" aria-label="타이머 옵션">⚙</button>
+          </div>
+        </div>
+        <div id="unifiedTimerOpts" class="unified-timer-opts ${timerOptsOpen ? "" : "hidden"}">
+          ${
+            isBilateral
+              ? `<button type="button" data-card-action="toggle-bilateral-mode" class="btn-tap work-timer-mini-pill ${useBilateralTimer ? "is-on" : ""}">${useBilateralTimer ? "↔ 좌→5초전환→우" : "1️⃣ 한쪽만 측정"}</button>`
+              : ""
+          }
+          <button type="button" data-card-action="toggle-auto-complete" class="btn-tap work-timer-mini-pill ${store.state.autoCompleteWorkTimer ? "is-on" : ""}">${store.state.autoCompleteWorkTimer ? "⚡ 완료 시 자동체크 ON" : "⚡ 자동체크 OFF"}</button>
+        </div>
+      `;
+    } else {
+      innerHtml = `
+        <div id="unifiedTimerFill" class="unified-timer-fill" style="width:0%;"></div>
+        <div class="unified-timer-row">
+          <span id="unifiedTimerText" class="unified-timer-label is-muted tabular-nums">⏱ 휴식 ${snap.restSec}초 대기</span>
+          <div class="unified-timer-actions">
+            <button id="timerToggleBtn" type="button" data-card-action="timer-toggle" class="btn-tap unified-dock-btn is-primary">▶</button>
+            <button type="button" data-card-action="timer-add" class="btn-tap unified-dock-btn">+15초</button>
+          </div>
+        </div>
+      `;
+    }
+    return { snap, innerHtml };
+  }
 
   function stopCardGuideAutoPlay() {
     if (cardAutoPlayTimer) {
@@ -179,11 +357,6 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
     const curSetNum = allDone ? rec.sets.length : activeSetIdx + 1;
     const targetSetObj = rec.sets[targetSetIdx] || {};
 
-    const circum = 2 * Math.PI * 28;
-    const ratio = t.duration > 0 ? Math.max(0, Math.min(1, t.remaining / t.duration)) : 1;
-    const min = String(Math.floor(t.remaining / 60)).padStart(2, "0");
-    const sec = String(t.remaining % 60).padStart(2, "0");
-
     const currentWeight = targetSetObj.weightKg != null ? targetSetObj.weightKg : (ex.defaultWeightKg || 0);
     const currentReps = targetSetObj.reps || ex.defaultReps || "10회";
     const timedSec = parseTimedSeconds(currentReps);
@@ -196,6 +369,11 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
 
     const weightStepKg = store.state.weightStepKg || (isGym ? 2.5 : 2);
     const isStretch = isWarmupOrStretch(ex);
+    if (!isStretch || !timedSec) {
+      if (warmupAutoFlow && !(autoFlowWaitNext && autoFlowWaitNext.exerciseId === ex.id)) {
+        warmupAutoFlow = false;
+      }
+    }
     const remainingSetsCount = rec.sets.filter(s => !s.done).length;
     const isLastRemainingSet = remainingSetsCount <= 1;
 
@@ -221,56 +399,19 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
       prevRecordHtml = `<div id="cardPrevRecordLine" class="card-prev-record-line">🕒 직전(${mmdd}): ${lw > 0 ? `${lw}kg × ` : ""}${lr}${ls > 0 ? ` × ${ls}${unitLbl}` : ""}${lrpe}${deltaHtml}</div>`;
     }
 
-    // Separate Work Countdown Timer Bar (supports 1-side & bilateral Left -> 5s switch -> Right)
-    let workTimerHtml = "";
-    if (timedSec) {
-      const wt = (workTimerCtrl && workTimerCtrl.workTimer) || { phase: "idle", duration: timedSec, remaining: timedSec, prepRemaining: 0, totalSides: useBilateralTimer ? 2 : 1, sideIndex: 1 };
-      const wtActive =
-        workTimerCtrl && workTimerCtrl.workTimer.exerciseId === ex.id
-          ? wt
-          : { phase: "idle", duration: timedSec, remaining: timedSec, prepRemaining: 0, totalSides: useBilateralTimer ? 2 : 1, sideIndex: 1, pausedFromPhase: "running" };
-      const isDual = wtActive.totalSides === 2;
-      const sidePrefix = isDual ? `${wtActive.sideIndex}/2쪽 · ` : "";
-      const targetLabel = isDual ? `좌우 각 ${wtActive.duration}초` : `${wtActive.duration}초`;
-      let btnLabel = `⏱ ${targetLabel} 수행 시작`;
-      let btnCls = "";
-      if (wtActive.phase === "prep") {
-        btnCls = "is-prep";
-        btnLabel = `⚡ ${isDual ? "1/2쪽 " : ""}준비 ${wtActive.prepRemaining}...`;
-      } else if (wtActive.phase === "switch_prep") {
-        btnCls = "is-switch";
-        btnLabel = `🔄 반대쪽 전환 ${wtActive.prepRemaining}초 (탭=일시정지)`;
-      } else if (wtActive.phase === "running") {
-        btnCls = "is-running";
-        btnLabel = `${sidePrefix}⏸ ${wtActive.remaining}초 남음 · 일시정지`;
-      } else if (wtActive.phase === "paused") {
-        btnLabel =
-          wtActive.pausedFromPhase === "switch_prep"
-            ? `▶ 전환 ${wtActive.prepRemaining}초 재개`
-            : `${sidePrefix}▶ ${wtActive.remaining}초 재개`;
-      } else if (wtActive.phase === "done") {
-        btnCls = "is-done";
-        btnLabel = `✅ ${targetLabel} 완료 · 탭하여 세트 체크`;
-      }
-      const canSkipSide = isDual && wtActive.sideIndex === 1 && (wtActive.phase === "prep" || wtActive.phase === "running" || wtActive.phase === "switch_prep");
-      workTimerHtml = `
-        <div id="workTimerBox" class="stack-1" data-target-sec="${timedSec}">
-          <div class="work-timer-bar">
-            <button id="workTimerMainBtn" type="button" data-card-action="work-timer-main" class="btn-tap work-timer-btn ${btnCls}">${btnLabel}</button>
-            <button id="workTimerNextSideBtn" type="button" data-card-action="work-timer-next-side" class="btn-tap work-timer-mini-pill ${canSkipSide ? "" : "hidden"}" style="height:30px; border-color:rgba(250,204,21,0.45); color:var(--amber-bright);">⏭ 2쪽</button>
-            <button id="workTimerResetBtn" type="button" data-card-action="work-timer-reset" class="btn-tap work-timer-reset-btn ${wtActive.phase === "idle" ? "hidden" : ""}" title="타이머 초기화">↺</button>
-          </div>
-          <div class="work-timer-meta-row">
-            ${
-              isBilateral
-                ? `<button type="button" data-card-action="toggle-bilateral-mode" class="btn-tap work-timer-mini-pill ${useBilateralTimer ? "is-on" : ""}">${useBilateralTimer ? "↔ 좌→5초전환→우 연속" : "1️⃣ 한쪽만 측정"}</button>`
-                : `<span></span>`
-            }
-            <button type="button" data-card-action="toggle-auto-complete" class="btn-tap work-timer-mini-pill ${store.state.autoCompleteWorkTimer ? "is-on" : ""}">${store.state.autoCompleteWorkTimer ? "⚡ 완료 시 자동체크 ON" : "⚡ 자동체크 OFF"}</button>
-          </div>
-        </div>
-      `;
-    }
+    const { snap: hubSnap, innerHtml: hubInnerHtml } = renderUnifiedDockInner(ex, timedSec, isStretch, isBilateral, useBilateralTimer);
+    const unifiedHubHtml = `
+      <div
+        id="unifiedTimerHub"
+        class="unified-timer-hub ${hubSnap.stateClass || ""}"
+        data-hub-mode="${hubSnap.mode}"
+        data-ex-id="${escHtml(ex.id)}"
+        data-timed-sec="${timedSec || 0}"
+        data-is-stretch="${isStretch ? "1" : "0"}"
+        data-is-bilateral="${isBilateral ? "1" : "0"}"
+        data-use-bilateral="${useBilateralTimer ? "1" : "0"}"
+      >${hubInnerHtml}</div>
+    `;
 
     // Check if per-set values vary across sets (pyramid / drop sets)
     const hasMixedSets = rec.sets.some(s => (isStretch ? false : (s.weightKg ?? 0) !== currentWeight) || (s.reps || "") !== currentReps);
@@ -301,6 +442,13 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
       : "";
 
     const profile = getTrainingProfile(ex);
+    const setHeaderHtml = `
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+        <span style="font-size:11.5px; font-weight:800; color:${isStretch ? "#7dd3fc" : "var(--text-soft)"};">${isStretch ? "🧘 " : ""}${curSetNum} / ${rec.sets.length}${setUnitLbl} <span style="font-size:9.5px; color:var(--text-muted); font-weight:600;">(점 탭=되돌림)</span></span>
+        <div class="row-gap" style="gap:2px;">${setDotsHtml}</div>
+      </div>
+    `;
+
     let middleControlsHtml = "";
     if (isStretch) {
       const isTimedStretch = String(currentReps).includes("초");
@@ -308,9 +456,10 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
         ${skippedBannerHtml}
         ${prevRecordHtml}
         <div class="slim-control-box is-stretch-box">
-          <div style="display:flex; align-items:center; justify-content:space-between; gap:4px; flex-wrap:nowrap;">
+          ${unifiedHubHtml}
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
             <span style="font-size:11.5px; font-weight:800; color:#7dd3fc; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-              🧘 ${curSetNum}/${rec.sets.length}라운드 · ${currentReps}${ex.targetRpe ? `<span class="card-target-rpe-chip">목표 RPE ${escHtml(ex.targetRpe)}</span>` : ""}
+              🧘 ${curSetNum}/${rec.sets.length}라운드 · <button type="button" id="batchRepsDisplay" data-card-action="edit-reps-direct" class="tabular-nums card-tap-val-btn" style="font-size:12px;">${currentReps}</button>${ex.targetRpe ? `<span class="card-target-rpe-chip">목표 RPE ${escHtml(ex.targetRpe)}</span>` : ""}
             </span>
             <div class="row-gap" style="gap:3px; flex-shrink:0;">
               <button type="button" class="btn-tap stretch-step-btn" data-card-action="step-reps" data-delta="-1" aria-label="유지 시간 또는 횟수 줄이기">${isTimedStretch ? "-5초" : "-1"}</button>
@@ -318,7 +467,6 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
               <div class="row-gap" style="gap:2px; margin-left:2px;">${setDotsHtml}</div>
             </div>
           </div>
-          ${workTimerHtml}
           <div class="training-criteria-pill is-stretch">🧘 ${profile.badgeLabel} · ${profile.criteriaShort}</div>
         </div>
       `;
@@ -327,68 +475,33 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
         ${skippedBannerHtml}
         ${prevRecordHtml}
         <div class="slim-control-box" style="display:flex; flex-direction:column; gap:6px;">
-          ${workTimerHtml}
-          <div style="display:flex; align-items:center; gap:10px;">
-            <!-- Left: Compact Circular Rest Timer (Scales on Portrait Tablet) -->
-            <div class="card-timer-col">
-              <div class="card-timer-ring-wrap">
-                <svg class="card-timer-svg" viewBox="0 0 68 68">
-                  <circle cx="34" cy="34" r="28" fill="none" stroke="#222226" stroke-width="5" />
-                  <circle id="timerRingProgress" cx="34" cy="34" r="28" fill="none" stroke="#a3e635" stroke-width="5" stroke-linecap="round"
-                    style="stroke-dasharray:${circum.toFixed(1)}; stroke-dashoffset:${(circum * (1 - ratio)).toFixed(1)}; transition: stroke-dashoffset 0.3s linear;" />
-                </svg>
-                <div style="position:absolute; text-align:center;">
-                  <div id="timerRingTime" class="tabular-nums card-timer-time">${min}:${sec}</div>
-                  <div id="timerRingLabel" class="card-timer-label">${t.running ? "휴식 중" : "휴식"}</div>
-                </div>
-              </div>
-              <div class="row-gap" style="gap:3px; width:100%;">
-                <button id="timerToggleBtn" type="button" class="btn-tap card-timer-btn" style="border:1px solid var(--accent); background:var(--accent-bg); color:var(--accent);">
-                  ${t.running ? "⏸ 정지" : "▶ 시작"}
-                </button>
-                <button type="button" data-card-action="timer-add" class="btn-tap btn-secondary card-timer-btn">
-                  +15초
+          ${unifiedHubHtml}
+          ${setHeaderHtml}
+          ${setStripHtml}
+          <div class="card-stepper-grid-2">
+            <div class="card-stepper-box">
+              <div class="card-stepper-top">
+                <span class="card-stepper-label">중량 <button type="button" data-card-action="cycle-weight-step" class="btn-tap weight-step-chip" title="증량 단위 변경">±${weightStepKg}kg</button></span>
+                <button type="button" id="batchWeightDisplay" data-card-action="edit-weight-direct" class="tabular-nums card-stepper-val card-tap-val-btn" title="탭하여 직접 입력">
+                  ${currentWeight > 0 ? `${currentWeight}kg` : "맨몸/밴드"}
                 </button>
               </div>
-              <button id="timerSkipBtn" type="button" data-card-action="timer-skip" class="btn-tap card-timer-skip-btn ${t.running || t.remaining < t.duration ? "" : "hidden"}">
-                ⏭ 휴식 스킵
-              </button>
+              <div class="card-stepper-btns">
+                <button type="button" data-card-action="step-weight" data-dir="-1" class="btn-tap stepper-btn card-stepper-btn">-</button>
+                <button type="button" data-card-action="step-weight" data-dir="1" class="btn-tap stepper-btn card-stepper-btn">+</button>
+              </div>
             </div>
 
-            <!-- Right: Interactive Set Dots + Per-Set Steppers + Quick Direct Edit -->
-            <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:5px;">
-              <div style="display:flex; align-items:center; justify-content:space-between;">
-                <span style="font-size:11.5px; font-weight:800; color:var(--text-soft);">${curSetNum} / ${rec.sets.length}세트 <span style="font-size:9.5px; color:var(--text-muted); font-weight:600;">(점 탭=되돌림)</span></span>
-                <div class="row-gap" style="gap:2px;">${setDotsHtml}</div>
+            <div class="card-stepper-box">
+              <div class="card-stepper-top">
+                <span class="card-stepper-label">횟수/시간${ex.targetRpe ? `<span class="card-target-rpe-chip">목표 RPE ${escHtml(ex.targetRpe)}</span>` : ""}</span>
+                <button type="button" id="batchRepsDisplay" data-card-action="edit-reps-direct" class="tabular-nums card-stepper-val card-tap-val-btn" title="탭하여 직접 입력">
+                  ${currentReps}
+                </button>
               </div>
-              ${setStripHtml}
-
-              <div class="card-stepper-box">
-                <div>
-                  <div class="card-stepper-label">
-                    중량 <button type="button" data-card-action="cycle-weight-step" class="btn-tap weight-step-chip" title="증량 단위 변경">±${weightStepKg}kg</button>
-                  </div>
-                  <button type="button" id="batchWeightDisplay" data-card-action="edit-weight-direct" class="tabular-nums card-stepper-val card-tap-val-btn" title="탭하여 직접 입력">
-                    ${currentWeight > 0 ? `${currentWeight}kg` : "맨몸/밴드"}
-                  </button>
-                </div>
-                <div class="row-gap" style="gap:4px;">
-                  <button type="button" data-card-action="step-weight" data-dir="-1" class="btn-tap stepper-btn card-stepper-btn">-</button>
-                  <button type="button" data-card-action="step-weight" data-dir="1" class="btn-tap stepper-btn card-stepper-btn">+</button>
-                </div>
-              </div>
-
-              <div class="card-stepper-box">
-                <div>
-                  <div class="card-stepper-label">횟수/시간${ex.targetRpe ? `<span class="card-target-rpe-chip">목표 RPE ${escHtml(ex.targetRpe)}</span>` : ""}</div>
-                  <button type="button" id="batchRepsDisplay" data-card-action="edit-reps-direct" class="tabular-nums card-stepper-val card-tap-val-btn" title="탭하여 직접 입력">
-                    ${currentReps}
-                  </button>
-                </div>
-                <div class="row-gap" style="gap:4px;">
-                  <button type="button" data-card-action="step-reps" data-delta="-1" class="btn-tap stepper-btn card-stepper-btn">-</button>
-                  <button type="button" data-card-action="step-reps" data-delta="1" class="btn-tap stepper-btn card-stepper-btn">+</button>
-                </div>
+              <div class="card-stepper-btns">
+                <button type="button" data-card-action="step-reps" data-delta="-1" class="btn-tap stepper-btn card-stepper-btn">-</button>
+                <button type="button" data-card-action="step-reps" data-delta="1" class="btn-tap stepper-btn card-stepper-btn">+</button>
               </div>
             </div>
           </div>
@@ -396,33 +509,48 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
       `;
     }
 
+    const pulseCls = readyPulseExId === ex.id ? " is-ready-pulse" : "";
     let ctaButtonHtml = "";
-    if (isStretch) {
+    if (!isStretch && inlineRpeExId === ex.id) {
+      ctaButtonHtml = `
+        <div id="inlineRpeBar" class="inline-rpe-bar" data-ex-id="${escHtml(ex.id)}">
+          <span class="inline-rpe-label">💪 RPE 강도</span>
+          <div class="inline-rpe-btns">
+            ${[5, 6, 7, 8, 9]
+              .map(
+                n => `<button type="button" data-inline-rpe="${n}" class="btn-tap inline-rpe-num ${rec.rpe === n ? "active" : ""}">${n}</button>`
+              )
+              .join("")}
+          </div>
+          <button type="button" data-inline-rpe="skip" class="btn-tap inline-rpe-skip">건너뛰기</button>
+        </div>
+      `;
+    } else if (isStretch) {
       if (!allDone) {
-        const btnText = isLastRemainingSet ? "✅ 종목 완료" : `✅ ${curSetNum}세트 완료`;
+        const btnText = isLastRemainingSet ? "✅ 종목 완료" : `✅ ${curSetNum}라운드 완료`;
         ctaButtonHtml = `
-          <button id="cardSetCompleteBtn" type="button" class="btn-tap btn-primary card-main-cta">
+          <button id="cardSetCompleteBtn" type="button" class="btn-tap btn-primary card-main-cta${pulseCls}">
             ${btnText}
           </button>
         `;
       } else {
         ctaButtonHtml = `
-          <button id="cardSetCompleteBtn" type="button" class="btn-tap btn-primary card-main-cta" style="background:var(--amber-bright); color:#050507;">
+          <button id="cardSetCompleteBtn" type="button" class="btn-tap btn-primary card-main-cta${pulseCls}" style="background:var(--amber-bright); color:#050507;">
             ✅ 종목 완료 (다음 종목 이동)
           </button>
         `;
       }
     } else if (!allDone) {
       ctaButtonHtml = `
-        <button id="cardSetCompleteBtn" type="button" class="btn-tap btn-primary card-main-cta">
-          ${isLastRemainingSet ? `🎉 ${curSetNum}세트(마지막) 완료 · RPE 강도 기록` : `✅ ${curSetNum}세트 완료 · ${ex.restSec || 60}초 휴식 시작`}
+        <button id="cardSetCompleteBtn" type="button" class="btn-tap btn-primary card-main-cta${pulseCls}">
+          ${isLastRemainingSet ? `🎉 ${curSetNum}세트(마지막) 완료 · RPE 선택` : `✅ ${curSetNum}세트 완료 · ${ex.restSec || 60}초 휴식 시작`}
         </button>
       `;
     } else {
       const rpeLabel = rec.rpe != null ? ` · 현재 RPE ${rec.rpe}` : "";
       ctaButtonHtml = `
-        <button id="cardSetCompleteBtn" type="button" class="btn-tap btn-primary card-main-cta" style="background:var(--amber-bright); color:#050507;">
-          🎉 전 세트 완료 (RPE 강도 기록${rpeLabel})
+        <button id="cardSetCompleteBtn" type="button" class="btn-tap btn-primary card-main-cta${pulseCls}" style="background:var(--amber-bright); color:#050507;">
+          🎉 전 세트 완료 (RPE 강도 수정${rpeLabel})
         </button>
       `;
     }
@@ -841,11 +969,30 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
       });
     }
 
+    if (typeof window !== "undefined") {
+      window.__wcSyncUnifiedDock = () => {
+        const curHub = document.getElementById("unifiedTimerHub");
+        if (!curHub || curHub.dataset.exId !== ex.id) return;
+        const curTimedSec = Number(curHub.dataset.timedSec) || 0;
+        const curStretch = curHub.dataset.isStretch === "1";
+        const curBilateral = curHub.dataset.isBilateral === "1";
+        const curUseBi = curHub.dataset.useBilateral === "1";
+        const { snap, innerHtml } = renderUnifiedDockInner(ex, curTimedSec, curStretch, curBilateral, curUseBi);
+        if (curHub.dataset.hubMode !== snap.mode) {
+          curHub.dataset.hubMode = snap.mode;
+          curHub.innerHTML = innerHtml;
+          bindCardActionHandlers(curHub);
+        }
+        applyHubDomSnapshot(curHub, snap);
+      };
+    }
+
     function completeCurrentSet(targetEx = ex, targetRec = rec) {
-      const isStretch = isWarmupOrStretch(targetEx);
+      const targetStretch = isWarmupOrStretch(targetEx);
       const nextSetIdx = targetRec.sets.findIndex(s => !s.done);
       store.markUserInteractedToday();
       targetRec.skipped = false;
+      if (readyPulseExId === targetEx.id) readyPulseExId = null;
 
       if (nextSetIdx !== -1) {
         targetRec.sets[nextSetIdx].done = true;
@@ -860,7 +1007,7 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
           store.persistState();
         }
 
-        if (!isStretch) {
+        if (!targetStretch) {
           if (targetRec.isCompleted) {
             if (typeof timerCtrl.cancelIfExercise === "function") timerCtrl.cancelIfExercise(targetEx.id);
           } else {
@@ -869,10 +1016,14 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
         }
 
         if (targetRec.isCompleted) {
-          if (isStretch) {
+          if (targetStretch) {
             modals.directFinishExercise(targetEx, targetRec);
           } else {
-            modals.openRpeBottomSheet(targetEx, targetRec);
+            inlineRpeExId = targetEx.id;
+            inlineRpeAdvancing = false;
+            sync.scheduleAutoPush(600);
+            renderFocusedCard();
+            renderCardStepBar();
           }
         } else {
           sync.scheduleAutoPush(800);
@@ -881,7 +1032,7 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
         }
       } else {
         if (typeof timerCtrl.cancelIfExercise === "function") timerCtrl.cancelIfExercise(targetEx.id);
-        if (isStretch) {
+        if (targetStretch) {
           modals.directFinishExercise(targetEx, targetRec);
         } else {
           modals.openRpeBottomSheet(targetEx, targetRec);
@@ -889,176 +1040,253 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
       }
     }
 
-    container.querySelectorAll("[data-card-action]").forEach(el => {
-      el.addEventListener("click", () => {
-        const act = el.dataset.cardAction;
-        if (act === "toggle-set") {
-          const sIdx = Number(el.dataset.setIdx);
-          if (!Array.isArray(rec.sets) || sIdx < 0 || sIdx >= rec.sets.length) return;
+    function bindCardActionHandlers(scopeEl) {
+      if (!scopeEl) return;
+      scopeEl.querySelectorAll("[data-card-action]").forEach(el => {
+        el.addEventListener("click", () => {
+          const act = el.dataset.cardAction;
+          if (act === "toggle-set") {
+            const sIdx = Number(el.dataset.setIdx);
+            if (!Array.isArray(rec.sets) || sIdx < 0 || sIdx >= rec.sets.length) return;
+            store.markUserInteractedToday();
+            rec.skipped = false;
+            rec.sets[sIdx].done = !rec.sets[sIdx].done;
+            rec.lastUpdatedDate = getTodayStr();
+            rec.isCompleted = rec.sets.every(s => s.done);
+            if (!rec.isCompleted) {
+              rec.rpe = null;
+              if (inlineRpeExId === ex.id) inlineRpeExId = null;
+            }
+            if (sync && typeof sync.commitTodayHistory === "function") {
+              sync.commitTodayHistory();
+            } else {
+              store.refreshMetrics();
+              store.persistState();
+            }
+            sync.scheduleAutoPush(600);
+            renderCardStepBar();
+            renderFocusedCard();
+            showToast(rec.sets[sIdx].done ? `✅ ${sIdx + 1}세트 체크` : `↺ ${sIdx + 1}세트 되돌림`);
+          } else if (act === "unskip-card") {
+            store.toggleSkipTodayExercise(store.state.todayCardIndex);
+            if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
+            sync.scheduleAutoPush(300);
+            onRenderAll();
+            showToast(`↺ [${ex.name}] 다시 활성화되었습니다.`);
+          } else if (act === "work-timer-main") {
+            if (!workTimerCtrl) return;
+            readyPulseExId = null;
+            const activeIdx = rec.sets.findIndex(s => !s.done);
+            const curSet = rec.sets[activeIdx !== -1 ? activeIdx : Math.max(0, rec.sets.length - 1)] || {};
+            const curReps = curSet.reps || ex.defaultReps || "30초";
+            const targetSec = parseTimedSeconds(curReps) || 30;
+            const useBi = isBilateralTimedExercise(ex, curReps) && store.state.bilateralWorkTimer !== false;
+            const wt = workTimerCtrl.workTimer;
+            if (wt.phase === "done" && wt.exerciseId === ex.id) {
+              workTimerCtrl.reset(targetSec, ex.id, useBi);
+              completeCurrentSet();
+            } else if (wt.phase === "idle" || wt.exerciseId !== ex.id) {
+              workTimerCtrl.startWithPrep(targetSec, ex.name, ex.id, { bilateral: useBi, switchSec: 5 });
+            } else {
+              workTimerCtrl.togglePause();
+            }
+          } else if (act === "work-timer-next-side") {
+            if (workTimerCtrl && typeof workTimerCtrl.skipToNextSide === "function") {
+              workTimerCtrl.skipToNextSide();
+              showToast("⏭ 2쪽(반대쪽) 카운트다운을 바로 시작합니다!");
+            }
+          } else if (act === "work-timer-reset") {
+            if (!workTimerCtrl) return;
+            autoFlowWaitNext = null;
+            const activeIdx = rec.sets.findIndex(s => !s.done);
+            const curSet = rec.sets[activeIdx !== -1 ? activeIdx : Math.max(0, rec.sets.length - 1)] || {};
+            const curReps = curSet.reps || ex.defaultReps || "30초";
+            const targetSec = parseTimedSeconds(curReps) || 30;
+            const useBi = isBilateralTimedExercise(ex, curReps) && store.state.bilateralWorkTimer !== false;
+            workTimerCtrl.reset(targetSec, ex.id, useBi);
+          } else if (act === "toggle-timer-opts") {
+            timerOptsOpen = !timerOptsOpen;
+            const optsEl = document.getElementById("unifiedTimerOpts");
+            if (optsEl) optsEl.classList.toggle("hidden", !timerOptsOpen);
+            el.classList.toggle("is-active", timerOptsOpen);
+          } else if (act === "toggle-autoflow") {
+            warmupAutoFlow = !warmupAutoFlow;
+            if (warmupAutoFlow) {
+              const activeIdx = rec.sets.findIndex(s => !s.done);
+              const curSet = rec.sets[activeIdx !== -1 ? activeIdx : Math.max(0, rec.sets.length - 1)] || {};
+              const curReps = curSet.reps || ex.defaultReps || "30초";
+              const targetSec = parseTimedSeconds(curReps) || 30;
+              const useBi = isBilateralTimedExercise(ex, curReps) && store.state.bilateralWorkTimer !== false;
+              autoFlowWaitNext = null;
+              if (timerCtrl && timerCtrl.timer.running) timerCtrl.skip(ex.restSec || 15);
+              if (workTimerCtrl && (workTimerCtrl.workTimer.phase === "idle" || workTimerCtrl.workTimer.exerciseId !== ex.id)) {
+                workTimerCtrl.startWithPrep(targetSec, ex.name, ex.id, { bilateral: useBi, switchSec: 5 });
+              } else {
+                renderFocusedCard();
+              }
+              showToast("🔁 웜업·폼롤러 핸즈프리 연속 재생 ON!");
+            } else {
+              const hadWait = Boolean(autoFlowWaitNext);
+              autoFlowWaitNext = null;
+              if (hadWait && timerCtrl && timerCtrl.timer.running) timerCtrl.skip(ex.restSec || 15);
+              renderFocusedCard();
+              showToast("⏹ 웜업 연속 재생을 종료했습니다.");
+            }
+          } else if (act === "toggle-bilateral-mode") {
+            store.state.bilateralWorkTimer = store.state.bilateralWorkTimer === false;
+            store.persistState();
+            const activeIdx = rec.sets.findIndex(s => !s.done);
+            const curSet = rec.sets[activeIdx !== -1 ? activeIdx : Math.max(0, rec.sets.length - 1)] || {};
+            const curReps = curSet.reps || ex.defaultReps || "30초";
+            const targetSec = parseTimedSeconds(curReps) || 30;
+            if (workTimerCtrl && workTimerCtrl.workTimer.phase === "idle") {
+              workTimerCtrl.reset(targetSec, ex.id, isBilateralTimedExercise(ex, curReps) && store.state.bilateralWorkTimer !== false);
+            }
+            renderFocusedCard();
+            showToast(store.state.bilateralWorkTimer ? "↔ 좌→5초 전환→우 자동 연속 타이머 켜짐" : "1️⃣ 한쪽 단일 타이머 모드");
+          } else if (act === "toggle-auto-complete") {
+            store.state.autoCompleteWorkTimer = !store.state.autoCompleteWorkTimer;
+            store.persistState();
+            renderFocusedCard();
+            showToast(store.state.autoCompleteWorkTimer ? "⚡ 수행 타이머 0초 시 자동 세트 체크 켜짐" : "수동 확인 후 세트 체크 모드");
+          } else if (act === "open-swap-sheet") {
+            if (modals && typeof modals.openSwapModal === "function") {
+              modals.openSwapModal(store.state.todayCardIndex);
+            }
+          } else if (act === "toggle-dislike") {
+            const isNowDisliked = store.setExercisePreference(ex.id, rec.preference === "dislike" ? null : "dislike");
+            sync.pushToGoogleDrive(true);
+            renderFocusedCard();
+            showToast(isNowDisliked ? `👎 [${ex.name}] 비선호로 체크됨 (이후 추천 후순위)` : `↺ [${ex.name}] 비선호 해제됨`);
+          } else if (act === "undo-swap") {
+            if (store.undoRoutineSwap(store.state.todayCardIndex)) {
+              if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
+              sync.scheduleAutoPush(300);
+              onRenderAll();
+              const reverted = store.getTodayRoutineExercises()[store.state.todayCardIndex];
+              showToast(`↩ [${(reverted && reverted.name) || "원래 종목"}]으로 복구되었습니다.`);
+            }
+          } else if (act === "switch-alt") {
+            const altId = el.dataset.altId;
+            const itemsList = store.getTodayRoutineExercises();
+            const targetIdx = itemsList.findIndex(x => x.id === altId);
+            if (targetIdx !== -1) {
+              store.state.todayCardIndex = targetIdx;
+              onRenderAll();
+              showToast(`🩹 ${itemsList[targetIdx].name}(으)로 이동했습니다.`);
+            } else {
+              const ok = store.replaceTodayRoutineExercise(store.state.todayCardIndex, altId, "pain");
+              if (ok) {
+                if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
+                sync.scheduleAutoPush(500);
+                onRenderAll();
+                const updated = store.getTodayRoutineExercises()[store.state.todayCardIndex];
+                showToast(`🩹 ${(updated && updated.name) || altId}(으)로 대체 전환되었습니다.`);
+              } else {
+                showToast(`대체 종목(${altId}) 정보를 찾을 수 없습니다.`);
+              }
+            }
+          } else if (act === "timer-toggle") {
+            readyPulseExId = null;
+            timerCtrl.toggle(ex.restSec || 60, `${ex.name} 휴식`, ex.id);
+          } else if (act === "timer-sub15") {
+            timerCtrl.addSeconds(-15);
+          } else if (act === "timer-add") {
+            readyPulseExId = null;
+            timerCtrl.addSeconds(15);
+          } else if (act === "timer-skip") {
+            const queued = autoFlowWaitNext && autoFlowWaitNext.exerciseId === ex.id ? autoFlowWaitNext : null;
+            autoFlowWaitNext = null;
+            if (typeof timerCtrl.skip === "function") {
+              timerCtrl.skip(ex.restSec || 60);
+            } else {
+              timerCtrl.reset(ex.restSec || 60, ex.id);
+            }
+            if (queued && warmupAutoFlow && workTimerCtrl) {
+              workTimerCtrl.startWithPrep(queued.sec, ex.name, ex.id, { bilateral: queued.bilateral, switchSec: 5 });
+              showToast(`⏭ 대기 스킵 · [${ex.name}] 바로 시작합니다!`);
+            } else {
+              showToast("⏭ 휴식을 스킵했습니다.");
+            }
+          } else if (act === "cycle-weight-step") {
+            const nextStep = store.cycleWeightStep();
+            renderFocusedCard();
+            showToast(`⚖️ 중량 조절 단위: ±${nextStep}kg`);
+          } else if (act === "edit-weight-direct") {
+            const activeIdx = rec.sets.findIndex(s => !s.done);
+            const sIdx = activeIdx !== -1 ? activeIdx : Math.max(0, rec.sets.length - 1);
+            const curW = (rec.sets[sIdx] && rec.sets[sIdx].weightKg != null) ? rec.sets[sIdx].weightKg : (ex.defaultWeightKg || 0);
+            if (modals && typeof modals.openQuickNumEditModal === "function") {
+              modals.openQuickNumEditModal({ ex, field: "weight", currentVal: curW, targetSetIdx: activeIdx === -1 ? sIdx : null });
+            }
+          } else if (act === "edit-reps-direct") {
+            const activeIdx = rec.sets.findIndex(s => !s.done);
+            const sIdx = activeIdx !== -1 ? activeIdx : Math.max(0, rec.sets.length - 1);
+            const curR = (rec.sets[sIdx] && rec.sets[sIdx].reps) || ex.defaultReps || "10회";
+            if (modals && typeof modals.openQuickNumEditModal === "function") {
+              modals.openQuickNumEditModal({ ex, field: "reps", currentVal: curR, targetSetIdx: activeIdx === -1 ? sIdx : null });
+            }
+          } else if (act === "step-weight") {
+            const dir = Number(el.dataset.dir) || 1;
+            const stepKg = store.state.weightStepKg || 2;
+            const activeIdx = rec.sets.findIndex(s => !s.done);
+            const sIdx = activeIdx !== -1 ? activeIdx : Math.max(0, rec.sets.length - 1);
+            const curW = (rec.sets[sIdx] && rec.sets[sIdx].weightKg != null) ? rec.sets[sIdx].weightKg : (ex.defaultWeightKg || 0);
+            const nextW = Math.max(0, Math.round((curW + dir * stepKg) * 10) / 10);
+            store.updateSetsTarget(ex, { weightKg: nextW, targetSetIdx: activeIdx === -1 ? sIdx : null });
+            sync.scheduleAutoPush(800);
+            renderFocusedCard();
+          } else if (act === "step-reps") {
+            const delta = Number(el.dataset.delta);
+            const activeIdx = rec.sets.findIndex(s => !s.done);
+            const sIdx = activeIdx !== -1 ? activeIdx : Math.max(0, rec.sets.length - 1);
+            const curR = (rec.sets[sIdx] && rec.sets[sIdx].reps) || ex.defaultReps || "10회";
+            const nextR = stepRepsText(curR, delta);
+            store.updateSetsTarget(ex, { reps: nextR, targetSetIdx: activeIdx === -1 ? sIdx : null });
+            if (workTimerCtrl) {
+              const nextSec = parseTimedSeconds(nextR);
+              const useBi = isBilateralTimedExercise(ex, nextR) && store.state.bilateralWorkTimer !== false;
+              if (nextSec) workTimerCtrl.reset(nextSec, ex.id, useBi);
+            }
+            sync.scheduleAutoPush(800);
+            renderFocusedCard();
+          }
+        });
+      });
+    }
+
+    bindCardActionHandlers(container);
+
+    const inlineRpeBar = document.getElementById("inlineRpeBar");
+    if (inlineRpeBar) {
+      inlineRpeBar.querySelectorAll("[data-inline-rpe]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          if (inlineRpeAdvancing) return;
+          inlineRpeAdvancing = true;
+          const raw = btn.dataset.inlineRpe;
+          const rpeVal = raw === "skip" ? null : Number(raw);
+          playTapSound(store.state.soundEnabled);
           store.markUserInteractedToday();
           rec.skipped = false;
-          rec.sets[sIdx].done = !rec.sets[sIdx].done;
+          if (rpeVal !== null && Number.isFinite(rpeVal)) rec.rpe = rpeVal;
+          rec.isCompleted = true;
           rec.lastUpdatedDate = getTodayStr();
-          rec.isCompleted = rec.sets.every(s => s.done);
-          if (!rec.isCompleted) rec.rpe = null;
+          if (Array.isArray(rec.sets)) rec.sets.forEach(s => { s.done = true; });
+          inlineRpeBar.querySelectorAll("[data-inline-rpe]").forEach(b => b.classList.toggle("active", b === btn));
           if (sync && typeof sync.commitTodayHistory === "function") {
             sync.commitTodayHistory();
           } else {
             store.refreshMetrics();
             store.persistState();
           }
-          sync.scheduleAutoPush(600);
-          renderCardStepBar();
-          renderFocusedCard();
-          showToast(rec.sets[sIdx].done ? `✅ ${sIdx + 1}세트 체크` : `↺ ${sIdx + 1}세트 되돌림`);
-        } else if (act === "unskip-card") {
-          store.toggleSkipTodayExercise(store.state.todayCardIndex);
-          if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
           sync.scheduleAutoPush(300);
-          onRenderAll();
-          showToast(`↺ [${ex.name}] 다시 활성화되었습니다.`);
-        } else if (act === "work-timer-main") {
-          if (!workTimerCtrl) return;
-          const activeIdx = rec.sets.findIndex(s => !s.done);
-          const curSet = rec.sets[activeIdx !== -1 ? activeIdx : Math.max(0, rec.sets.length - 1)] || {};
-          const curReps = curSet.reps || ex.defaultReps || "30초";
-          const targetSec = parseTimedSeconds(curReps) || 30;
-          const useBi = isBilateralTimedExercise(ex, curReps) && store.state.bilateralWorkTimer !== false;
-          const wt = workTimerCtrl.workTimer;
-          if (wt.phase === "done" && wt.exerciseId === ex.id) {
-            workTimerCtrl.reset(targetSec, ex.id, useBi);
-            completeCurrentSet();
-          } else if (wt.phase === "idle" || wt.exerciseId !== ex.id) {
-            workTimerCtrl.startWithPrep(targetSec, ex.name, ex.id, { bilateral: useBi, switchSec: 5 });
-          } else {
-            workTimerCtrl.togglePause();
-          }
-        } else if (act === "work-timer-next-side") {
-          if (workTimerCtrl && typeof workTimerCtrl.skipToNextSide === "function") {
-            workTimerCtrl.skipToNextSide();
-            showToast("⏭ 2쪽(반대쪽) 카운트다운을 바로 시작합니다!");
-          }
-        } else if (act === "work-timer-reset") {
-          if (!workTimerCtrl) return;
-          const activeIdx = rec.sets.findIndex(s => !s.done);
-          const curSet = rec.sets[activeIdx !== -1 ? activeIdx : Math.max(0, rec.sets.length - 1)] || {};
-          const curReps = curSet.reps || ex.defaultReps || "30초";
-          const targetSec = parseTimedSeconds(curReps) || 30;
-          const useBi = isBilateralTimedExercise(ex, curReps) && store.state.bilateralWorkTimer !== false;
-          workTimerCtrl.reset(targetSec, ex.id, useBi);
-        } else if (act === "toggle-bilateral-mode") {
-          store.state.bilateralWorkTimer = store.state.bilateralWorkTimer === false;
-          store.persistState();
-          const activeIdx = rec.sets.findIndex(s => !s.done);
-          const curSet = rec.sets[activeIdx !== -1 ? activeIdx : Math.max(0, rec.sets.length - 1)] || {};
-          const curReps = curSet.reps || ex.defaultReps || "30초";
-          const targetSec = parseTimedSeconds(curReps) || 30;
-          if (workTimerCtrl && workTimerCtrl.workTimer.phase === "idle") {
-            workTimerCtrl.reset(targetSec, ex.id, isBilateralTimedExercise(ex, curReps) && store.state.bilateralWorkTimer !== false);
-          }
-          renderFocusedCard();
-          showToast(store.state.bilateralWorkTimer ? "↔ 좌→5초 전환→우 자동 연속 타이머 켜짐" : "1️⃣ 한쪽 단일 타이머 모드");
-        } else if (act === "toggle-auto-complete") {
-          store.state.autoCompleteWorkTimer = !store.state.autoCompleteWorkTimer;
-          store.persistState();
-          renderFocusedCard();
-          showToast(store.state.autoCompleteWorkTimer ? "⚡ 수행 타이머 0초 시 자동 세트 체크 켜짐" : "수동 확인 후 세트 체크 모드");
-        } else if (act === "open-swap-sheet") {
-          if (modals && typeof modals.openSwapModal === "function") {
-            modals.openSwapModal(store.state.todayCardIndex);
-          }
-        } else if (act === "toggle-dislike") {
-          const isNowDisliked = store.setExercisePreference(ex.id, rec.preference === "dislike" ? null : "dislike");
-          sync.pushToGoogleDrive(true);
-          renderFocusedCard();
-          showToast(isNowDisliked ? `👎 [${ex.name}] 비선호로 체크됨 (이후 추천 후순위)` : `↺ [${ex.name}] 비선호 해제됨`);
-        } else if (act === "undo-swap") {
-          if (store.undoRoutineSwap(store.state.todayCardIndex)) {
-            if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
-            sync.scheduleAutoPush(300);
-            onRenderAll();
-            const reverted = store.getTodayRoutineExercises()[store.state.todayCardIndex];
-            showToast(`↩ [${(reverted && reverted.name) || "원래 종목"}]으로 복구되었습니다.`);
-          }
-        } else if (act === "switch-alt") {
-          const altId = el.dataset.altId;
-          const items = store.getTodayRoutineExercises();
-          const targetIdx = items.findIndex(x => x.id === altId);
-          if (targetIdx !== -1) {
-            store.state.todayCardIndex = targetIdx;
-            onRenderAll();
-            showToast(`🩹 ${items[targetIdx].name}(으)로 이동했습니다.`);
-          } else {
-            const ok = store.replaceTodayRoutineExercise(store.state.todayCardIndex, altId, "pain");
-            if (ok) {
-              if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
-              sync.scheduleAutoPush(500);
-              onRenderAll();
-              const updated = store.getTodayRoutineExercises()[store.state.todayCardIndex];
-              showToast(`🩹 ${(updated && updated.name) || altId}(으)로 대체 전환되었습니다.`);
-            } else {
-              showToast(`대체 종목(${altId}) 정보를 찾을 수 없습니다.`);
-            }
-          }
-        } else if (act === "timer-add") {
-          timerCtrl.addSeconds(15);
-        } else if (act === "timer-skip") {
-          if (typeof timerCtrl.skip === "function") {
-            timerCtrl.skip(ex.restSec || 60);
-          } else {
-            timerCtrl.reset(ex.restSec || 60, ex.id);
-          }
-          showToast("⏭ 휴식을 스킵했습니다.");
-        } else if (act === "cycle-weight-step") {
-          const nextStep = store.cycleWeightStep();
-          renderFocusedCard();
-          showToast(`⚖️ 중량 조절 단위: ±${nextStep}kg`);
-        } else if (act === "edit-weight-direct") {
-          const activeIdx = rec.sets.findIndex(s => !s.done);
-          const sIdx = activeIdx !== -1 ? activeIdx : Math.max(0, rec.sets.length - 1);
-          const curW = (rec.sets[sIdx] && rec.sets[sIdx].weightKg != null) ? rec.sets[sIdx].weightKg : (ex.defaultWeightKg || 0);
-          if (modals && typeof modals.openQuickNumEditModal === "function") {
-            modals.openQuickNumEditModal({ ex, field: "weight", currentVal: curW, targetSetIdx: activeIdx === -1 ? sIdx : null });
-          }
-        } else if (act === "edit-reps-direct") {
-          const activeIdx = rec.sets.findIndex(s => !s.done);
-          const sIdx = activeIdx !== -1 ? activeIdx : Math.max(0, rec.sets.length - 1);
-          const curR = (rec.sets[sIdx] && rec.sets[sIdx].reps) || ex.defaultReps || "10회";
-          if (modals && typeof modals.openQuickNumEditModal === "function") {
-            modals.openQuickNumEditModal({ ex, field: "reps", currentVal: curR, targetSetIdx: activeIdx === -1 ? sIdx : null });
-          }
-        } else if (act === "step-weight") {
-          const dir = Number(el.dataset.dir) || 1;
-          const stepKg = store.state.weightStepKg || 2;
-          const activeIdx = rec.sets.findIndex(s => !s.done);
-          const sIdx = activeIdx !== -1 ? activeIdx : Math.max(0, rec.sets.length - 1);
-          const curW = (rec.sets[sIdx] && rec.sets[sIdx].weightKg != null) ? rec.sets[sIdx].weightKg : (ex.defaultWeightKg || 0);
-          const nextW = Math.max(0, Math.round((curW + dir * stepKg) * 10) / 10);
-          store.updateSetsTarget(ex, { weightKg: nextW, targetSetIdx: activeIdx === -1 ? sIdx : null });
-          sync.scheduleAutoPush(800);
-          renderFocusedCard();
-        } else if (act === "step-reps") {
-          const delta = Number(el.dataset.delta);
-          const activeIdx = rec.sets.findIndex(s => !s.done);
-          const sIdx = activeIdx !== -1 ? activeIdx : Math.max(0, rec.sets.length - 1);
-          const curR = (rec.sets[sIdx] && rec.sets[sIdx].reps) || ex.defaultReps || "10회";
-          const nextR = stepRepsText(curR, delta);
-          store.updateSetsTarget(ex, { reps: nextR, targetSetIdx: activeIdx === -1 ? sIdx : null });
-          if (workTimerCtrl) {
-            const nextSec = parseTimedSeconds(nextR);
-            const useBi = isBilateralTimedExercise(ex, nextR) && store.state.bilateralWorkTimer !== false;
-            if (nextSec) workTimerCtrl.reset(nextSec, ex.id, useBi);
-          }
-          sync.scheduleAutoPush(800);
-          renderFocusedCard();
-        }
-      });
-    });
-
-    const timerBtn = document.getElementById("timerToggleBtn");
-    if (timerBtn) {
-      timerBtn.addEventListener("click", () => {
-        timerCtrl.toggle(ex.restSec || 60, `${ex.name} 휴식`, ex.id);
+          showToast(rpeVal !== null ? `🎉 [${ex.name}] RPE ${rpeVal} 기록 완료!` : `✅ [${ex.name}] 완료!`);
+          inlineRpeExId = null;
+          setTimeout(() => {
+            inlineRpeAdvancing = false;
+            modals.moveToNextIncompleteExercise();
+          }, 400);
+        });
       });
     }
 
@@ -1073,6 +1301,8 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
         completeBtn.classList.remove("is-stretch-cta");
       }
       completeBtn.addEventListener("click", () => {
+        readyPulseExId = null;
+        completeBtn.classList.remove("is-ready-pulse");
         if (workTimerCtrl && workTimerCtrl.workTimer.exerciseId === ex.id && workTimerCtrl.workTimer.phase !== "idle") {
           const activeIdx = rec.sets.findIndex(s => !s.done);
           const curSet = rec.sets[activeIdx !== -1 ? activeIdx : Math.max(0, rec.sets.length - 1)] || {};
@@ -1086,14 +1316,14 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
     }
   }
 
-  function completeActiveTimedSet(exId) {
+  function completeActiveTimedSet(exId, opts = {}) {
     const items = store.getTodayRoutineExercises();
     const curEx = items[store.state.todayCardIndex];
     if (!curEx || curEx.id !== exId) return false;
     const rec = store.getRecord(curEx);
     const nextIdx = rec.sets.findIndex(s => !s.done);
     if (nextIdx === -1) return false;
-    const isStretch = isWarmupOrStretch(curEx);
+    const curStretch = isWarmupOrStretch(curEx);
     store.markUserInteractedToday();
     rec.skipped = false;
     rec.sets[nextIdx].done = true;
@@ -1104,7 +1334,7 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
       store.refreshMetrics();
       store.persistState();
     }
-    if (!isStretch && !rec.isCompleted) {
+    if (!curStretch && !rec.isCompleted) {
       timerCtrl.start(curEx.restSec || 60, `${curEx.name} ${nextIdx + 1}세트 후 휴식`, curEx.id);
     }
     const nextReps = (rec.sets[nextIdx + 1] && rec.sets[nextIdx + 1].reps) || curEx.defaultReps || "30초";
@@ -1112,16 +1342,110 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
     if (workTimerCtrl && nextSec) {
       workTimerCtrl.reset(nextSec, curEx.id, isBilateralTimedExercise(curEx, nextReps) && store.state.bilateralWorkTimer !== false);
     }
+    if (opts && opts.fromAutoFlow) {
+      sync.scheduleAutoPush(500);
+      return true;
+    }
     if (rec.isCompleted) {
       if (typeof timerCtrl.cancelIfExercise === "function") timerCtrl.cancelIfExercise(curEx.id);
-      if (isStretch) modals.directFinishExercise(curEx, rec);
-      else modals.openRpeBottomSheet(curEx, rec);
+      if (curStretch) {
+        modals.directFinishExercise(curEx, rec);
+      } else {
+        inlineRpeExId = curEx.id;
+        inlineRpeAdvancing = false;
+        sync.scheduleAutoPush(600);
+        renderFocusedCard();
+        renderCardStepBar();
+      }
     } else {
       sync.scheduleAutoPush(600);
       renderFocusedCard();
       renderCardStepBar();
     }
     return true;
+  }
+
+  function onRestTimerComplete(exId) {
+    if (autoFlowWaitNext && autoFlowWaitNext.exerciseId === exId && warmupAutoFlow && workTimerCtrl) {
+      const queued = autoFlowWaitNext;
+      autoFlowWaitNext = null;
+      const items = store.getTodayRoutineExercises();
+      const targetEx = items.find(x => x.id === queued.exerciseId);
+      if (targetEx) {
+        workTimerCtrl.startWithPrep(queued.sec, targetEx.name, targetEx.id, { bilateral: queued.bilateral, switchSec: 5 });
+        showToast(`▶ [${targetEx.name}] 자동 시작!`);
+        return { handledAutoFlow: true };
+      }
+    }
+    readyPulseExId = exId || null;
+    const items = store.getTodayRoutineExercises();
+    const curEx = items[store.state.todayCardIndex];
+    const btn = document.getElementById("cardSetCompleteBtn");
+    if (btn && curEx && (!exId || curEx.id === exId)) {
+      btn.classList.add("is-ready-pulse");
+    }
+    return { handledAutoFlow: false };
+  }
+
+  function onWorkTimerComplete(label, wt) {
+    const items = store.getTodayRoutineExercises();
+    const curIdx = store.state.todayCardIndex;
+    const curEx = items[curIdx];
+    const isCurWarmup = Boolean(curEx && isWarmupOrStretch(curEx) && wt && wt.exerciseId === curEx.id);
+
+    if (warmupAutoFlow && isCurWarmup) {
+      completeActiveTimedSet(wt.exerciseId, { fromAutoFlow: true });
+      const transition = resolveWarmupAutoFlowTransition({
+        items,
+        currentIndex: curIdx,
+        getRecord: store.getRecord,
+        isWarmupOrStretch,
+        parseTimedSeconds
+      });
+      if (transition.action === "next_set") {
+        const nextRec = store.getRecord(curEx);
+        const nextReps = (nextRec.sets[transition.nextSetIdx] && nextRec.sets[transition.nextSetIdx].reps) || curEx.defaultReps || "30초";
+        const useBi = isBilateralTimedExercise(curEx, nextReps) && store.state.bilateralWorkTimer !== false;
+        autoFlowWaitNext = { exerciseId: curEx.id, sec: transition.nextSec, bilateral: useBi };
+        renderFocusedCard();
+        renderCardStepBar();
+        timerCtrl.start(transition.waitSec, `${curEx.name} 다음 라운드 준비`, curEx.id);
+        showToast(`⏳ ${transition.waitSec}초 후 다음 라운드 자동 시작!`);
+        return true;
+      }
+      if (transition.action === "next_warmup_exercise" && transition.nextEx) {
+        const nEx = transition.nextEx;
+        const nRec = store.getRecord(nEx);
+        const firstPending = nRec.sets.find(s => !s.done);
+        const nReps = (firstPending && firstPending.reps) || nEx.defaultReps || "30초";
+        const useBi = isBilateralTimedExercise(nEx, nReps) && store.state.bilateralWorkTimer !== false;
+        store.state.todayCardIndex = transition.nextIndex;
+        autoFlowWaitNext = { exerciseId: nEx.id, sec: transition.nextSec, bilateral: useBi };
+        onRenderAll();
+        timerCtrl.start(transition.waitSec, `${nEx.name} 자동 준비`, nEx.id);
+        showToast(`⏭ [${nEx.name}] ${transition.waitSec}초 후 자동 시작!`);
+        return true;
+      }
+      if (transition.action === "stop_strength_reached" && transition.nextEx) {
+        warmupAutoFlow = false;
+        autoFlowWaitNext = null;
+        store.state.todayCardIndex = transition.nextIndex;
+        onRenderAll();
+        showToast("💪 본운동(근력)에 도달해 웜업 연속 재생을 자동 종료합니다.");
+        return true;
+      }
+      warmupAutoFlow = false;
+      autoFlowWaitNext = null;
+      modals.directFinishExercise(curEx, store.getRecord(curEx));
+      return true;
+    }
+
+    if (store.state.autoCompleteWorkTimer && completeActiveTimedSet(wt.exerciseId)) {
+      showToast(`⚡ [${label}] ${wt.totalSides === 2 ? `좌우 각 ${wt.duration}초` : `${wt.duration}초`} 완료 · 세트 자동 체크!`);
+    } else {
+      showToast(`✅ [${label}] ${wt.totalSides === 2 ? `좌우 각 ${wt.duration}초` : `${wt.duration}초`} 수행 완료! 완료 버튼을 눌러 체크하세요.`);
+    }
+    return false;
   }
 
   function navigateCardWithSwipe(direction) {
@@ -1263,6 +1587,9 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
     renderFocusedCard,
     navigateCardWithSwipe,
     initSwipeGesture,
-    completeActiveTimedSet
+    completeActiveTimedSet,
+    onRestTimerComplete,
+    onWorkTimerComplete,
+    isWarmupAutoFlowActive: () => warmupAutoFlow
   };
 }

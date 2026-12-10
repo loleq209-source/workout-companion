@@ -187,27 +187,42 @@ body {
   border-color: rgba(163, 230, 53, 0.45);
 }
 
-/* Floating Rest Mini Pill */
+/* Top Slim Floating Rest Bar (28px height below top safe area) */
 .floating-rest-pill {
   position: fixed;
-  bottom: calc(var(--nav-height) + 18px + env(safe-area-inset-bottom, 0px));
+  top: max(6px, env(safe-area-inset-top, 0px));
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(20, 20, 22, 0.94);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(163, 230, 53, 0.55);
-  border-radius: 9999px;
-  padding: 7px 14px;
+  width: min(calc(100% - 20px), 516px);
+  height: 28px;
+  background: rgba(18, 20, 24, 0.94);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(163, 230, 53, 0.52);
+  border-radius: 14px;
+  padding: 0 8px 0 10px;
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
+  overflow: hidden;
   z-index: 95;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.8);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.68);
   color: #ffffff;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 800;
   white-space: nowrap;
+}
+.floating-rest-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(90deg, rgba(163, 230, 53, 0.30), rgba(163, 230, 53, 0.14));
+  transition: width 0.25s linear;
+  pointer-events: none;
+  z-index: 0;
+}
+body:has(#floatingRestPill:not(.hidden)) .app-container {
+  padding-top: max(38px, calc(env(safe-area-inset-top, 0px) + 34px));
 }
 
 /* Floating 3-Tab Bottom Navigation */
@@ -1181,96 +1196,215 @@ body {
   font-weight: 800;
 }
 .floating-rest-jump-btn {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-start;
   background: transparent;
   color: #ffffff;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 800;
-  gap: 6px;
+  gap: 5px;
   padding: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.floating-rest-icon {
+  color: var(--accent);
+  flex-shrink: 0;
 }
 .floating-rest-skip {
-  height: 22px;
+  position: relative;
+  z-index: 1;
+  height: 20px;
   padding: 0 8px;
   border-radius: 999px;
-  border: 1px solid rgba(250, 204, 21, 0.5);
-  background: rgba(250, 204, 21, 0.14);
+  border: 1px solid rgba(250, 204, 21, 0.52);
+  background: rgba(250, 204, 21, 0.16);
   color: var(--amber-bright);
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 900;
   white-space: nowrap;
+  flex-shrink: 0;
 }
-.card-timer-col {
-  flex: 0 0 84px;
+
+/* v13.0 Unified Timer & Rest Gauge Dock */
+.unified-timer-hub {
+  position: relative;
+  width: 100%;
+  min-height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--border-light);
+  background: var(--card-2);
+  overflow: hidden;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 3px;
 }
-.card-timer-ring-wrap {
+.unified-timer-hub.is-rest-running,
+.unified-timer-hub.is-rest-paused {
+  border-color: rgba(163, 230, 53, 0.45);
+}
+.unified-timer-hub.is-work-running {
+  border-color: rgba(45, 212, 191, 0.55);
+}
+.unified-timer-hub.is-work-prep,
+.unified-timer-hub.is-work-switch_prep,
+.unified-timer-hub.is-autoflow {
+  border-color: rgba(250, 204, 21, 0.55);
+}
+.unified-timer-hub.is-work-done {
+  border-color: rgba(163, 230, 53, 0.7);
+}
+.unified-timer-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  height: 100%;
+  background: linear-gradient(90deg, rgba(163, 230, 53, 0.28), rgba(163, 230, 53, 0.12));
+  transition: width 0.25s linear;
+  pointer-events: none;
+  z-index: 0;
+}
+.unified-timer-hub.is-work-running .unified-timer-fill {
+  background: linear-gradient(90deg, rgba(45, 212, 191, 0.30), rgba(56, 189, 248, 0.14));
+}
+.unified-timer-hub.is-work-prep .unified-timer-fill,
+.unified-timer-hub.is-work-switch_prep .unified-timer-fill,
+.unified-timer-hub.is-autoflow .unified-timer-fill {
+  background: linear-gradient(90deg, rgba(250, 204, 21, 0.30), rgba(245, 158, 11, 0.14));
+}
+.unified-timer-row {
   position: relative;
-  width: 58px;
-  height: 58px;
+  z-index: 1;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 8px;
+  min-height: 34px;
 }
-.card-timer-svg {
-  width: 58px;
-  height: 58px;
-  transform: rotate(-90deg);
-}
-.card-timer-time {
-  font-size: 13.5px;
+.unified-timer-label {
+  font-size: 12px;
   font-weight: 900;
   color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
 }
-.card-timer-label {
-  font-size: 8px;
+.unified-timer-label.is-muted {
+  color: var(--text-soft);
+  font-size: 11.5px;
+}
+.unified-timer-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.unified-dock-btn {
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 7px;
+  border: 1px solid var(--border-light);
+  background: rgba(20, 20, 24, 0.85);
+  color: var(--text-soft);
+  font-size: 10.5px;
   font-weight: 800;
-  color: var(--text-muted);
-  max-width: 48px;
+  white-space: nowrap;
+}
+.unified-dock-btn.is-primary {
+  border-color: rgba(163, 230, 53, 0.55);
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+.unified-dock-btn.is-warn {
+  border-color: rgba(250, 204, 21, 0.5);
+  background: rgba(250, 204, 21, 0.14);
+  color: var(--amber-bright);
+}
+.unified-dock-btn.is-active {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.unified-dock-btn.is-autoflow-on {
+  border-color: rgba(250, 204, 21, 0.65);
+  background: rgba(250, 204, 21, 0.22);
+  color: #fde047;
+}
+.unified-start-btn {
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 7px;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  background: rgba(56, 189, 248, 0.14);
+  color: #7dd3fc;
+  font-size: 11.5px;
+  font-weight: 900;
+  justify-content: flex-start;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.card-timer-btn {
-  flex: 1;
-  height: 22px;
-  border-radius: 6px;
-  font-size: 9px;
-  font-weight: 800;
-  padding: 0 3px;
-  white-space: nowrap;
+.unified-timer-opts {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  flex-wrap: wrap;
+  padding: 4px 8px 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(12, 12, 15, 0.75);
 }
-.card-timer-skip-btn {
-  width: 100%;
-  height: 20px;
-  border-radius: 6px;
-  border: 1px solid rgba(250, 204, 21, 0.45);
-  background: rgba(250, 204, 21, 0.12);
-  color: var(--amber-bright);
-  font-size: 9px;
-  font-weight: 900;
-  white-space: nowrap;
+
+/* 2-Column Thumb-Friendly Steppers & Ready Pulse CTA & Inline RPE */
+.card-stepper-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
 }
 .card-stepper-box {
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 3px 8px;
+  border-radius: 9px;
+  padding: 4px 7px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 4px;
+  min-width: 0;
+}
+.card-stepper-top {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.card-stepper-btns {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
 }
 .card-stepper-label {
   font-size: 8.5px;
   color: var(--text-muted);
   font-weight: 700;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
 }
 .card-stepper-val {
   font-size: 12.5px;
   font-weight: 900;
   color: #ffffff;
+  text-align: left;
+  white-space: nowrap;
 }
 .card-stepper-btn {
   width: 26px;
@@ -1282,6 +1416,67 @@ body {
   height: 44px;
   border-radius: 14px;
   font-size: 14px;
+}
+.card-main-cta.is-ready-pulse {
+  animation: wcReadyPulse 1.15s ease-in-out infinite;
+  box-shadow: 0 0 0 2px rgba(163, 230, 53, 0.7), 0 0 18px rgba(163, 230, 53, 0.45);
+}
+@keyframes wcReadyPulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 2px rgba(163, 230, 53, 0.55), 0 0 12px rgba(163, 230, 53, 0.35); }
+  50% { transform: scale(1.012); box-shadow: 0 0 0 4px rgba(163, 230, 53, 0.9), 0 0 22px rgba(163, 230, 53, 0.7); }
+}
+.inline-rpe-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  height: 44px;
+  padding: 0 7px;
+  border-radius: 14px;
+  border: 1px solid rgba(163, 230, 53, 0.55);
+  background: linear-gradient(135deg, rgba(163, 230, 53, 0.14), rgba(24, 24, 28, 0.96));
+}
+.inline-rpe-label {
+  font-size: 11px;
+  font-weight: 900;
+  color: var(--accent);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.inline-rpe-btns {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1;
+  justify-content: center;
+}
+.inline-rpe-num {
+  flex: 1;
+  max-width: 38px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--border-light);
+  background: var(--card-2);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 900;
+}
+.inline-rpe-num.active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #050507;
+}
+.inline-rpe-skip {
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text-muted);
+  font-size: 10.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .card-coach-title {
   font-size: 16.5px;
@@ -1433,31 +1628,17 @@ body {
     padding: 8px 12px;
     border-radius: 14px;
   }
-  .card-timer-col {
-    flex: 0 0 100px;
-    gap: 4px;
+  .unified-timer-label {
+    font-size: 13px;
   }
-  .card-timer-ring-wrap,
-  .card-timer-svg {
-    width: 58px;
-    height: 58px;
+  .unified-dock-btn {
+    height: 26px;
+    padding: 0 9px;
+    font-size: 11px;
   }
-  .card-timer-time {
-    font-size: 14.5px;
-  }
-  .card-timer-label {
-    font-size: 9px;
-    max-width: 54px;
-  }
-  .card-timer-btn {
-    height: 24px;
-    font-size: 10.5px;
-    border-radius: 7px;
-  }
-  .card-timer-skip-btn {
-    height: 22px;
-    font-size: 10px;
-    border-radius: 7px;
+  .unified-start-btn {
+    height: 28px;
+    font-size: 12.5px;
   }
   .set-dot-btn {
     width: 20px;
@@ -1468,8 +1649,8 @@ body {
     height: 10px;
   }
   .card-stepper-box {
-    padding: 3px 10px;
-    border-radius: 9px;
+    padding: 5px 10px;
+    border-radius: 10px;
   }
   .card-stepper-label {
     font-size: 9.5px;
@@ -1818,15 +1999,10 @@ body {
   }
   .card-viewport-shell.is-compact-viewport .slim-control-box {
     padding: 6px 9px;
-    gap: 8px;
-  }
-  .card-viewport-shell.is-compact-viewport .card-timer-ring-wrap,
-  .card-viewport-shell.is-compact-viewport .card-timer-svg {
-    width: 50px;
-    height: 50px;
+    gap: 5px;
   }
   .card-viewport-shell.is-compact-viewport .card-stepper-box {
-    padding: 2px 7px;
+    padding: 3px 7px;
   }
   .card-viewport-shell.is-compact-viewport .card-stepper-btn {
     width: 24px;

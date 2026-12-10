@@ -27,18 +27,27 @@ let powerSaveCtrl = null;
 function updateFloatingTimerPill() {
   const pill = document.getElementById("floatingRestPill");
   const textEl = document.getElementById("floatingRestText");
+  const fillEl = document.getElementById("floatingRestFill");
   if (!pill || !textEl || !timerCtrl) return;
 
   const t = timerCtrl.timer;
-  const viewingActiveTimerCard =
+  const activeEx = store.getTodayRoutineExercises()[store.state.todayCardIndex] || null;
+  const hasVisibleDock = Boolean(
     store.state.activeTab === "today" &&
     store.state.todayScreen === "card" &&
-    (store.getTodayRoutineExercises()[store.state.todayCardIndex] || {}).id === t.exerciseId;
+    activeEx &&
+    activeEx.id === t.exerciseId &&
+    document.getElementById("unifiedTimerHub")
+  );
 
-  if (t.running && !viewingActiveTimerCard) {
+  if (t.running && !hasVisibleDock) {
     const m = String(Math.floor(t.remaining / 60)).padStart(2, "0");
     const s = String(t.remaining % 60).padStart(2, "0");
-    textEl.textContent = `${m}:${s} · 휴식 중 (눌러서 이동)`;
+    const pct = t.duration > 0 ? Math.max(0, Math.min(100, (t.remaining / t.duration) * 100)) : 100;
+    const matchedEx = store.getTodayRoutineExercises().find(x => x.id === t.exerciseId);
+    const shortName = matchedEx ? matchedEx.name : (String(t.label || "휴식").split(" ")[0] || "휴식");
+    textEl.textContent = `${shortName} · ${m}:${s}`;
+    if (fillEl) fillEl.style.width = `${Math.round(pct * 10) / 10}%`;
     pill.classList.remove("hidden");
   } else {
     pill.classList.add("hidden");
@@ -114,11 +123,16 @@ timerCtrl = createTimerController(store, {
       powerSaveCtrl.sync({ reason: "rest_timer" });
     }
   },
-  onComplete: label => {
+  onComplete: (label, completedTimer) => {
     lastRestRunning = false;
     updateFloatingTimerPill();
     if (powerSaveCtrl) powerSaveCtrl.markInteraction({ force: true });
-    showToast(`⏰ [${label}] 휴식이 완료되었습니다!`);
+    const flowRes = cardCtrl && typeof cardCtrl.onRestTimerComplete === "function"
+      ? cardCtrl.onRestTimerComplete(completedTimer && completedTimer.exerciseId)
+      : null;
+    if (!(flowRes && flowRes.handledAutoFlow)) {
+      showToast(`⏰ [${label}] 휴식이 완료되었습니다!`);
+    }
   }
 });
 
@@ -140,10 +154,8 @@ workTimerCtrl = createWorkTimerController(store, {
     lastWorkActive = false;
     updateWorkTimerDom(wt);
     if (powerSaveCtrl) powerSaveCtrl.markInteraction({ force: true });
-    if (store.state.autoCompleteWorkTimer && cardCtrl && cardCtrl.completeActiveTimedSet(wt.exerciseId)) {
-      showToast(`⚡ [${label}] ${wt.totalSides === 2 ? `좌우 각 ${wt.duration}초` : `${wt.duration}초`} 완료 · 세트 자동 체크!`);
-    } else {
-      showToast(`✅ [${label}] ${wt.totalSides === 2 ? `좌우 각 ${wt.duration}초` : `${wt.duration}초`} 수행 완료! 완료 버튼을 눌러 체크하세요.`);
+    if (cardCtrl && typeof cardCtrl.onWorkTimerComplete === "function") {
+      cardCtrl.onWorkTimerComplete(label, wt);
     }
   }
 });

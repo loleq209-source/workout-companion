@@ -20,7 +20,8 @@ import {
   normalizeIssueTypes,
   createIssueReportStore
 } from "../src/js/issueReports.mjs";
-import { createTimerController, createWorkTimerController } from "../src/js/timer.mjs";
+import { createTimerController, createWorkTimerController, resolveWarmupAutoFlowTransition } from "../src/js/timer.mjs";
+import { computeUnifiedHubState } from "../src/js/ui/card.mjs";
 import { mapExerciseToMuscleRegions, buildTodayReportData, MUSCLE_REGIONS, BODY_MAP_PICKER_ORDER, REGION_ELLIPSES } from "../src/js/muscleMap.mjs";
 import { getSwapCandidates, HOME_TO_GYM_MAP, GYM_TO_HOME_MAP } from "../src/js/swapEngine.mjs";
 import { getVolumePresetsForExercise, recommendExtraExercises, recommendExercisesByMuscleRegion } from "../src/js/recommendEngine.mjs";
@@ -2336,4 +2337,152 @@ test("Swapped exercise stays swapped & completed across same-date Drive pull and
   );
   assert.equal(store.state.todayRoutine.date, tomorrow);
   assert.equal(store.getTodayRoutineExercises()[0].id, "home_deep_pushup");
+});
+
+test("v13.0 Unified Timer Hub state machine, 3-2-1 countdown feedback & Warmup Auto-Flow transitions", () => {
+  const store = createStore(makeMemoryStorage({
+    sessionDate: getWorkoutDateStr(),
+    todayRoutine: {
+      date: getWorkoutDateStr(),
+      mode: "home",
+      items: [
+        { id: "home_smr", sets: 2, reps: "45초" },
+        { id: "home_hip_flexor_stretch", sets: 2, reps: "좌우 각 30초" },
+        { id: "home_deep_pushup", sets: 3, reps: "10회" }
+      ]
+    }
+  }));
+
+  // 1. computeUnifiedHubState switches cleanly between work -> rest -> idle(timed / rep)
+  const items = store.getTodayRoutineExercises();
+  const smrEx = items[0];
+  const pushEx = items[2];
+
+  const idleRepSnap = computeUnifiedHubState({
+    t: { exerciseId: pushEx.id, running: false, duration: 60, remaining: 60 },
+    wt: null,
+    ex: pushEx,
+    timedSec: 0,
+    isStretch: false
+  });
+  assert.equal(idleRepSnap.mode, "idle");
+  assert.equal(idleRepSnap.stateClass, "is-idle-reps");
+  assert.equal(idleRepSnap.restSec, pushEx.restSec || 60);
+
+  const restSnap = computeUnifiedHubState({
+    t: { exerciseId: pushEx.id, running: true, duration: 60, remaining: 30 },
+    wt: null,
+    ex: pushEx,
+    timedSec: 0,
+    isStretch: false
+  });
+  assert.equal(restSnap.mode, "rest");
+  assert.equal(restSnap.stateClass, "is-rest-running");
+  assert.equal(restSnap.pct, 50);
+  assert.ok(restSnap.statusLabel.includes("00:30"));
+
+  const workSwitchSnap = computeUnifiedHubState({
+    t: { exerciseId: smrEx.id, running: true, duration: 15, remaining: 15 },
+    wt: { exerciseId: smrEx.id, phase: "switch_prep", duration: 30, remaining: 30, prepRemaining: 4, switchDuration: 5, totalSides: 2, sideIndex: 1 },
+    ex: smrEx,
+    timedSec: 30,
+    isStretch: true
+  });
+  assert.equal(workSwitchSnap.mode, "work");
+  assert.equal(workSwitchSnap.stateClass, "is-work-switch_prep");
+  assert.equal(workSwitchSnap.pct, 80);
+  assert.equal(workSwitchSnap.canSkipSide, true);
+
+  // 2. Rest timer 3-2-1 countdown triggers countdown chime 3 times + completion feedback + addSeconds(-15) clamp
+  const audioEvents = [];
+  const prevWindow = globalThis.window;
+  let completedCalled = 0;
+  try {
+    globalThis.window = {
+      AndroidBridge: {
+        playCountdownSound: isGo => audioEvents.push(["countdown", isGo]),
+        playRestCompleteSound: () => audioEvents.push(["rest_complete"])
+      }
+    };
+    const restCtrl = createTimerController(store, {
+      onComplete: () => { completedCalled += 1; }
+    });
+    restCtrl.start(20, "휴식", pushEx.id);
+    restCtrl.addSeconds(-15);
+    assert.ok(restCtrl.timer.remaining >= 4 && restCtrl.timer.remaining <= 6);
+    restCtrl.addSeconds(-15); // clamped to >= 1 instead of dropping <= 0 immediately
+    assert.equal(restCtrl.timer.remaining, 1);
+
+    // Simulate 3 -> 2 -> 1 -> 0 wall clock ticks
+    restCtrl.start(5, "3초테스트", pushEx.id);
+    restCtrl.timer.endTimestamp = Date.now() + 2500; // ceil -> 3
+    restCtrl.syncWithClock();
+    restCtrl.timer.endTimestamp = Date.now() + 1500; // ceil -> 2
+    restCtrl.syncWithClock();
+    restCtrl.timer.endTimestamp = Date.now() + 500; // ceil -> 1
+    restCtrl.syncWithClock();
+    assert.deepEqual(audioEvents, [
+      ["countdown", false],
+      ["countdown", false],
+      ["countdown", false]
+    ]);
+
+    restCtrl.timer.endTimestamp = Date.now() - 10; // complete -> 0
+    const finished = restCtrl.syncWithClock();
+    assert.equal(finished, true);
+    assert.equal(completedCalled, 1);
+    assert.equal(restCtrl.timer.running, false);
+    assert.deepEqual(audioEvents[3], ["rest_complete"]);
+  } finally {
+    if (prevWindow === undefined) delete globalThis.window;
+    else globalThis.window = prevWindow;
+  }
+
+  // 3. Warmup Auto-Flow 3-branch progression:
+  // (a) Set 1 of home_smr done -> Branch 1: next_set with 8s short rest on same card
+  const rec0 = store.getRecord(items[0]);
+  rec0.sets[0].done = true;
+  const t1 = resolveWarmupAutoFlowTransition({
+    items,
+    currentIndex: 0,
+    getRecord: store.getRecord,
+    isWarmupOrStretch,
+    parseTimedSeconds
+  });
+  assert.equal(t1.action, "next_set");
+  assert.equal(t1.nextIndex, 0);
+  assert.equal(t1.nextSetIdx, 1);
+  assert.equal(t1.waitSec, 8);
+  assert.equal(t1.nextSec, 45);
+
+  // (b) Set 2 of home_smr done -> Branch 2: next_warmup_exercise advancing to home_hip_flexor_stretch (8s prep)
+  rec0.sets[1].done = true;
+  rec0.isCompleted = true;
+  const t2 = resolveWarmupAutoFlowTransition({
+    items,
+    currentIndex: 0,
+    getRecord: store.getRecord,
+    isWarmupOrStretch,
+    parseTimedSeconds
+  });
+  assert.equal(t2.action, "next_warmup_exercise");
+  assert.equal(t2.nextIndex, 1);
+  assert.equal(t2.nextEx.id, "home_hip_flexor_stretch");
+  assert.equal(t2.waitSec, 8);
+  assert.equal(t2.nextSec, 30);
+
+  // (c) Last warmup done -> next is strength exercise (home_deep_pushup) -> Branch 3: stop_strength_reached
+  const rec1 = store.getRecord(items[1]);
+  rec1.sets.forEach(s => { s.done = true; });
+  rec1.isCompleted = true;
+  const t3 = resolveWarmupAutoFlowTransition({
+    items,
+    currentIndex: 1,
+    getRecord: store.getRecord,
+    isWarmupOrStretch,
+    parseTimedSeconds
+  });
+  assert.equal(t3.action, "stop_strength_reached");
+  assert.equal(t3.nextIndex, 2);
+  assert.equal(t3.nextEx.id, "home_deep_pushup");
 });

@@ -84,12 +84,15 @@ export function createTimerController(store, callbacks = {}) {
   }
 
   function addSeconds(delta = 15) {
-    const d = Number(delta) || 15;
+    const parsed = Number(delta);
+    const d = Number.isFinite(parsed) && parsed !== 0 ? parsed : 15;
     if (timer.running) {
       syncWithClock();
-      timer.endTimestamp += d * 1000;
-      timer.remaining = Math.max(1, Math.ceil((timer.endTimestamp - Date.now()) / 1000));
-      timer.duration = Math.max(timer.duration, timer.remaining);
+      const curRem = Math.max(0, Math.ceil((timer.endTimestamp - Date.now()) / 1000));
+      const nextRem = Math.max(1, curRem + d);
+      timer.endTimestamp = Date.now() + nextRem * 1000;
+      timer.remaining = nextRem;
+      timer.duration = Math.max(timer.duration, nextRem);
       triggerNativeTimer(timer.remaining, timer.label);
     } else {
       timer.remaining = Math.max(0, timer.remaining + d);
@@ -406,5 +409,76 @@ export function createWorkTimerController(store, callbacks = {}) {
     reset,
     syncWithClock,
     syncCardTarget
+  };
+}
+
+/**
+ * Computes the next transition when Warmup Auto-Flow completes a timed warmup set:
+ * 1) Current exercise still has undone sets -> short 8s rest before next set on same card
+ * 2) Current exercise finished & next pending exercise is also a timed warmup -> advance card + 8s prep
+ * 3) Next pending exercise is strength (non-warmup) or non-timed, or routine finished -> stop Auto-Flow
+ */
+export function resolveWarmupAutoFlowTransition({
+  items = [],
+  currentIndex = 0,
+  getRecord,
+  isWarmupOrStretch,
+  parseTimedSeconds
+}) {
+  const list = Array.isArray(items) ? items : [];
+  const curEx = list[currentIndex] || null;
+  if (!curEx || typeof getRecord !== "function") {
+    return { action: "stop_all_done", nextIndex: -1, nextEx: null, nextSec: 0, waitSec: 0 };
+  }
+  const curRec = getRecord(curEx);
+  const nextUndoneSetIdx = curRec && Array.isArray(curRec.sets) ? curRec.sets.findIndex(s => !s.done) : -1;
+  if (nextUndoneSetIdx !== -1) {
+    const nextReps = (curRec.sets[nextUndoneSetIdx] && curRec.sets[nextUndoneSetIdx].reps) || curEx.defaultReps || "30초";
+    const nextSec = typeof parseTimedSeconds === "function" ? (parseTimedSeconds(nextReps) || 30) : 30;
+    return {
+      action: "next_set",
+      nextIndex: currentIndex,
+      nextEx: curEx,
+      nextSetIdx: nextUndoneSetIdx,
+      nextSec,
+      waitSec: 8
+    };
+  }
+
+  const isPending = (item) => {
+    const r = getRecord(item);
+    return !r.isCompleted && !r.skipped;
+  };
+  let nextIdx = list.findIndex((item, i) => i > currentIndex && isPending(item));
+  if (nextIdx === -1) {
+    nextIdx = list.findIndex((item, i) => i !== currentIndex && isPending(item));
+  }
+  if (nextIdx === -1) {
+    return { action: "stop_all_done", nextIndex: -1, nextEx: null, nextSec: 0, waitSec: 0 };
+  }
+
+  const nextEx = list[nextIdx];
+  const nextRec = getRecord(nextEx);
+  const firstPendingSet = nextRec && Array.isArray(nextRec.sets) ? nextRec.sets.find(s => !s.done) : null;
+  const nextReps = (firstPendingSet && firstPendingSet.reps) || nextEx.defaultReps || "";
+  const nextSec = typeof parseTimedSeconds === "function" ? (parseTimedSeconds(nextReps) || 0) : 0;
+  const isNextWarmup = typeof isWarmupOrStretch === "function" ? isWarmupOrStretch(nextEx) : false;
+
+  if (isNextWarmup && nextSec > 0) {
+    return {
+      action: "next_warmup_exercise",
+      nextIndex: nextIdx,
+      nextEx,
+      nextSec,
+      waitSec: 8
+    };
+  }
+
+  return {
+    action: "stop_strength_reached",
+    nextIndex: nextIdx,
+    nextEx,
+    nextSec: 0,
+    waitSec: 0
   };
 }
