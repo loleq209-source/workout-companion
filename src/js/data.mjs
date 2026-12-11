@@ -162,14 +162,15 @@ export function getMuscleGroup(ex) {
     return "push";
   }
 
-  // Pull: 상체 당기기, pullups, chinups, rows, curls, gyro ball
+  // Pull: 상체 당기기, pullups, chinups, rows, curls, gyro ball, reverse pec deck
   if (
     cat.includes("당기기") ||
     id.includes("pull") ||
     id.includes("chinup") ||
     id.includes("row") ||
     id.includes("curl") ||
-    id === "home_gyro_ball"
+    id === "home_gyro_ball" ||
+    id === "gym_reverse_pec_deck"
   ) {
     return "pull";
   }

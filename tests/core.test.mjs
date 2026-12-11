@@ -45,10 +45,10 @@ test("Date helpers perform local arithmetic without UTC shift", () => {
   assert.equal(addDaysLocal("2026-11-25", -6), "2026-11-19");
 });
 
-test("Data mapping classifies all 86 exercises cleanly & preserves legacy aliases", () => {
-  assert.equal(EXERCISES.length, 86);
+test("Data mapping classifies all 87 exercises cleanly & preserves legacy aliases", () => {
+  assert.equal(EXERCISES.length, 87);
   assert.equal(EXERCISES.filter(x => x.mode === "home").length, 74);
-  assert.equal(EXERCISES.filter(x => x.mode === "gym").length, 12);
+  assert.equal(EXERCISES.filter(x => x.mode === "gym").length, 13);
   const legPress = EXERCISES.find(x => x.id === "gym_leg_press");
   const legCurl = EXERCISES.find(x => x.id === "gym_leg_curl");
   const bandPullup = EXERCISES.find(x => x.id === "home_band_pullup");
@@ -771,9 +771,9 @@ test("Quick 2-set mode compresses/restores safely, timer skip resets without chi
   assert.equal(uh.getDepth(), 0);
 });
 
-test("Full 86-exercise catalog audit invariants hold (variable 1-6 frame assets, bilateral reps, pain alts, swap maps & muscle map)", () => {
+test("Full 87-exercise catalog audit invariants hold (variable 1-6 frame assets, bilateral reps, pain alts, swap maps & muscle map)", () => {
   const exIds = new Set(EXERCISES.map(x => x.id));
-  assert.equal(Object.keys(ENRICHED_DB).length, 86);
+  assert.equal(Object.keys(ENRICHED_DB).length, 87);
 
   const guidesDir = path.resolve(__dirname, "../assets/guides");
   const guideFiles = fs.readdirSync(guidesDir);
@@ -1144,7 +1144,7 @@ test("All feedback routes strictly through sound instead of vibration when sound
 });
 
 
-test("All 86 exercises carry 3-axis tags, concise 1-line effect, tight home cues, and catalog tag filtering", () => {
+test("All 87 exercises carry 3-axis tags, concise 1-line effect, tight home cues, and catalog tag filtering", () => {
   const validTypes = new Set(["SMR이완", "스트레칭", "가동성", "등척성", "컴파운드", "고립", "밸런스", "탄성파워"]);
   const validSafety = new Set([
     "🔇 무소음",
@@ -1178,7 +1178,7 @@ test("All 86 exercises carry 3-axis tags, concise 1-line effect, tight home cues
     "home_kb_sumo_pulse_squat"
   ]);
 
-  assert.equal(EXERCISES.length, 86);
+  assert.equal(EXERCISES.length, 87);
   for (const ex of EXERCISES) {
     const entry = ENRICHED_DB[ex.id];
     assert.ok(entry, `Missing ENRICHED_DB entry for ${ex.id}`);
@@ -1187,7 +1187,10 @@ test("All 86 exercises carry 3-axis tags, concise 1-line effect, tight home cues
 
     assert.equal(tags.length, 3, `${ex.id} should have exactly 3 tags`);
     assert.ok(tags[0].startsWith("#"), `${ex.id} tag[0] must start with #`);
-    if (lower9Ids.has(ex.id)) {
+    if (ex.id === "gym_reverse_pec_deck") {
+      assert.deepEqual(tags, ["#후면어깨", "#거북목교정", "🛡️ 관절친화"]);
+      assert.ok(effect.length >= 20 && effect.length <= 34, `${ex.id} effect length ${effect.length} out of range`);
+    } else if (lower9Ids.has(ex.id)) {
       assert.ok(tags[1] && tags[2], `${ex.id} should have non-empty tag[1] and tag[2]`);
       assert.ok(effect.length >= 20 && effect.length <= 55, `${ex.id} effect length ${effect.length} out of range`);
     } else {
@@ -2485,4 +2488,45 @@ test("v13.0 Unified Timer Hub state machine, 3-2-1 countdown feedback & Warmup A
   assert.equal(t3.action, "stop_strength_reached");
   assert.equal(t3.nextIndex, 2);
   assert.equal(t3.nextEx.id, "home_deep_pushup");
+});
+
+test("v13.1 Seated leg curl update & bidirectional pec deck split", () => {
+  const legCurl = EXERCISES.find(x => x.id === "gym_leg_curl");
+  assert.equal(legCurl.name, "레그컬 (시티드 타입)");
+  assert.equal(legCurl.equipment, "시티드 레그컬 머신");
+  const legCurlEn = ENRICHED_DB.gym_leg_curl;
+  assert.equal(legCurlEn.phases.length, 4);
+  assert.equal(legCurlEn.phases[0].title, "시티드 패드 셋업");
+  assert.equal(legCurlEn.phases[1].title, "뒤꿈치 아래로 감아 당기기");
+  assert.equal(legCurlEn.phases[2].title, "하단 최대 굴곡 1초 수축");
+  assert.equal(legCurlEn.phases[3].title, "3초 네거티브 신전");
+  assert.ok(legCurlEn.doCue.includes("허벅지 패드"));
+  assert.ok(legCurlEn.dontCue.includes("시트에서 뜨거나"));
+
+  const pecDeck = EXERCISES.find(x => x.id === "gym_pec_deck");
+  assert.equal(pecDeck.name, "팩덱플라이 (정방향 · 가슴)");
+  assert.equal(getMuscleGroup(pecDeck), "push");
+
+  const revPecDeck = EXERCISES.find(x => x.id === "gym_reverse_pec_deck");
+  assert.ok(revPecDeck);
+  assert.equal(revPecDeck.name, "리버스 팩덱플라이 (역방향 · 후면어깨)");
+  assert.equal(getMuscleGroup(revPecDeck), "pull");
+  assert.deepEqual(mapExerciseToMuscleRegions(revPecDeck), { primary: ["traps_rear_delts"], secondary: ["lats"], stretch: [] });
+
+  const revEn = ENRICHED_DB.gym_reverse_pec_deck;
+  assert.equal(revEn.frameCount, 4);
+  assert.equal(revEn.unilateral, false);
+  assert.deepEqual(revEn.tags, ["#후면어깨", "#거북목교정", "🛡️ 관절친화"]);
+  assert.deepEqual(revEn.phases.map(p => p.title), [
+    "패드 마주보기 셋업",
+    "후면어깨 수평 열기",
+    "어깨선 정점 1초 수축",
+    "통제 복귀"
+  ]);
+  const media = getGuideMedia("gym_reverse_pec_deck");
+  assert.equal(media.frameCount, 4);
+  assert.equal(media.anim, "./assets/guides/gym_reverse_pec_deck_anim.webp");
+  assert.equal(media.full, "./assets/guides/gym_reverse_pec_deck_full.webp");
+  assert.ok(GYM_TO_HOME_MAP.gym_reverse_pec_deck.length >= 2);
+  assert.ok(HOME_TO_GYM_MAP.home_prone_ytw.includes("gym_reverse_pec_deck"));
 });

@@ -28,10 +28,10 @@ export const HOME_TO_GYM_MAP = {
   home_negative_pullup: ["gym_high_pulley", "gym_long_pull"],
 
   // 상체 당기기 (수평·상부)
-  home_kb_row: ["gym_long_pull", "gym_high_pulley"],
-  home_inverted_row: ["gym_long_pull", "gym_high_pulley"],
-  home_kb_upright_row: ["gym_shoulder_press", "gym_long_pull"],
-  home_prone_ytw: ["gym_long_pull", "gym_high_pulley"],
+  home_kb_row: ["gym_long_pull", "gym_reverse_pec_deck", "gym_high_pulley"],
+  home_inverted_row: ["gym_long_pull", "gym_reverse_pec_deck", "gym_high_pulley"],
+  home_kb_upright_row: ["gym_reverse_pec_deck", "gym_shoulder_press", "gym_long_pull"],
+  home_prone_ytw: ["gym_reverse_pec_deck", "gym_long_pull", "gym_high_pulley"],
   home_kb_pullover: ["gym_high_pulley", "gym_long_pull"],
 
   // 팔 (이두·악력)
@@ -87,6 +87,7 @@ export const GYM_TO_HOME_MAP = {
   gym_chest_press: ["home_deep_pushup", "home_kb_floor_2arm", "home_dips"],
   gym_bench_press: ["home_decline_pushup", "home_deep_pushup", "home_kb_floor_2arm"],
   gym_pec_deck: ["home_close_pushup", "home_pushup_scapula", "home_kb_floor_2arm"],
+  gym_reverse_pec_deck: ["home_prone_ytw", "home_inverted_row", "home_kb_row"],
   gym_shoulder_press: ["home_kb_press", "home_kb_clean_press", "home_pike_pushup", "home_kb_upright_row"],
   gym_high_pulley: ["home_band_pullup", "home_band_chinup", "home_scapular_pullup"],
   gym_long_pull: ["home_kb_row", "home_inverted_row", "home_band_pullup"],

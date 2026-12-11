@@ -128,6 +128,7 @@ const EXACT_MAP = {
   home_gyro_ball: { primary: ["forearms"], secondary: [] },
   gym_high_pulley: { primary: ["lats"], secondary: ["traps_rear_delts", "biceps"] },
   gym_long_pull: { primary: ["lats", "traps_rear_delts"], secondary: ["biceps", "forearms"] },
+  gym_reverse_pec_deck: { primary: ["traps_rear_delts"], secondary: ["lats"] },
   gym_arm_curl: { primary: ["biceps"], secondary: ["forearms"] },
 
   // Push
