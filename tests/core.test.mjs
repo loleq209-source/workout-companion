@@ -45,9 +45,9 @@ test("Date helpers perform local arithmetic without UTC shift", () => {
   assert.equal(addDaysLocal("2026-11-25", -6), "2026-11-19");
 });
 
-test("Data mapping classifies all 87 exercises cleanly & preserves legacy aliases", () => {
-  assert.equal(EXERCISES.length, 87);
-  assert.equal(EXERCISES.filter(x => x.mode === "home").length, 74);
+test("Data mapping classifies all 93 exercises cleanly & preserves legacy aliases", () => {
+  assert.equal(EXERCISES.length, 93);
+  assert.equal(EXERCISES.filter(x => x.mode === "home").length, 80);
   assert.equal(EXERCISES.filter(x => x.mode === "gym").length, 13);
   const legPress = EXERCISES.find(x => x.id === "gym_leg_press");
   const legCurl = EXERCISES.find(x => x.id === "gym_leg_curl");
@@ -771,9 +771,9 @@ test("Quick 2-set mode compresses/restores safely, timer skip resets without chi
   assert.equal(uh.getDepth(), 0);
 });
 
-test("Full 87-exercise catalog audit invariants hold (variable 1-6 frame assets, bilateral reps, pain alts, swap maps & muscle map)", () => {
+test("Full 93-exercise catalog audit invariants hold (variable 1-6 frame assets, bilateral reps, pain alts, swap maps & muscle map)", () => {
   const exIds = new Set(EXERCISES.map(x => x.id));
-  assert.equal(Object.keys(ENRICHED_DB).length, 87);
+  assert.equal(Object.keys(ENRICHED_DB).length, 93);
 
   const guidesDir = path.resolve(__dirname, "../assets/guides");
   const guideFiles = fs.readdirSync(guidesDir);
@@ -1144,7 +1144,7 @@ test("All feedback routes strictly through sound instead of vibration when sound
 });
 
 
-test("All 87 exercises carry 3-axis tags, concise 1-line effect, tight home cues, and catalog tag filtering", () => {
+test("All 93 exercises carry 3-axis tags, concise 1-line effect, tight home cues, and catalog tag filtering", () => {
   const validTypes = new Set(["SMR이완", "스트레칭", "가동성", "등척성", "컴파운드", "고립", "밸런스", "탄성파워"]);
   const validSafety = new Set([
     "🔇 무소음",
@@ -1175,10 +1175,16 @@ test("All 87 exercises carry 3-axis tags, concise 1-line effect, tight home cues
     "home_shrimp_squat",
     "home_kb_15_sumo_deadlift",
     "home_kb_tempo_kickstand_rdl",
-    "home_kb_sumo_pulse_squat"
+    "home_kb_sumo_pulse_squat",
+    "home_band_squat",
+    "home_band_good_morning",
+    "home_kb_hip_thrust",
+    "home_side_lying_abduction",
+    "home_band_rdl",
+    "home_kb_heel_elevated_squat"
   ]);
 
-  assert.equal(EXERCISES.length, 87);
+  assert.equal(EXERCISES.length, 93);
   for (const ex of EXERCISES) {
     const entry = ENRICHED_DB[ex.id];
     assert.ok(entry, `Missing ENRICHED_DB entry for ${ex.id}`);
@@ -2529,4 +2535,36 @@ test("v13.1 Seated leg curl update & bidirectional pec deck split", () => {
   assert.equal(media.full, "./assets/guides/gym_reverse_pec_deck_full.webp");
   assert.ok(GYM_TO_HOME_MAP.gym_reverse_pec_deck.length >= 2);
   assert.ok(HOME_TO_GYM_MAP.home_prone_ytw.includes("gym_reverse_pec_deck"));
+});
+
+test("v13.1 Home lower 6 new ROM exercises registration & metadata", () => {
+  const expected = [
+    { id: "home_band_squat", unilateral: false, tags: ["#고부하하체", "#밴드저항", "#라이딩파워"], primary: ["quads_hip", "glutes"] },
+    { id: "home_band_good_morning", unilateral: false, tags: ["#후면사슬", "#밴드저항", "🛡️ 관절친화"], primary: ["hamstrings", "glutes"] },
+    { id: "home_kb_hip_thrust", unilateral: false, tags: ["#둔근집중", "#라이딩파워", "🔇 무소음"], primary: ["glutes", "hamstrings"] },
+    { id: "home_side_lying_abduction", unilateral: true, tags: ["#중둔근안정", "고립", "🔇 무소음"], primary: ["glutes"] },
+    { id: "home_band_rdl", unilateral: false, tags: ["#햄스트링집중", "#밴드저항", "🔇 무소음"], primary: ["hamstrings", "glutes"] },
+    { id: "home_kb_heel_elevated_squat", unilateral: false, tags: ["#앞허벅지집중", "#고부하하체", "#라이딩파워"], primary: ["quads_hip", "glutes"] }
+  ];
+  for (const spec of expected) {
+    const ex = EXERCISES.find(x => x.id === spec.id);
+    assert.ok(ex, `Missing EXERCISES entry: ${spec.id}`);
+    assert.equal(ex.mode, "home");
+    assert.equal(getMuscleGroup(ex), "legs");
+    const en = ENRICHED_DB[spec.id];
+    assert.ok(en, `Missing ENRICHED_DB entry: ${spec.id}`);
+    assert.equal(en.frameCount, 4);
+    assert.equal(en.phases.length, 4);
+    assert.equal(en.unilateral, spec.unilateral);
+    assert.deepEqual(en.tags, spec.tags);
+    const hm = mapExerciseToMuscleRegions(ex);
+    for (const p of spec.primary) {
+      assert.ok(hm.primary.includes(p), `${spec.id} primary missing ${p}`);
+    }
+    const media = getGuideMedia(spec.id);
+    assert.equal(media.frameCount, 4);
+    assert.equal(media.anim, `./assets/guides/${spec.id}_anim.webp`);
+    assert.equal(media.full, `./assets/guides/${spec.id}_full.webp`);
+    assert.ok(HOME_TO_GYM_MAP[spec.id]?.length >= 2);
+  }
 });

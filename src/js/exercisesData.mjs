@@ -2198,5 +2198,154 @@ export const EXERCISES = [
     ],
     "breathing": "딥 하강 시 들이마시고 2펄스 동안 유지한 뒤 수직 드라이브 시 내쉽니다.",
     "tips": "무릎이 발끝 방향과 일치하게 벌린 상태를 유지하며 상체가 앞으로 꺾이지 않도록 허리를 곧게 세우세요."
+  },
+  {
+    "id": "home_band_squat",
+    "mode": "home",
+    "category": "하체·파워",
+    "presets": [
+      "all",
+      "lower_core",
+      "riding_recovery"
+    ],
+    "name": "어시스트 밴드 스쿼트",
+    "equipment": "어시스트 밴드",
+    "targetMuscle": "대퇴사두근·대둔근·코어",
+    "defaultWeightKg": null,
+    "defaultSets": 3,
+    "defaultReps": "12회",
+    "restSec": 60,
+    "pairName": "레그프레스 (105kg)",
+    "prep": "어깨너비로 밴드를 밟고 상단을 양 어깨 위에 안정적으로 겁니다.",
+    "steps": [
+      "가슴을 펴고 힙 힌지를 동반해 밴드 장력을 느끼며 통제 하강합니다.",
+      "허벅지 수평 최저점에서 1초 정지한 뒤 발바닥 전체로 밀어 밴드 장력을 뚫고 수직 기립합니다."
+    ],
+    "breathing": "내려갈 때 들이마시고, 장력을 돌파해 일어날 때 내쉽니다.",
+    "tips": "상체가 앞으로 꺾이거나 최저점에서 무릎이 안쪽으로 모이지 않도록 복압을 유지하세요."
+  },
+  {
+    "id": "home_band_good_morning",
+    "mode": "home",
+    "category": "하체·파워",
+    "presets": [
+      "all",
+      "lower_core",
+      "riding_recovery"
+    ],
+    "name": "어시스트 밴드 굿모닝",
+    "equipment": "어시스트 밴드",
+    "targetMuscle": "햄스트링·대둔근·척추기립근",
+    "defaultWeightKg": null,
+    "defaultSets": 3,
+    "defaultReps": "15회",
+    "restSec": 60,
+    "pairName": "시티드 레그컬 / 후면 사슬",
+    "prep": "양발로 밴드를 밟고 상단을 목 뒤 승모근 위에 올려 바르게 섭니다.",
+    "steps": [
+      "척추 중립을 유지한 채 힙 힌지로 엉덩이를 뒤로 빼며 상체를 숙입니다.",
+      "햄스트링 최대 신전 지점에서 1초 정지 후 둔근 수축으로 수직 기립합니다."
+    ],
+    "breathing": "상체를 숙일 때 들이마시고, 둔근으로 세울 때 내쉽니다.",
+    "tips": "목뼈를 밴드로 누르지 말고 승모근 위에 안정적으로 거치해 허리가 말리지 않게 통제하세요."
+  },
+  {
+    "id": "home_kb_hip_thrust",
+    "mode": "home",
+    "category": "하체·파워",
+    "presets": [
+      "all",
+      "lower_core",
+      "riding_recovery"
+    ],
+    "name": "14kg 케틀벨 힙 쓰러스트",
+    "equipment": "14kg 케틀벨·의자/소파",
+    "targetMuscle": "대둔근·햄스트링·고관절 신전근",
+    "defaultWeightKg": 14,
+    "defaultSets": 3,
+    "defaultReps": "15회",
+    "restSec": 60,
+    "pairName": "레그컬 / 둔근 고립 파워",
+    "prep": "등 상부(날개뼈 하단)를 의자나 소파에 기대고 골반 위 접히는 지점에 케틀벨을 고정합니다.",
+    "steps": [
+      "뒤꿈치로 바닥을 강하게 밀며 골반을 수평 일직선까지 들어 올립니다.",
+      "정점에서 둔근을 2초간 강하게 조인 뒤 허리 중립을 지키며 천천히 하강합니다."
+    ],
+    "breathing": "골반을 들어 조일 때 내쉬고, 하강할 때 들이마십니다.",
+    "tips": "정점에서 허리를 과하게 꺾지 말고 턱을 당긴 채 갈비뼈를 닫아 둔근만 수축하세요."
+  },
+  {
+    "id": "home_side_lying_abduction",
+    "mode": "home",
+    "category": "하체·파워",
+    "presets": [
+      "all",
+      "lower_core",
+      "riding_recovery"
+    ],
+    "name": "사이드 라잉 힙 어브덕션",
+    "equipment": "맨몸·매트",
+    "targetMuscle": "중둔근·소둔근·고관절 외전근",
+    "defaultWeightKg": null,
+    "defaultSets": 3,
+    "defaultReps": "좌우 각 15회",
+    "restSec": 45,
+    "pairName": "이너타이 / 고관절 측방 안정화",
+    "prep": "매트 위에 옆으로 누워 머리부터 몸통·골반·발목을 일직선으로 정렬합니다.",
+    "steps": [
+      "발끝을 정면으로 유지하며 윗다리를 약 45도 높이까지 수직으로 들어 올립니다.",
+      "상단 정점에서 중둔근을 1초 수축한 뒤 긴장을 풀지 않고 천천히 내립니다."
+    ],
+    "breathing": "다리를 들어 올릴 때 내쉬고, 내릴 때 들이마십니다.",
+    "tips": "다리를 높게 들려다 골반이 뒤로 기울지 않게 고정하고 옆엉덩이 자극에 집중하세요."
+  },
+  {
+    "id": "home_band_rdl",
+    "mode": "home",
+    "category": "하체·파워",
+    "presets": [
+      "all",
+      "lower_core",
+      "riding_recovery"
+    ],
+    "name": "어시스트 밴드 루마니안 데드리프트",
+    "equipment": "어시스트 밴드",
+    "targetMuscle": "햄스트링·대둔근·척추기립근",
+    "defaultWeightKg": null,
+    "defaultSets": 3,
+    "defaultReps": "12회",
+    "restSec": 60,
+    "pairName": "시티드 레그컬 / 케틀벨 스티프 RDL",
+    "prep": "양발로 밴드를 밟고 상단에서 충분한 장력이 걸리도록 밴드를 짧게 잡습니다.",
+    "steps": [
+      "손이 정강이를 스치듯 힙 힌지로 내려가 햄스트링 최대 신전에서 1초 정지합니다.",
+      "둔근과 햄스트링을 강하게 조여 팽팽한 밴드 장력을 돌파하며 기립합니다."
+    ],
+    "breathing": "힙 힌지 하강 시 들이마시고, 장력을 당겨 기립할 때 내쉽니다.",
+    "tips": "등이 둥글게 말리지 않게 가슴을 열고 완전 기립 지점까지 둔근을 끝까지 조이세요."
+  },
+  {
+    "id": "home_kb_heel_elevated_squat",
+    "mode": "home",
+    "category": "하체·파워",
+    "presets": [
+      "all",
+      "lower_core"
+    ],
+    "name": "뒤꿈치 높인 14kg 고블릿 스쿼트",
+    "equipment": "14kg 케틀벨·원판/매트 거상",
+    "targetMuscle": "대퇴사두근(앞허벅지)·대둔근·코어",
+    "defaultWeightKg": 14,
+    "defaultSets": 3,
+    "defaultReps": "12회",
+    "restSec": 75,
+    "pairName": "레그 익스텐션 (40kg) / 레그프레스",
+    "prep": "발뒤꿈치 아래 3~5cm 높이의 매트·원판을 대고 케틀벨을 가슴 앞에 밀착합니다.",
+    "steps": [
+      "상체를 최대한 수직으로 세운 채 무릎을 앞으로 내며 풀 스쿼트 최저점까지 깊게 내려갑니다.",
+      "최저점에서 1초 정지한 뒤 대퇴사두근 수직 드라이브로 강하게 일어납니다."
+    ],
+    "breathing": "깊게 내려갈 때 들이마시고, 앞허벅지로 밀어 일어날 때 내쉽니다.",
+    "tips": "뒤꿈치가 들리거나 무릎이 안쪽으로 모이지 않게 발바닥 전체 압력을 유지하세요."
   }
 ];

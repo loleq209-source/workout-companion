@@ -62,6 +62,12 @@ export const HOME_TO_GYM_MAP = {
   home_kb_15_sumo_deadlift: ["gym_inner_thigh", "gym_leg_press"],
   home_kb_tempo_kickstand_rdl: ["gym_leg_curl", "gym_inner_thigh"],
   home_kb_sumo_pulse_squat: ["gym_inner_thigh", "gym_leg_press"],
+  home_band_squat: ["gym_leg_press", "gym_leg_ext"],
+  home_band_good_morning: ["gym_leg_curl", "gym_inner_thigh"],
+  home_kb_hip_thrust: ["gym_leg_curl", "gym_inner_thigh"],
+  home_side_lying_abduction: ["gym_inner_thigh", "gym_leg_curl"],
+  home_band_rdl: ["gym_leg_curl", "gym_leg_press"],
+  home_kb_heel_elevated_squat: ["gym_leg_ext", "gym_leg_press"],
 
   // 하체 (후면·둔근)
   home_kickstand_rdl: ["gym_leg_curl", "gym_inner_thigh"],
