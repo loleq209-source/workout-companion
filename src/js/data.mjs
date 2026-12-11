@@ -385,3 +385,19 @@ export function hasDistinctTipText(tipText, doCue = "", dontCue = "") {
   }
   return true;
 }
+
+/**
+ * Renders a compact representative thumbnail box for dashboard & catalog exercise cards.
+ */
+export function renderExerciseThumbHtml(ex, variant = "dash") {
+  const media = ex && ex.id ? getGuideMedia(ex.id) : null;
+  const thumbSrc = media ? ((Array.isArray(media.frames) && media.frames[0]) || media.full || null) : null;
+  const safeVariant = variant === "cat" ? "cat" : "dash";
+  const fallbackIcon = ex && isWarmupOrStretch(ex) ? "🧘" : ex && ex.mode === "gym" ? "🏋️" : "💪";
+  return `
+    <div class="ex-thumb-box ex-thumb-${safeVariant}${thumbSrc ? "" : " is-fallback"}" aria-hidden="true">
+      ${thumbSrc ? `<img class="ex-thumb-img" src="${thumbSrc}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">` : ""}
+      <span class="ex-thumb-fallback" style="${thumbSrc ? "display:none;" : ""}">${fallbackIcon}</span>
+    </div>
+  `;
+}

@@ -2,7 +2,7 @@
  * Tab 1 — Screen 1: Today Mission Dashboard Renderer.
  */
 import { getKoreanDateTitle, getWorkoutDateStr } from "../date.mjs";
-import { findPainAlertAlternative, getTrainingProfile } from "../data.mjs";
+import { findPainAlertAlternative, getTrainingProfile, renderExerciseThumbHtml } from "../data.mjs";
 
 let editOrderMode = false;
 
@@ -253,8 +253,9 @@ export function renderDashboard({ store, sync, onRenderAll, onSelectExercise, sh
 
       return `
         <div class="card-surface row-between dash-card-item ${isDone ? "done" : ""} ${isSkipped ? "is-skipped" : ""}" data-dash-idx="${idx}">
-          <div class="row-gap" style="gap:10px; min-width:0; flex:1;">
-            <span class="step-chip ${isDone ? "done" : ""}" style="width:28px; height:28px; font-size:12px;">${isSkipped ? "⏭" : isDone ? "✓" : idx + 1}</span>
+          <div class="row-gap" style="gap:9px; min-width:0; flex:1;">
+            <span class="step-chip ${isDone ? "done" : ""}" style="width:26px; height:26px; font-size:11.5px; flex-shrink:0;">${isSkipped ? "⏭" : isDone ? "✓" : idx + 1}</span>
+            ${renderExerciseThumbHtml(ex, "dash")}
             <div style="min-width:0; flex:1;">
               <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
                 <span style="font-size:14px; font-weight:800; color:${isSkipped ? "var(--text-muted)" : "#ffffff"}; line-height:1.25; ${isSkipped ? "text-decoration:line-through;" : ""}">${ex.name}</span>

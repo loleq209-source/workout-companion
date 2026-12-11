@@ -2,7 +2,7 @@
  * Tab 2: Interactive Exercise Catalog, Working Presets, Preference Toggles,
  * Custom Delete, Last Record Hints, and +Add to Today Mission.
  */
-import { PRESETS, getAllExercises, getExerciseTags, getExerciseEffect, renderTagBadgesHtml, getTrainingProfile } from "../data.mjs";
+import { PRESETS, getAllExercises, getExerciseTags, getExerciseEffect, renderTagBadgesHtml, getTrainingProfile, renderExerciseThumbHtml } from "../data.mjs";
 import { renderFlagButtonHtml, bindFlagGestureButtons } from "./flagButton.mjs";
 import { showActionToast } from "./toast.mjs";
 
@@ -87,13 +87,17 @@ export function renderCatalog({ store, sync, modals, uiHistory = null, onRenderA
             </div>
           </div>
 
-          <div class="row-between" style="gap:8px; align-items:flex-end;">
+          <div class="cat-card-body-row">
+            ${renderExerciseThumbHtml(ex, "cat")}
             <div style="min-width:0; flex:1;">
-              <div style="font-size:15px; font-weight:800; color:#fff; word-break:keep-all;">${ex.name}</div>
-              <div style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">${ex.targetMuscle} · ${ex.defaultSets}${profile.unitLabel} × ${ex.defaultReps} · ${profile.isStretch ? "RPE 제외" : `휴식 ${profile.defaultRestSec}초`}</div>
+              <div style="font-size:15px; font-weight:800; color:#fff; word-break:keep-all; line-height:1.25;">${ex.name}</div>
+              <div style="font-size:11.5px; color:var(--text-muted); margin-top:2px; word-break:keep-all;">${ex.targetMuscle} · ${ex.defaultSets}${profile.unitLabel} × ${ex.defaultReps} · ${profile.isStretch ? "RPE 제외" : `휴식 ${profile.defaultRestSec}초`}</div>
               <div class="cat-tag-row">${renderTagBadgesHtml(getExerciseTags(ex), "card-tag-pill")}</div>
-              <div class="cat-effect-line">💡 ${getExerciseEffect(ex)}</div>
             </div>
+          </div>
+
+          <div class="cat-card-footer-row">
+            <div class="cat-effect-line" style="margin-top:0; flex:1; min-width:0;">💡 ${getExerciseEffect(ex)}</div>
             <button type="button" class="btn-tap badge ${isInToday ? (isDone ? "badge-lime" : "badge-amber") : "badge-lime"}" data-cat-act="add-jump" data-ex-id="${ex.id}" style="padding:5px 10px; flex-shrink:0;">
               ${isInToday ? (isDone ? "✓ 완료·이동" : "미션 이동 ➔") : "+ 오늘 루틴에 추가"}
             </button>

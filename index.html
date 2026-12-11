@@ -108,6 +108,74 @@ body {
   border-color: rgba(163, 230, 53, 0.35);
 }
 
+/* Representative Exercise Card Thumbnails (Dashboard & Catalog) */
+.ex-thumb-box {
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+.ex-thumb-box.is-fallback {
+  background: var(--card-2);
+  border-color: var(--border);
+}
+.ex-thumb-dash {
+  width: 48px;
+  height: 48px;
+}
+.ex-thumb-cat {
+  width: 56px;
+  height: 56px;
+}
+@media (min-width: 560px) {
+  .ex-thumb-dash {
+    width: 54px;
+    height: 54px;
+  }
+  .ex-thumb-cat {
+    width: 60px;
+    height: 60px;
+  }
+}
+.ex-thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.ex-thumb-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  line-height: 1;
+}
+.dash-card-item.is-skipped .ex-thumb-box {
+  opacity: 0.55;
+  filter: grayscale(0.4);
+}
+.cat-card-body-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+.cat-card-footer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 2px;
+}
+
 /* Typography */
 .title-large {
   font-size: 20px;
@@ -6239,6 +6307,22 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
       return true;
     }
     
+    /**
+     * Renders a compact representative thumbnail box for dashboard & catalog exercise cards.
+     */
+    function renderExerciseThumbHtml(ex, variant = "dash") {
+      const media = ex && ex.id ? getGuideMedia(ex.id) : null;
+      const thumbSrc = media ? ((Array.isArray(media.frames) && media.frames[0]) || media.full || null) : null;
+      const safeVariant = variant === "cat" ? "cat" : "dash";
+      const fallbackIcon = ex && isWarmupOrStretch(ex) ? "🧘" : ex && ex.mode === "gym" ? "🏋️" : "💪";
+      return `
+        <div class="ex-thumb-box ex-thumb-${safeVariant}${thumbSrc ? "" : " is-fallback"}" aria-hidden="true">
+          ${thumbSrc ? `<img class="ex-thumb-img" src="${thumbSrc}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">` : ""}
+          <span class="ex-thumb-fallback" style="${thumbSrc ? "display:none;" : ""}">${fallbackIcon}</span>
+        </div>
+      `;
+    }
+    
     __exp.resolveAssetBase = resolveAssetBase;
     __exp.getGuideMedia = getGuideMedia;
     __exp.resolveExerciseId = resolveExerciseId;
@@ -6257,6 +6341,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     __exp.getTrainingProfile = getTrainingProfile;
     __exp.summarizeBreathFlow = summarizeBreathFlow;
     __exp.hasDistinctTipText = hasDistinctTipText;
+    __exp.renderExerciseThumbHtml = renderExerciseThumbHtml;
     __exp.ENRICHED_DB = ENRICHED_DB;
     __exp.PRESETS = PRESETS;
     __exp.VIDEO_GUIDE_IDS = VIDEO_GUIDE_IDS;
@@ -13319,7 +13404,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
      * Tab 1 — Screen 1: Today Mission Dashboard Renderer.
      */
     const { getKoreanDateTitle, getWorkoutDateStr } = __req("js/date.mjs");
-    const { findPainAlertAlternative, getTrainingProfile } = __req("js/data.mjs");
+    const { findPainAlertAlternative, getTrainingProfile, renderExerciseThumbHtml } = __req("js/data.mjs");
     
     let editOrderMode = false;
     
@@ -13570,8 +13655,9 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     
           return `
             <div class="card-surface row-between dash-card-item ${isDone ? "done" : ""} ${isSkipped ? "is-skipped" : ""}" data-dash-idx="${idx}">
-              <div class="row-gap" style="gap:10px; min-width:0; flex:1;">
-                <span class="step-chip ${isDone ? "done" : ""}" style="width:28px; height:28px; font-size:12px;">${isSkipped ? "⏭" : isDone ? "✓" : idx + 1}</span>
+              <div class="row-gap" style="gap:9px; min-width:0; flex:1;">
+                <span class="step-chip ${isDone ? "done" : ""}" style="width:26px; height:26px; font-size:11.5px; flex-shrink:0;">${isSkipped ? "⏭" : isDone ? "✓" : idx + 1}</span>
+                ${renderExerciseThumbHtml(ex, "dash")}
                 <div style="min-width:0; flex:1;">
                   <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
                     <span style="font-size:14px; font-weight:800; color:${isSkipped ? "var(--text-muted)" : "#ffffff"}; line-height:1.25; ${isSkipped ? "text-decoration:line-through;" : ""}">${ex.name}</span>
@@ -15413,7 +15499,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
      * Tab 2: Interactive Exercise Catalog, Working Presets, Preference Toggles,
      * Custom Delete, Last Record Hints, and +Add to Today Mission.
      */
-    const { PRESETS, getAllExercises, getExerciseTags, getExerciseEffect, renderTagBadgesHtml, getTrainingProfile } = __req("js/data.mjs");
+    const { PRESETS, getAllExercises, getExerciseTags, getExerciseEffect, renderTagBadgesHtml, getTrainingProfile, renderExerciseThumbHtml } = __req("js/data.mjs");
     const { renderFlagButtonHtml, bindFlagGestureButtons } = __req("js/ui/flagButton.mjs");
     const { showActionToast } = __req("js/ui/toast.mjs");
     
@@ -15498,13 +15584,17 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
                 </div>
               </div>
     
-              <div class="row-between" style="gap:8px; align-items:flex-end;">
+              <div class="cat-card-body-row">
+                ${renderExerciseThumbHtml(ex, "cat")}
                 <div style="min-width:0; flex:1;">
-                  <div style="font-size:15px; font-weight:800; color:#fff; word-break:keep-all;">${ex.name}</div>
-                  <div style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">${ex.targetMuscle} · ${ex.defaultSets}${profile.unitLabel} × ${ex.defaultReps} · ${profile.isStretch ? "RPE 제외" : `휴식 ${profile.defaultRestSec}초`}</div>
+                  <div style="font-size:15px; font-weight:800; color:#fff; word-break:keep-all; line-height:1.25;">${ex.name}</div>
+                  <div style="font-size:11.5px; color:var(--text-muted); margin-top:2px; word-break:keep-all;">${ex.targetMuscle} · ${ex.defaultSets}${profile.unitLabel} × ${ex.defaultReps} · ${profile.isStretch ? "RPE 제외" : `휴식 ${profile.defaultRestSec}초`}</div>
                   <div class="cat-tag-row">${renderTagBadgesHtml(getExerciseTags(ex), "card-tag-pill")}</div>
-                  <div class="cat-effect-line">💡 ${getExerciseEffect(ex)}</div>
                 </div>
+              </div>
+    
+              <div class="cat-card-footer-row">
+                <div class="cat-effect-line" style="margin-top:0; flex:1; min-width:0;">💡 ${getExerciseEffect(ex)}</div>
                 <button type="button" class="btn-tap badge ${isInToday ? (isDone ? "badge-lime" : "badge-amber") : "badge-lime"}" data-cat-act="add-jump" data-ex-id="${ex.id}" style="padding:5px 10px; flex-shrink:0;">
                   ${isInToday ? (isDone ? "✓ 완료·이동" : "미션 이동 ➔") : "+ 오늘 루틴에 추가"}
                 </button>

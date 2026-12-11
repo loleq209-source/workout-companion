@@ -6,7 +6,7 @@ import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 
 import { formatLocalDate, addDaysLocal, parseLocalDateNoon, getWorkoutDateStr } from "../src/js/date.mjs";
-import { EXERCISES, ENRICHED_DB, VIDEO_GUIDE_IDS, getGuideMedia, getMuscleGroup, isWarmupOrStretch, resolveAssetBase, parseTimedSeconds, isBilateralTimedExercise, getExerciseTags, getExerciseEffect, getTagTone, renderTagBadgesHtml, matchesTagFilter, getTrainingProfile, summarizeBreathFlow, hasDistinctTipText } from "../src/js/data.mjs";
+import { EXERCISES, ENRICHED_DB, VIDEO_GUIDE_IDS, getGuideMedia, getMuscleGroup, isWarmupOrStretch, resolveAssetBase, parseTimedSeconds, isBilateralTimedExercise, getExerciseTags, getExerciseEffect, getTagTone, renderTagBadgesHtml, matchesTagFilter, getTrainingProfile, summarizeBreathFlow, hasDistinctTipText, renderExerciseThumbHtml } from "../src/js/data.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const enrichedJson = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../data/exercises_enriched_34.json"), "utf8"));
@@ -2677,4 +2677,21 @@ test("v13.3 Consolidated card briefing box & deduplicated guide modal", () => {
   assert.equal(guideModalSlice.includes("modal-rule-hint"), false);
   assert.equal(guideModalSlice.includes("renderTagBadgesHtml"), false);
   assert.ok(cssCode.includes(".card-briefing-box"));
+});
+
+test("v13.6 Representative exercise card thumbnails render cleanly on dashboard and catalog", () => {
+  const squatThumb = renderExerciseThumbHtml(EXERCISES.find(x => x.id === "home_goblet_squat"), "dash");
+  assert.ok(squatThumb.includes("ex-thumb-dash"));
+  assert.ok(squatThumb.includes("./assets/guides/home_goblet_squat_1.webp"));
+  assert.ok(squatThumb.includes('loading="lazy"'));
+
+  const customStretchThumb = renderExerciseThumbHtml({ id: "custom_stretch_1", category: "스트레칭" }, "cat");
+  assert.ok(customStretchThumb.includes("ex-thumb-cat"));
+  assert.ok(customStretchThumb.includes("is-fallback"));
+  assert.ok(customStretchThumb.includes("🧘"));
+
+  const dashCode = fs.readFileSync(path.resolve(__dirname, "../src/js/ui/dashboard.mjs"), "utf8");
+  const catCode = fs.readFileSync(path.resolve(__dirname, "../src/js/ui/catalog.mjs"), "utf8");
+  assert.ok(dashCode.includes('renderExerciseThumbHtml(ex, "dash")'));
+  assert.ok(catCode.includes('renderExerciseThumbHtml(ex, "cat")'));
 });
