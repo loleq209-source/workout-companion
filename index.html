@@ -1783,14 +1783,6 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
 
 
 /* Practical 3-Axis Exercise Tags & 1-Line Effect Summary */
-.card-tag-strip {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  flex-wrap: nowrap;
-  overflow: hidden;
-  min-width: 0;
-}
 .cat-tag-row {
   display: flex;
   align-items: center;
@@ -1928,6 +1920,21 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     line-height: 1.24;
     gap: 2px;
   }
+  .card-viewport-shell.is-compact-viewport .card-briefing-box {
+    padding: 5px 7px;
+    gap: 3px;
+  }
+  .card-viewport-shell.is-compact-viewport .card-briefing-step {
+    font-size: 10.5px;
+    line-height: 1.28;
+    padding: 2px 4px;
+  }
+  .card-viewport-shell.is-compact-viewport .card-briefing-meta,
+  .card-viewport-shell.is-compact-viewport .card-briefing-dont {
+    font-size: 10px;
+    line-height: 1.25;
+    padding-top: 3px;
+  }
   .card-viewport-shell.is-compact-viewport .slim-control-box {
     padding: 6px 9px;
     gap: 5px;
@@ -2047,6 +2054,21 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     padding: 3px 7px;
     font-size: 10.5px;
     line-height: 1.2;
+  }
+  .card-viewport-shell .card-briefing-box {
+    padding: 4px 6px;
+    gap: 2px;
+  }
+  .card-viewport-shell .card-briefing-step {
+    font-size: 10.5px;
+    line-height: 1.22;
+    padding: 1.5px 3px;
+  }
+  .card-viewport-shell .card-briefing-meta,
+  .card-viewport-shell .card-briefing-dont {
+    font-size: 9.5px;
+    line-height: 1.2;
+    padding-top: 2px;
   }
   .card-viewport-shell > .stack-2 {
     margin-top: 0 !important;
@@ -2402,10 +2424,16 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
 }
 @media (max-width: 480px) {
   .hero-muscle-mini {
-    width: 92px;
+    width: 82px;
+    padding: 3px;
+  }
+  .hero-muscle-mini.has-step-bar {
+    width: 72px;
+    bottom: 33px;
   }
   .hero-muscle-mini.is-expanded {
     width: 210px;
+    padding: 6px;
   }
 }
 .hmm-stage-box {
@@ -2520,29 +2548,149 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
 }
 .hero-muscle-mini.is-expanded .hmm-phase { font-size: 10px; }
 .hero-muscle-mini.is-expanded .hmm-target { font-size: 10.5px; }
-.card-multi-step-tabs {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px;
-}
-.card-multi-step-tab {
-  height: 24px;
-  padding: 0 7px;
-  border-radius: 7px;
+/* Unified Single-Block Card Briefing Box (v13.3) */
+.card-briefing-box {
   background: var(--card-2);
   border: 1px solid var(--border);
-  color: var(--text-muted);
-  font-size: 10px;
-  font-weight: 800;
+  border-radius: 10px;
+  padding: 7px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.card-briefing-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.card-briefing-step {
+  width: 100%;
+  height: auto;
+  display: flex;
+  align-items: flex-start;
   justify-content: flex-start;
+  gap: 6px;
+  padding: 3px 5px;
+  border-radius: 7px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-soft);
+  font-size: 11.5px;
+  line-height: 1.4;
+  text-align: left;
+  font-weight: 500;
+  word-break: keep-all;
+}
+.card-briefing-step.active {
+  background: rgba(163, 230, 53, 0.12);
+  border-color: rgba(163, 230, 53, 0.42);
+  color: #f8fafc;
+}
+.card-briefing-step.active .card-briefing-text strong {
+  color: var(--accent);
+}
+.card-briefing-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--accent-bg);
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 900;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.card-briefing-text {
+  flex: 1;
+  min-width: 0;
+}
+.card-briefing-text strong {
+  color: #ffffff;
+  font-weight: 800;
+  margin-right: 3px;
+}
+.card-briefing-fallback {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--text-soft);
+  padding: 2px 4px;
+}
+.card-briefing-fallback strong {
+  color: #ffffff;
+  font-weight: 800;
+}
+.card-briefing-meta {
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  padding-top: 4px;
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: var(--text-muted);
+  font-weight: 700;
+  word-break: keep-all;
+}
+.card-briefing-dont {
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  padding-top: 4px;
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--text-soft);
+  word-break: keep-all;
+}
+.card-briefing-dont-label {
+  color: var(--rose);
+  font-weight: 900;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.card-utility-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 30px;
+  background: var(--card-2);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 3px 7px;
+  gap: 5px;
+}
+.card-utility-meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  flex-shrink: 1;
+}
+.card-utility-meta span {
+  font-size: 10.5px;
+  font-weight: 800;
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
 }
-.card-multi-step-tab.active {
-  background: rgba(163, 230, 53, 0.14);
-  border-color: rgba(163, 230, 53, 0.45);
-  color: var(--accent);
+@media (max-width: 559px) {
+  .card-briefing-box {
+    padding: 5px 8px;
+    gap: 3px;
+  }
+  .card-briefing-step {
+    font-size: 11px;
+    line-height: 1.34;
+    padding: 2px 4px;
+  }
+  .card-briefing-meta {
+    font-size: 10px;
+    padding-top: 3px;
+  }
+  .card-briefing-dont {
+    font-size: 10.5px;
+    padding-top: 3px;
+  }
 }
 .card-progression-badge {
   display: inline-flex;
@@ -5935,6 +6083,50 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
       };
     }
     
+    /**
+     * Collapses consecutive duplicate breath cues into a single concise arrow summary.
+     */
+    function summarizeBreathFlow(phases = []) {
+      if (!Array.isArray(phases) || phases.length === 0) return "";
+      const deduped = [];
+      for (const p of phases) {
+        const b = String((p && p.breath) || "").trim();
+        if (!b) continue;
+        if (deduped.length === 0 || deduped[deduped.length - 1] !== b) {
+          deduped.push(b);
+        }
+      }
+      return deduped.join(" → ");
+    }
+    
+    /**
+     * Returns true when ex.tips adds non-redundant information beyond doCue/dontCue.
+     */
+    function hasDistinctTipText(tipText, doCue = "", dontCue = "") {
+      const tip = String(tipText || "").trim();
+      if (!tip) return false;
+      const norm = s =>
+        String(s || "")
+          .replace(/[^가-힣a-zA-Z0-9]/g, "")
+          .toLowerCase();
+      const nTip = norm(tip);
+      const nDo = norm(doCue);
+      const nDont = norm(dontCue);
+      if (!nTip) return false;
+      if (nDo && (nDo.includes(nTip) || nTip.includes(nDo))) return false;
+      if (nDont && (nDont.includes(nTip) || nTip.includes(nDont))) return false;
+      const combinedNorm = `${nDo}${nDont}`;
+      if (nTip.length >= 6 && combinedNorm.length >= 6) {
+        let hits = 0;
+        const total = nTip.length - 1;
+        for (let i = 0; i < total; i++) {
+          if (combinedNorm.includes(nTip.slice(i, i + 2))) hits++;
+        }
+        if (hits / total >= 0.45) return false;
+      }
+      return true;
+    }
+    
     __exp.resolveAssetBase = resolveAssetBase;
     __exp.getGuideMedia = getGuideMedia;
     __exp.resolveExerciseId = resolveExerciseId;
@@ -5951,6 +6143,8 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     __exp.renderTagBadgesHtml = renderTagBadgesHtml;
     __exp.matchesTagFilter = matchesTagFilter;
     __exp.getTrainingProfile = getTrainingProfile;
+    __exp.summarizeBreathFlow = summarizeBreathFlow;
+    __exp.hasDistinctTipText = hasDistinctTipText;
     __exp.ENRICHED_DB = ENRICHED_DB;
     __exp.PRESETS = PRESETS;
     __exp.VIDEO_GUIDE_IDS = VIDEO_GUIDE_IDS;
@@ -11540,7 +11734,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     /**
      * Modals controller: RPE Bottom Sheet, Rich 3-Step Guide & Frame Player Modal, and Custom Exercise Modal.
      */
-    const { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, getAllExercises, findPainAlertAlternative, getExerciseTags, getExerciseEffect, renderTagBadgesHtml, getTrainingProfile, resolveAssetBase } = __req("js/data.mjs");
+    const { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, getAllExercises, findPainAlertAlternative, getExerciseEffect, getTrainingProfile, resolveAssetBase, summarizeBreathFlow, hasDistinctTipText } = __req("js/data.mjs");
     const { getTodayStr, getWorkoutDateStr } = __req("js/date.mjs");
     const { getSwapCandidates } = __req("js/swapEngine.mjs");
     const { EXTRA_MODES, getVolumePresetsForExercise, recommendExtraExercises, recommendExercisesByMuscleRegion } = __req("js/recommendEngine.mjs");
@@ -11686,45 +11880,54 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
               : (!isCustomEx ? `<div id="zoomGuideMediaBox" style="background:#000; border:1px solid var(--border); border-radius:14px; overflow:hidden; min-height:170px;"></div>` : "")
           }
     
+          ${(() => {
+            const profile = getTrainingProfile(ex);
+            const modalTempo = (enriched && enriched.tempo) || ex.tempo || "";
+            const modalBreath = summarizeBreathFlow(phases);
+            const doCue = enriched && enriched.doCue ? enriched.doCue : "";
+            const dontCue = enriched && enriched.dontCue ? enriched.dontCue : "";
+            const showExtraTip = hasDistinctTipText(ex.tips, doCue, dontCue);
+            return `
           <div class="modal-tag-summary">
-            <div class="cat-tag-row" style="margin-top:0;">${renderTagBadgesHtml(getExerciseTags(ex), "card-tag-pill")}</div>
+            <div class="row-between" style="flex-wrap:wrap; gap:6px;">
+              <div class="row-gap" style="flex-wrap:wrap; gap:5px; min-width:0; flex:1;">
+                <span class="badge badge-muted">${ex.equipment || "맨몸/소도구"}</span>
+                <span class="badge badge-lime">${ex.targetMuscle || "전신"}</span>
+                ${lastRec ? `<span class="badge badge-purple">최근 ${lastRec.date.slice(5)}${profile.usesRpe ? ` · RPE ${lastRec.data.rpe ?? "-"}` : " · 이완 완료"}</span>` : ""}
+              </div>
+              <div class="row-gap" style="gap:4px; flex-shrink:0;">
+                <button type="button" data-gm-action="set-pref" data-pref="like" class="btn-tap badge ${pref === "like" ? "badge-lime" : "badge-muted"}" style="padding:3px 7px;">⭐ 선호</button>
+                <button type="button" data-gm-action="set-pref" data-pref="dislike" class="btn-tap badge ${pref === "dislike" ? "badge-rose" : "badge-muted"}" style="padding:3px 7px;">⚠️ 비선호</button>
+              </div>
+            </div>
             <div class="card-effect-pill" style="margin-top:0;">💡 <span>${getExerciseEffect(ex)}</span></div>
           </div>
-    
-          <div class="row-between" style="flex-wrap:wrap; gap:6px;">
-            <div class="row-gap" style="flex-wrap:wrap; gap:5px;">
-              <span class="badge ${getTrainingProfile(ex).isStretch ? "badge-cyan" : "badge-muted"}">${getTrainingProfile(ex).badgeIcon} ${getTrainingProfile(ex).badgeLabel}</span>
-              <span class="badge badge-muted">${ex.equipment || "맨몸/소도구"}</span>
-              <span class="badge badge-lime">${ex.targetMuscle || "전신"}</span>
-              ${lastRec ? `<span class="badge badge-purple">최근 ${lastRec.date.slice(5)}${getTrainingProfile(ex).usesRpe ? ` · RPE ${lastRec.data.rpe ?? "-"}` : " · 이완 완료"}</span>` : ""}
-            </div>
-            <div class="row-gap" style="gap:4px;">
-              <button type="button" data-gm-action="set-pref" data-pref="like" class="btn-tap badge ${pref === "like" ? "badge-lime" : "badge-muted"}" style="padding:4px 8px;">⭐ 선호</button>
-              <button type="button" data-gm-action="set-pref" data-pref="dislike" class="btn-tap badge ${pref === "dislike" ? "badge-rose" : "badge-muted"}" style="padding:4px 8px;">⚠️ 비선호</button>
-            </div>
-          </div>
-    
-          <div class="modal-rule-hint ${getTrainingProfile(ex).isStretch ? "is-stretch" : "is-strength"}">${getTrainingProfile(ex).badgeIcon} ${getTrainingProfile(ex).progressionRule}</div>
     
           ${
             phases.length > 0
               ? `
-            <div style="background:var(--card-2); border:1px solid var(--border); border-radius:12px; padding:10px;" class="stack-2">
-              ${phases
-                .map(
-                  (p, i) => `
-                <div style="font-size:12px; line-height:1.45; color:var(--text-soft); padding:4px 6px; border-radius:8px; ${guideViewMode === "frame" && guideFrameIdx === i ? "background:rgba(163,230,53,0.08); border:1px solid rgba(163,230,53,0.28);" : ""}">
-                  <strong style="color:${guideViewMode === "frame" && guideFrameIdx === i ? "var(--accent)" : "#fff"};">${p.step || i + 1}. [${p.title}]</strong>
-                  <span>${p.cue}</span>
-                  ${p.breath ? `<div style="font-size:10.5px; color:var(--text-muted); margin-top:2px;">💨 ${p.breath}${p.tempo ? ` · ${isWarmupOrStretch(ex) ? "🌬️" : "⏱"} ${p.tempo}` : ""}</div>` : ""}
-                </div>
-              `
-                )
-                .join("")}
+            <div class="card-briefing-box">
+              <div class="card-briefing-list">
+                ${phases
+                  .map(
+                    (p, i) => `
+                  <div style="font-size:12px; line-height:1.4; color:var(--text-soft); padding:4px 6px; border-radius:8px; ${guideViewMode === "frame" && guideFrameIdx === i ? "background:rgba(163,230,53,0.1); border:1px solid rgba(163,230,53,0.32);" : ""}">
+                    <strong style="color:${guideViewMode === "frame" && guideFrameIdx === i ? "var(--accent)" : "#fff"};">${p.step || i + 1}. [${p.title}]</strong>
+                    <span>${p.cue}</span>
+                  </div>
+                `
+                  )
+                  .join("")}
+              </div>
+              ${
+                modalBreath || modalTempo
+                  ? `<div class="card-briefing-meta">${modalBreath ? `<span>💨 호흡: ${modalBreath}</span>` : ""}${modalBreath && modalTempo ? " · " : ""}${modalTempo ? `<span style="white-space:nowrap;">${profile.isStretch ? "🌬️" : "⏱"} ${modalTempo}</span>` : ""}</div>`
+                  : ""
+              }
             </div>
           `
               : `
-            <div style="background:var(--card-2); border:1px solid var(--border); border-radius:12px; padding:10px; font-size:12px; color:var(--text-soft); line-height:1.5;" class="stack-1">
+            <div style="background:var(--card-2); border:1px solid var(--border); border-radius:12px; padding:10px; font-size:12px; color:var(--text-soft); line-height:1.45;" class="stack-1">
               <div><strong style="color:#fff;">준비:</strong> ${ex.prep || "올바른 자세를 잡습니다."}</div>
               ${(ex.steps || []).map((st, i) => `<div><strong>${i + 1}.</strong> ${st}</div>`).join("")}
             </div>
@@ -11732,16 +11935,17 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           }
     
           ${
-            ex.tips || (enriched && enriched.doCue)
+            dontCue || showExtraTip || (phases.length === 0 && doCue)
               ? `
-            <div style="background:var(--card-2); border:1px solid var(--border); border-radius:12px; padding:9px 10px; font-size:11.5px; line-height:1.45;" class="stack-1">
-              ${enriched && enriched.doCue ? `<div><strong style="color:var(--accent);">⭕ 핵심:</strong> <span style="color:var(--text-soft);">${enriched.doCue}</span></div>` : ""}
-              ${enriched && enriched.dontCue ? `<div><strong style="color:var(--rose);">❌ 주의:</strong> <span style="color:var(--text-soft);">${enriched.dontCue}</span></div>` : ""}
-              ${ex.tips ? `<div style="color:var(--text-muted); margin-top:2px;">💡 ${ex.tips}</div>` : ""}
+            <div style="background:var(--card-2); border:1px solid var(--border); border-radius:12px; padding:8px 10px; font-size:11.5px; line-height:1.4;" class="stack-1">
+              ${phases.length === 0 && doCue ? `<div><strong style="color:var(--accent);">⭕ 핵심:</strong> <span style="color:var(--text-soft);">${doCue}</span></div>` : ""}
+              ${dontCue ? `<div><strong style="color:var(--rose);">❌ 주의:</strong> <span style="color:var(--text-soft);">${dontCue}</span></div>` : ""}
+              ${showExtraTip ? `<div style="color:var(--text-muted); margin-top:2px;">💡 ${ex.tips}</div>` : ""}
             </div>
           `
               : ""
-          }
+          }`;
+          })()}
     
           <button type="button" data-gm-action="jump-today" class="btn-tap btn-primary" style="height:40px; font-size:13px;">
             🎯 오늘 미션으로 이동 / 추가
@@ -13355,7 +13559,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
      * Tab 1 — Screen 2: Ultra-Compact 1-Screen Sequential Workout Card,
      * Interactive Set Undo Dots, Swipe Navigation, and Step Bar.
      */
-    const { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, parseTimedSeconds, isBilateralTimedExercise, findPainAlertAlternative, getExerciseTags, getExerciseEffect, renderTagBadgesHtml, getTrainingProfile, resolveAssetBase } = __req("js/data.mjs");
+    const { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, parseTimedSeconds, isBilateralTimedExercise, findPainAlertAlternative, getExerciseEffect, getTrainingProfile, resolveAssetBase, summarizeBreathFlow } = __req("js/data.mjs");
     const { mapExerciseToMuscleRegions, MUSCLE_REGIONS, REGION_ELLIPSES } = __req("js/muscleMap.mjs");
     const { resolveWarmupAutoFlowTransition } = __req("js/timer.mjs");
     const { getTodayStr, getWorkoutDateStr } = __req("js/date.mjs");
@@ -14034,7 +14238,6 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
                   <div class="row-gap" style="gap:2px; margin-left:2px;">${setDotsHtml}</div>
                 </div>
               </div>
-              <div class="training-criteria-pill is-stretch">🧘 ${profile.badgeLabel} · ${profile.criteriaShort}</div>
             </div>
           `;
         } else {
@@ -14134,8 +14337,8 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         const cardContainer = document.getElementById("cardMainContent");
         if (!cardContainer) return;
     
-        const cardTags = getExerciseTags(ex);
         const cardEffect = getExerciseEffect(ex);
+        const mergedBreath = summarizeBreathFlow(phases);
         const hasWorkTimerBox = typeof middleControlsHtml === "string" && middleControlsHtml.includes("cardWorkTimer");
         const hasProgressionBadge = Boolean(ex.isProgression && ex.progressionBadge);
         const isDenseCard = hasWorkTimerBox || Boolean((ex.reason || hasProgressionBadge) && rec.sets.length >= 3);
@@ -14269,94 +14472,53 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
                 <span class="badge badge-muted" style="font-size:10px; padding:1.5px 7px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:54%; flex-shrink:0;">${ex.equipment}</span>
                 <span style="font-size:11px; font-weight:800; color:var(--accent); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:right; min-width:0; flex:1;">${ex.targetMuscle}</span>
               </div>
-              <!-- 3.5 Practical Tag Strip + 1-Line Effect Summary -->
-              <div class="card-tag-strip">${renderTagBadgesHtml(cardTags, "card-tag-pill")}</div>
-              <div class="card-effect-pill">💡 <span>${cardEffect}</span></div>
+              <!-- 3.5 Focus Point or Effect Summary (Mutually Exclusive 1-Line) -->
               ${
                 ex.reason
-                  ? `<div class="card-reason-pill">🎯 오늘 포인트: ${ex.reason}</div>`
-                  : ""
+                  ? `<div class="card-reason-pill">🎯 오늘 포인트: ${escHtml(ex.reason)}</div>`
+                  : `<div class="card-effect-pill">💡 <span>${cardEffect}</span></div>`
               }
     
-              <!-- 4. Variable Phases 1~N Coaching Steps -->
-              ${
-                phases.length >= 4
-                  ? `
-                <div style="display:flex; flex-direction:column; gap:5px;">
-                  <div class="card-multi-step-tabs">
+              <!-- 4. Unified Briefing Coaching Box (.card-briefing-box) -->
+              <div class="card-briefing-box">
+                ${
+                  phases.length > 0
+                    ? `
+                  <div class="card-briefing-list">
                     ${phases
-                      .map(
-                        (p, pIdx) => `
-                      <button type="button" class="btn-tap card-multi-step-tab ${cardStepIdx === pIdx ? "active" : ""}" data-card-hero-step="${pIdx}">
-                        ${p.step || pIdx + 1}. ${p.title}
-                      </button>
-                    `
-                      )
+                      .map((p, pIdx) => {
+                        const isActiveStep = cardGuideMode === "still" && cardStepIdx === pIdx;
+                        return `
+                          <button type="button" class="btn-tap card-briefing-step ${isActiveStep ? "active" : ""}" data-card-hero-step="${pIdx}">
+                            <span class="card-briefing-num">${p.step || pIdx + 1}</span>
+                            <span class="card-briefing-text"><strong>[${escHtml(p.title)}]</strong> ${escHtml(p.cue)}</span>
+                          </button>
+                        `;
+                      })
                       .join("")}
                   </div>
-                  ${(() => {
-                    const displayIdx = cardStepIdx >= 0 && cardStepIdx < phases.length ? cardStepIdx : 0;
-                    const p = phases[displayIdx] || phases[0];
-                    return `
-                      <div class="card-coach-step">
-                        <span style="display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; border-radius:50%; background:var(--accent-bg); color:var(--accent); font-size:10px; font-weight:900; flex-shrink:0; margin-top:2px;">
-                          ${p.step || displayIdx + 1}
-                        </span>
-                        <div style="flex:1; min-width:0; color:var(--text-soft);">
-                          <strong style="color:#ffffff; font-weight:800;">[${p.title}]</strong>
-                          <span>${p.cue}</span>
-                          ${p.breath ? `<span style="color:var(--text-muted); font-size:10px; margin-left:3px; white-space:nowrap;">💨 ${p.breath}</span>` : ""}
-                        </div>
-                      </div>
-                    `;
-                  })()}
-                </div>
-              `
-                  : phases.length > 0
-                    ? `
-                <div style="display:flex; flex-direction:column; gap:5px;">
-                  ${phases
-                    .map(
-                      (p, pIdx) => `
-                    <div class="card-coach-step">
-                      <span style="display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; border-radius:50%; background:var(--accent-bg); color:var(--accent); font-size:10px; font-weight:900; flex-shrink:0; margin-top:2px;">
-                        ${p.step || pIdx + 1}
-                      </span>
-                      <div style="flex:1; min-width:0; color:var(--text-soft);">
-                        <strong style="color:#ffffff; font-weight:800;">[${p.title}]</strong>
-                        <span>${p.cue}</span>
-                        ${p.breath ? `<span style="color:var(--text-muted); font-size:10px; margin-left:3px; white-space:nowrap;">💨 ${p.breath}</span>` : ""}
-                      </div>
-                    </div>
-                  `
-                    )
-                    .join("")}
-                </div>
-              `
+                `
                     : `
-                <div class="card-coach-step" style="color:var(--text-soft);">
-                  <div><strong style="color:#ffffff;">[동작 요약]</strong> ${ex.prep || "올바른 자세를 유지하며 통제된 속도로 진행합니다."}</div>
-                </div>
-              `
-              }
-    
-              <!-- 5. Posture Check Box (#1c1c1f) -->
-              <div style="background:var(--card-2); border:1px solid var(--border); border-radius:10px; padding:6px 9px; display:flex; flex-direction:column; gap:3.5px;">
-                <div class="card-coach-ox">
-                  <span style="color:var(--accent); font-weight:900; flex-shrink:0;">⭕</span>
-                  <span style="color:var(--text-soft);">${doCue}</span>
-                </div>
-                <div class="card-coach-ox">
-                  <span style="color:var(--rose); font-weight:900; flex-shrink:0;">❌</span>
-                  <span style="color:var(--text-soft);">${dontCue}</span>
+                  <div class="card-briefing-fallback">
+                    <strong>[동작 핵심]</strong> ${escHtml(doCue || ex.prep || "올바른 자세를 유지하며 통제된 속도로 진행합니다.")}
+                  </div>
+                `
+                }
+                ${
+                  mergedBreath || tempo
+                    ? `<div class="card-briefing-meta">${mergedBreath ? `<span>💨 호흡: ${escHtml(mergedBreath)}</span>` : ""}${mergedBreath && tempo ? " · " : ""}${tempo ? `<span style="white-space:nowrap;">⏱ ${escHtml(tempo)}</span>` : ""}</div>`
+                    : ""
+                }
+                <div class="card-briefing-dont">
+                  <span class="card-briefing-dont-label">❌ 주의:</span>
+                  <span>${escHtml(dontCue)}</span>
                 </div>
               </div>
     
-              <!-- 6. Bottom Utility Bar: Tempo / Criteria (Left) + Dislike & Swap Controls (Right) -->
-              <div style="display:flex; align-items:center; justify-content:space-between; min-height:30px; background:var(--card-2); border:1px solid var(--border); border-radius:9px; padding:3px 7px; gap:5px;">
-                <div style="display:flex; align-items:center; gap:4px; min-width:0; flex-shrink:1;">
-                  <span style="font-size:10.5px; font-weight:800; color:${profile.isStretch ? "#7dd3fc" : "var(--text-soft)"}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${profile.isStretch ? `🌬️ ${profile.badgeLabel} · ${tempo}` : `⏱ ${tempo} · 💪 휴식 ${profile.defaultRestSec}초 · RPE`}</span>
-                  ${enriched && enriched.unilateral ? `<span class="badge badge-purple" style="font-size:9px; padding:1px 5px; flex-shrink:0;">좌우</span>` : ""}
+              <!-- 5. Bottom Utility Bar: Criteria / Rest + Dislike & Swap Controls -->
+              <div class="card-utility-bar">
+                <div class="card-utility-meta">
+                  <span style="color:${profile.isStretch ? "#7dd3fc" : "var(--text-soft)"};">${profile.isStretch ? `🧘 ${profile.badgeLabel} · ${profile.criteriaShort}` : `💪 휴식 ${profile.defaultRestSec}초 · RPE`}</span>
                 </div>
                 <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
                   <button type="button" data-card-action="toggle-dislike" class="btn-tap" style="font-size:10px; font-weight:800; height:24px; padding:0 6px; border-radius:7px; white-space:nowrap; border:1px solid ${rec.preference === "dislike" ? "rgba(251,113,133,0.65)" : "var(--border)"}; background:${rec.preference === "dislike" ? "rgba(251,113,133,0.18)" : "rgba(255,255,255,0.04)"}; color:${rec.preference === "dislike" ? "var(--rose)" : "var(--text-muted)"};">
@@ -14429,6 +14591,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
             stopCardGuideAutoPlay();
             const nextStep = Number(btn.dataset.cardHeroStep);
             cardStepIdx = Number.isNaN(nextStep) ? -1 : nextStep;
+            if (cardStepIdx >= 0) cardGuideMode = "still";
             renderFocusedCard();
           });
         });

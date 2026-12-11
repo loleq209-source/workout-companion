@@ -2,7 +2,7 @@
  * Tab 1 — Screen 2: Ultra-Compact 1-Screen Sequential Workout Card,
  * Interactive Set Undo Dots, Swipe Navigation, and Step Bar.
  */
-import { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, parseTimedSeconds, isBilateralTimedExercise, findPainAlertAlternative, getExerciseTags, getExerciseEffect, renderTagBadgesHtml, getTrainingProfile, resolveAssetBase } from "../data.mjs";
+import { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, parseTimedSeconds, isBilateralTimedExercise, findPainAlertAlternative, getExerciseEffect, getTrainingProfile, resolveAssetBase, summarizeBreathFlow } from "../data.mjs";
 import { mapExerciseToMuscleRegions, MUSCLE_REGIONS, REGION_ELLIPSES } from "../muscleMap.mjs";
 import { resolveWarmupAutoFlowTransition } from "../timer.mjs";
 import { getTodayStr, getWorkoutDateStr } from "../date.mjs";
@@ -686,7 +686,6 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
               <div class="row-gap" style="gap:2px; margin-left:2px;">${setDotsHtml}</div>
             </div>
           </div>
-          <div class="training-criteria-pill is-stretch">🧘 ${profile.badgeLabel} · ${profile.criteriaShort}</div>
         </div>
       `;
     } else {
@@ -786,8 +785,8 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
     const cardContainer = document.getElementById("cardMainContent");
     if (!cardContainer) return;
 
-    const cardTags = getExerciseTags(ex);
     const cardEffect = getExerciseEffect(ex);
+    const mergedBreath = summarizeBreathFlow(phases);
     const hasWorkTimerBox = typeof middleControlsHtml === "string" && middleControlsHtml.includes("cardWorkTimer");
     const hasProgressionBadge = Boolean(ex.isProgression && ex.progressionBadge);
     const isDenseCard = hasWorkTimerBox || Boolean((ex.reason || hasProgressionBadge) && rec.sets.length >= 3);
@@ -921,94 +920,53 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
             <span class="badge badge-muted" style="font-size:10px; padding:1.5px 7px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:54%; flex-shrink:0;">${ex.equipment}</span>
             <span style="font-size:11px; font-weight:800; color:var(--accent); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:right; min-width:0; flex:1;">${ex.targetMuscle}</span>
           </div>
-          <!-- 3.5 Practical Tag Strip + 1-Line Effect Summary -->
-          <div class="card-tag-strip">${renderTagBadgesHtml(cardTags, "card-tag-pill")}</div>
-          <div class="card-effect-pill">💡 <span>${cardEffect}</span></div>
+          <!-- 3.5 Focus Point or Effect Summary (Mutually Exclusive 1-Line) -->
           ${
             ex.reason
-              ? `<div class="card-reason-pill">🎯 오늘 포인트: ${ex.reason}</div>`
-              : ""
+              ? `<div class="card-reason-pill">🎯 오늘 포인트: ${escHtml(ex.reason)}</div>`
+              : `<div class="card-effect-pill">💡 <span>${cardEffect}</span></div>`
           }
 
-          <!-- 4. Variable Phases 1~N Coaching Steps -->
-          ${
-            phases.length >= 4
-              ? `
-            <div style="display:flex; flex-direction:column; gap:5px;">
-              <div class="card-multi-step-tabs">
+          <!-- 4. Unified Briefing Coaching Box (.card-briefing-box) -->
+          <div class="card-briefing-box">
+            ${
+              phases.length > 0
+                ? `
+              <div class="card-briefing-list">
                 ${phases
-                  .map(
-                    (p, pIdx) => `
-                  <button type="button" class="btn-tap card-multi-step-tab ${cardStepIdx === pIdx ? "active" : ""}" data-card-hero-step="${pIdx}">
-                    ${p.step || pIdx + 1}. ${p.title}
-                  </button>
-                `
-                  )
+                  .map((p, pIdx) => {
+                    const isActiveStep = cardGuideMode === "still" && cardStepIdx === pIdx;
+                    return `
+                      <button type="button" class="btn-tap card-briefing-step ${isActiveStep ? "active" : ""}" data-card-hero-step="${pIdx}">
+                        <span class="card-briefing-num">${p.step || pIdx + 1}</span>
+                        <span class="card-briefing-text"><strong>[${escHtml(p.title)}]</strong> ${escHtml(p.cue)}</span>
+                      </button>
+                    `;
+                  })
                   .join("")}
               </div>
-              ${(() => {
-                const displayIdx = cardStepIdx >= 0 && cardStepIdx < phases.length ? cardStepIdx : 0;
-                const p = phases[displayIdx] || phases[0];
-                return `
-                  <div class="card-coach-step">
-                    <span style="display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; border-radius:50%; background:var(--accent-bg); color:var(--accent); font-size:10px; font-weight:900; flex-shrink:0; margin-top:2px;">
-                      ${p.step || displayIdx + 1}
-                    </span>
-                    <div style="flex:1; min-width:0; color:var(--text-soft);">
-                      <strong style="color:#ffffff; font-weight:800;">[${p.title}]</strong>
-                      <span>${p.cue}</span>
-                      ${p.breath ? `<span style="color:var(--text-muted); font-size:10px; margin-left:3px; white-space:nowrap;">💨 ${p.breath}</span>` : ""}
-                    </div>
-                  </div>
-                `;
-              })()}
-            </div>
-          `
-              : phases.length > 0
-                ? `
-            <div style="display:flex; flex-direction:column; gap:5px;">
-              ${phases
-                .map(
-                  (p, pIdx) => `
-                <div class="card-coach-step">
-                  <span style="display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; border-radius:50%; background:var(--accent-bg); color:var(--accent); font-size:10px; font-weight:900; flex-shrink:0; margin-top:2px;">
-                    ${p.step || pIdx + 1}
-                  </span>
-                  <div style="flex:1; min-width:0; color:var(--text-soft);">
-                    <strong style="color:#ffffff; font-weight:800;">[${p.title}]</strong>
-                    <span>${p.cue}</span>
-                    ${p.breath ? `<span style="color:var(--text-muted); font-size:10px; margin-left:3px; white-space:nowrap;">💨 ${p.breath}</span>` : ""}
-                  </div>
-                </div>
-              `
-                )
-                .join("")}
-            </div>
-          `
+            `
                 : `
-            <div class="card-coach-step" style="color:var(--text-soft);">
-              <div><strong style="color:#ffffff;">[동작 요약]</strong> ${ex.prep || "올바른 자세를 유지하며 통제된 속도로 진행합니다."}</div>
-            </div>
-          `
-          }
-
-          <!-- 5. Posture Check Box (#1c1c1f) -->
-          <div style="background:var(--card-2); border:1px solid var(--border); border-radius:10px; padding:6px 9px; display:flex; flex-direction:column; gap:3.5px;">
-            <div class="card-coach-ox">
-              <span style="color:var(--accent); font-weight:900; flex-shrink:0;">⭕</span>
-              <span style="color:var(--text-soft);">${doCue}</span>
-            </div>
-            <div class="card-coach-ox">
-              <span style="color:var(--rose); font-weight:900; flex-shrink:0;">❌</span>
-              <span style="color:var(--text-soft);">${dontCue}</span>
+              <div class="card-briefing-fallback">
+                <strong>[동작 핵심]</strong> ${escHtml(doCue || ex.prep || "올바른 자세를 유지하며 통제된 속도로 진행합니다.")}
+              </div>
+            `
+            }
+            ${
+              mergedBreath || tempo
+                ? `<div class="card-briefing-meta">${mergedBreath ? `<span>💨 호흡: ${escHtml(mergedBreath)}</span>` : ""}${mergedBreath && tempo ? " · " : ""}${tempo ? `<span style="white-space:nowrap;">⏱ ${escHtml(tempo)}</span>` : ""}</div>`
+                : ""
+            }
+            <div class="card-briefing-dont">
+              <span class="card-briefing-dont-label">❌ 주의:</span>
+              <span>${escHtml(dontCue)}</span>
             </div>
           </div>
 
-          <!-- 6. Bottom Utility Bar: Tempo / Criteria (Left) + Dislike & Swap Controls (Right) -->
-          <div style="display:flex; align-items:center; justify-content:space-between; min-height:30px; background:var(--card-2); border:1px solid var(--border); border-radius:9px; padding:3px 7px; gap:5px;">
-            <div style="display:flex; align-items:center; gap:4px; min-width:0; flex-shrink:1;">
-              <span style="font-size:10.5px; font-weight:800; color:${profile.isStretch ? "#7dd3fc" : "var(--text-soft)"}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${profile.isStretch ? `🌬️ ${profile.badgeLabel} · ${tempo}` : `⏱ ${tempo} · 💪 휴식 ${profile.defaultRestSec}초 · RPE`}</span>
-              ${enriched && enriched.unilateral ? `<span class="badge badge-purple" style="font-size:9px; padding:1px 5px; flex-shrink:0;">좌우</span>` : ""}
+          <!-- 5. Bottom Utility Bar: Criteria / Rest + Dislike & Swap Controls -->
+          <div class="card-utility-bar">
+            <div class="card-utility-meta">
+              <span style="color:${profile.isStretch ? "#7dd3fc" : "var(--text-soft)"};">${profile.isStretch ? `🧘 ${profile.badgeLabel} · ${profile.criteriaShort}` : `💪 휴식 ${profile.defaultRestSec}초 · RPE`}</span>
             </div>
             <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
               <button type="button" data-card-action="toggle-dislike" class="btn-tap" style="font-size:10px; font-weight:800; height:24px; padding:0 6px; border-radius:7px; white-space:nowrap; border:1px solid ${rec.preference === "dislike" ? "rgba(251,113,133,0.65)" : "var(--border)"}; background:${rec.preference === "dislike" ? "rgba(251,113,133,0.18)" : "rgba(255,255,255,0.04)"}; color:${rec.preference === "dislike" ? "var(--rose)" : "var(--text-muted)"};">
@@ -1081,6 +1039,7 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
         stopCardGuideAutoPlay();
         const nextStep = Number(btn.dataset.cardHeroStep);
         cardStepIdx = Number.isNaN(nextStep) ? -1 : nextStep;
+        if (cardStepIdx >= 0) cardGuideMode = "still";
         renderFocusedCard();
       });
     });

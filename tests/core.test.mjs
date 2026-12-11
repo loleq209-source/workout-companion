@@ -6,7 +6,7 @@ import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 
 import { formatLocalDate, addDaysLocal, parseLocalDateNoon, getWorkoutDateStr } from "../src/js/date.mjs";
-import { EXERCISES, ENRICHED_DB, VIDEO_GUIDE_IDS, getGuideMedia, getMuscleGroup, isWarmupOrStretch, resolveAssetBase, parseTimedSeconds, isBilateralTimedExercise, getExerciseTags, getExerciseEffect, getTagTone, renderTagBadgesHtml, matchesTagFilter, getTrainingProfile } from "../src/js/data.mjs";
+import { EXERCISES, ENRICHED_DB, VIDEO_GUIDE_IDS, getGuideMedia, getMuscleGroup, isWarmupOrStretch, resolveAssetBase, parseTimedSeconds, isBilateralTimedExercise, getExerciseTags, getExerciseEffect, getTagTone, renderTagBadgesHtml, matchesTagFilter, getTrainingProfile, summarizeBreathFlow, hasDistinctTipText } from "../src/js/data.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const enrichedJson = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../data/exercises_enriched_34.json"), "utf8"));
@@ -2629,4 +2629,52 @@ test("v13.2 Full-width hero animation (no right rail) & mini muscle map 4-stage 
   const miniStretchHtml = renderHeroMiniMuscleHtml({ ex: smrEx, guideMode: "anim", stepIdx: -1, frameCount: 4 });
   assert.ok(miniStretchHtml.includes("is-stretch-pulse"));
   assert.ok(miniStretchHtml.includes("hmmGradStretch"));
+});
+
+test("v13.3 Consolidated card briefing box & deduplicated guide modal", () => {
+  // 1. Breath flow deduplication & distinct tip filtering
+  assert.equal(
+    summarizeBreathFlow([
+      { breath: "들이마시기" },
+      { breath: "들이마시기" },
+      { breath: "내쉬기" },
+      { breath: "들이마시기" }
+    ]),
+    "들이마시기 → 내쉬기 → 들이마시기"
+  );
+  assert.equal(
+    hasDistinctTipText("골반을 패드에 고정해 당기기", "허벅지 패드로 골반을 고정하고 등받이에 등을 붙인 채 당기기", ""),
+    false
+  );
+  assert.equal(
+    hasDistinctTipText("페달링 무릎 흔들림을 잡아주는 핵심 보조 운동입니다", "등을 패드에 붙이고 천천히 모으기", "반동으로 부딪히지 않기"),
+    true
+  );
+
+  // 2. Card & Modals source structure verification
+  const cardCode = fs.readFileSync(path.resolve(__dirname, "../src/js/ui/card.mjs"), "utf8");
+  const modalCode = fs.readFileSync(path.resolve(__dirname, "../src/js/ui/modals.mjs"), "utf8");
+  const cssCode = fs.readFileSync(path.resolve(__dirname, "../src/styles/main.css"), "utf8");
+
+  assert.equal(cardCode.includes("card-tag-strip"), false);
+  assert.equal(cardCode.includes("card-multi-step-tabs"), false);
+  assert.equal(cardCode.includes("card-coach-ox"), false);
+  assert.equal(cardCode.includes("training-criteria-pill"), false);
+  assert.ok(cardCode.includes("card-briefing-box"));
+  assert.ok(cardCode.includes("card-briefing-step"));
+  assert.ok(cardCode.includes("card-briefing-meta"));
+  assert.ok(cardCode.includes("card-briefing-dont"));
+  assert.ok(cardCode.includes("card-utility-bar"));
+  assert.match(cardCode, /ex\.reason\s*\?\s*`<div class="card-reason-pill">/);
+  assert.match(cardCode, /if\s*\(\s*cardStepIdx\s*>=\s*0\s*\)\s*cardGuideMode\s*=\s*"still"/);
+
+  const guideModalSlice = modalCode.slice(
+    modalCode.indexOf("function renderGuideModalBody"),
+    modalCode.indexOf("function openExerciseGuideModal")
+  );
+  assert.ok(modalCode.includes("summarizeBreathFlow"));
+  assert.ok(modalCode.includes("hasDistinctTipText"));
+  assert.equal(guideModalSlice.includes("modal-rule-hint"), false);
+  assert.equal(guideModalSlice.includes("renderTagBadgesHtml"), false);
+  assert.ok(cssCode.includes(".card-briefing-box"));
 });

@@ -1,7 +1,7 @@
 /**
  * Modals controller: RPE Bottom Sheet, Rich 3-Step Guide & Frame Player Modal, and Custom Exercise Modal.
  */
-import { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, getAllExercises, findPainAlertAlternative, getExerciseTags, getExerciseEffect, renderTagBadgesHtml, getTrainingProfile, resolveAssetBase } from "../data.mjs";
+import { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, getAllExercises, findPainAlertAlternative, getExerciseEffect, getTrainingProfile, resolveAssetBase, summarizeBreathFlow, hasDistinctTipText } from "../data.mjs";
 import { getTodayStr, getWorkoutDateStr } from "../date.mjs";
 import { getSwapCandidates } from "../swapEngine.mjs";
 import { EXTRA_MODES, getVolumePresetsForExercise, recommendExtraExercises, recommendExercisesByMuscleRegion } from "../recommendEngine.mjs";
@@ -153,45 +153,54 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
           : (!isCustomEx ? `<div id="zoomGuideMediaBox" style="background:#000; border:1px solid var(--border); border-radius:14px; overflow:hidden; min-height:170px;"></div>` : "")
       }
 
+      ${(() => {
+        const profile = getTrainingProfile(ex);
+        const modalTempo = (enriched && enriched.tempo) || ex.tempo || "";
+        const modalBreath = summarizeBreathFlow(phases);
+        const doCue = enriched && enriched.doCue ? enriched.doCue : "";
+        const dontCue = enriched && enriched.dontCue ? enriched.dontCue : "";
+        const showExtraTip = hasDistinctTipText(ex.tips, doCue, dontCue);
+        return `
       <div class="modal-tag-summary">
-        <div class="cat-tag-row" style="margin-top:0;">${renderTagBadgesHtml(getExerciseTags(ex), "card-tag-pill")}</div>
+        <div class="row-between" style="flex-wrap:wrap; gap:6px;">
+          <div class="row-gap" style="flex-wrap:wrap; gap:5px; min-width:0; flex:1;">
+            <span class="badge badge-muted">${ex.equipment || "맨몸/소도구"}</span>
+            <span class="badge badge-lime">${ex.targetMuscle || "전신"}</span>
+            ${lastRec ? `<span class="badge badge-purple">최근 ${lastRec.date.slice(5)}${profile.usesRpe ? ` · RPE ${lastRec.data.rpe ?? "-"}` : " · 이완 완료"}</span>` : ""}
+          </div>
+          <div class="row-gap" style="gap:4px; flex-shrink:0;">
+            <button type="button" data-gm-action="set-pref" data-pref="like" class="btn-tap badge ${pref === "like" ? "badge-lime" : "badge-muted"}" style="padding:3px 7px;">⭐ 선호</button>
+            <button type="button" data-gm-action="set-pref" data-pref="dislike" class="btn-tap badge ${pref === "dislike" ? "badge-rose" : "badge-muted"}" style="padding:3px 7px;">⚠️ 비선호</button>
+          </div>
+        </div>
         <div class="card-effect-pill" style="margin-top:0;">💡 <span>${getExerciseEffect(ex)}</span></div>
       </div>
-
-      <div class="row-between" style="flex-wrap:wrap; gap:6px;">
-        <div class="row-gap" style="flex-wrap:wrap; gap:5px;">
-          <span class="badge ${getTrainingProfile(ex).isStretch ? "badge-cyan" : "badge-muted"}">${getTrainingProfile(ex).badgeIcon} ${getTrainingProfile(ex).badgeLabel}</span>
-          <span class="badge badge-muted">${ex.equipment || "맨몸/소도구"}</span>
-          <span class="badge badge-lime">${ex.targetMuscle || "전신"}</span>
-          ${lastRec ? `<span class="badge badge-purple">최근 ${lastRec.date.slice(5)}${getTrainingProfile(ex).usesRpe ? ` · RPE ${lastRec.data.rpe ?? "-"}` : " · 이완 완료"}</span>` : ""}
-        </div>
-        <div class="row-gap" style="gap:4px;">
-          <button type="button" data-gm-action="set-pref" data-pref="like" class="btn-tap badge ${pref === "like" ? "badge-lime" : "badge-muted"}" style="padding:4px 8px;">⭐ 선호</button>
-          <button type="button" data-gm-action="set-pref" data-pref="dislike" class="btn-tap badge ${pref === "dislike" ? "badge-rose" : "badge-muted"}" style="padding:4px 8px;">⚠️ 비선호</button>
-        </div>
-      </div>
-
-      <div class="modal-rule-hint ${getTrainingProfile(ex).isStretch ? "is-stretch" : "is-strength"}">${getTrainingProfile(ex).badgeIcon} ${getTrainingProfile(ex).progressionRule}</div>
 
       ${
         phases.length > 0
           ? `
-        <div style="background:var(--card-2); border:1px solid var(--border); border-radius:12px; padding:10px;" class="stack-2">
-          ${phases
-            .map(
-              (p, i) => `
-            <div style="font-size:12px; line-height:1.45; color:var(--text-soft); padding:4px 6px; border-radius:8px; ${guideViewMode === "frame" && guideFrameIdx === i ? "background:rgba(163,230,53,0.08); border:1px solid rgba(163,230,53,0.28);" : ""}">
-              <strong style="color:${guideViewMode === "frame" && guideFrameIdx === i ? "var(--accent)" : "#fff"};">${p.step || i + 1}. [${p.title}]</strong>
-              <span>${p.cue}</span>
-              ${p.breath ? `<div style="font-size:10.5px; color:var(--text-muted); margin-top:2px;">💨 ${p.breath}${p.tempo ? ` · ${isWarmupOrStretch(ex) ? "🌬️" : "⏱"} ${p.tempo}` : ""}</div>` : ""}
-            </div>
-          `
-            )
-            .join("")}
+        <div class="card-briefing-box">
+          <div class="card-briefing-list">
+            ${phases
+              .map(
+                (p, i) => `
+              <div style="font-size:12px; line-height:1.4; color:var(--text-soft); padding:4px 6px; border-radius:8px; ${guideViewMode === "frame" && guideFrameIdx === i ? "background:rgba(163,230,53,0.1); border:1px solid rgba(163,230,53,0.32);" : ""}">
+                <strong style="color:${guideViewMode === "frame" && guideFrameIdx === i ? "var(--accent)" : "#fff"};">${p.step || i + 1}. [${p.title}]</strong>
+                <span>${p.cue}</span>
+              </div>
+            `
+              )
+              .join("")}
+          </div>
+          ${
+            modalBreath || modalTempo
+              ? `<div class="card-briefing-meta">${modalBreath ? `<span>💨 호흡: ${modalBreath}</span>` : ""}${modalBreath && modalTempo ? " · " : ""}${modalTempo ? `<span style="white-space:nowrap;">${profile.isStretch ? "🌬️" : "⏱"} ${modalTempo}</span>` : ""}</div>`
+              : ""
+          }
         </div>
       `
           : `
-        <div style="background:var(--card-2); border:1px solid var(--border); border-radius:12px; padding:10px; font-size:12px; color:var(--text-soft); line-height:1.5;" class="stack-1">
+        <div style="background:var(--card-2); border:1px solid var(--border); border-radius:12px; padding:10px; font-size:12px; color:var(--text-soft); line-height:1.45;" class="stack-1">
           <div><strong style="color:#fff;">준비:</strong> ${ex.prep || "올바른 자세를 잡습니다."}</div>
           ${(ex.steps || []).map((st, i) => `<div><strong>${i + 1}.</strong> ${st}</div>`).join("")}
         </div>
@@ -199,16 +208,17 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
       }
 
       ${
-        ex.tips || (enriched && enriched.doCue)
+        dontCue || showExtraTip || (phases.length === 0 && doCue)
           ? `
-        <div style="background:var(--card-2); border:1px solid var(--border); border-radius:12px; padding:9px 10px; font-size:11.5px; line-height:1.45;" class="stack-1">
-          ${enriched && enriched.doCue ? `<div><strong style="color:var(--accent);">⭕ 핵심:</strong> <span style="color:var(--text-soft);">${enriched.doCue}</span></div>` : ""}
-          ${enriched && enriched.dontCue ? `<div><strong style="color:var(--rose);">❌ 주의:</strong> <span style="color:var(--text-soft);">${enriched.dontCue}</span></div>` : ""}
-          ${ex.tips ? `<div style="color:var(--text-muted); margin-top:2px;">💡 ${ex.tips}</div>` : ""}
+        <div style="background:var(--card-2); border:1px solid var(--border); border-radius:12px; padding:8px 10px; font-size:11.5px; line-height:1.4;" class="stack-1">
+          ${phases.length === 0 && doCue ? `<div><strong style="color:var(--accent);">⭕ 핵심:</strong> <span style="color:var(--text-soft);">${doCue}</span></div>` : ""}
+          ${dontCue ? `<div><strong style="color:var(--rose);">❌ 주의:</strong> <span style="color:var(--text-soft);">${dontCue}</span></div>` : ""}
+          ${showExtraTip ? `<div style="color:var(--text-muted); margin-top:2px;">💡 ${ex.tips}</div>` : ""}
         </div>
       `
           : ""
-      }
+      }`;
+      })()}
 
       <button type="button" data-gm-action="jump-today" class="btn-tap btn-primary" style="height:40px; font-size:13px;">
         🎯 오늘 미션으로 이동 / 추가

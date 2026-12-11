@@ -341,3 +341,47 @@ export function getTrainingProfile(ex) {
     countsTowardStrengthLoad: true
   };
 }
+
+/**
+ * Collapses consecutive duplicate breath cues into a single concise arrow summary.
+ */
+export function summarizeBreathFlow(phases = []) {
+  if (!Array.isArray(phases) || phases.length === 0) return "";
+  const deduped = [];
+  for (const p of phases) {
+    const b = String((p && p.breath) || "").trim();
+    if (!b) continue;
+    if (deduped.length === 0 || deduped[deduped.length - 1] !== b) {
+      deduped.push(b);
+    }
+  }
+  return deduped.join(" → ");
+}
+
+/**
+ * Returns true when ex.tips adds non-redundant information beyond doCue/dontCue.
+ */
+export function hasDistinctTipText(tipText, doCue = "", dontCue = "") {
+  const tip = String(tipText || "").trim();
+  if (!tip) return false;
+  const norm = s =>
+    String(s || "")
+      .replace(/[^가-힣a-zA-Z0-9]/g, "")
+      .toLowerCase();
+  const nTip = norm(tip);
+  const nDo = norm(doCue);
+  const nDont = norm(dontCue);
+  if (!nTip) return false;
+  if (nDo && (nDo.includes(nTip) || nTip.includes(nDo))) return false;
+  if (nDont && (nDont.includes(nTip) || nTip.includes(nDont))) return false;
+  const combinedNorm = `${nDo}${nDont}`;
+  if (nTip.length >= 6 && combinedNorm.length >= 6) {
+    let hits = 0;
+    const total = nTip.length - 1;
+    for (let i = 0; i < total; i++) {
+      if (combinedNorm.includes(nTip.slice(i, i + 2))) hits++;
+    }
+    if (hits / total >= 0.45) return false;
+  }
+  return true;
+}
