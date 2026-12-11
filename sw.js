@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v13.1"; // 93 exercises (home 80 + gym 13)
+const CACHE_NAME = "workout-companion-v13.2"; // 93 exercises (home 80 + gym 13)
 const STATIC_ASSETS = [
   "./",
   "./index.html",

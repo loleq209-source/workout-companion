@@ -2,7 +2,8 @@
  * Tab 1 — Screen 2: Ultra-Compact 1-Screen Sequential Workout Card,
  * Interactive Set Undo Dots, Swipe Navigation, and Step Bar.
  */
-import { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, parseTimedSeconds, isBilateralTimedExercise, findPainAlertAlternative, getExerciseTags, getExerciseEffect, renderTagBadgesHtml, getTrainingProfile } from "../data.mjs";
+import { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, parseTimedSeconds, isBilateralTimedExercise, findPainAlertAlternative, getExerciseTags, getExerciseEffect, renderTagBadgesHtml, getTrainingProfile, resolveAssetBase } from "../data.mjs";
+import { mapExerciseToMuscleRegions, MUSCLE_REGIONS, REGION_ELLIPSES } from "../muscleMap.mjs";
 import { resolveWarmupAutoFlowTransition } from "../timer.mjs";
 import { getTodayStr, getWorkoutDateStr } from "../date.mjs";
 import { playTapSound } from "../bridge.mjs";
@@ -44,6 +45,223 @@ function formatClockMMSS(totalSec) {
   const m = String(Math.floor(s / 60)).padStart(2, "0");
   const sec = String(s % 60).padStart(2, "0");
   return `${m}:${sec}`;
+}
+
+const HERO_LOAD_STAGES = [
+  { level: 1, gradId: "hmmGrad1", label: "1단계 · 셋업", opacity: 0.38 },
+  { level: 2, gradId: "hmmGrad2", label: "2단계 · 수축", opacity: 0.72 },
+  { level: 3, gradId: "hmmGrad3", label: "3단계 · 최대 수축", opacity: 1.0 },
+  { level: 4, gradId: "hmmGrad4", label: "4단계 · 네거티브", opacity: 0.62 }
+];
+
+export function computeHeroMuscleLoadState({
+  ex,
+  guideMode = "anim",
+  stepIdx = -1,
+  frameCount = 4,
+  mappedRegions = null
+} = {}) {
+  const mapped = mappedRegions || (ex ? mapExerciseToMuscleRegions(ex) : { primary: [], secondary: [], stretch: [] });
+  const primary = Array.isArray(mapped.primary) ? mapped.primary : [];
+  const secondary = Array.isArray(mapped.secondary) ? mapped.secondary : [];
+  const stretch = Array.isArray(mapped.stretch) ? mapped.stretch : [];
+  const isStretchMode = stretch.length > 0 && primary.length === 0;
+
+  const captionRegions = (isStretchMode ? stretch : primary).slice(0, 2);
+  const regionNames = captionRegions
+    .map(rId => (MUSCLE_REGIONS[rId] && MUSCLE_REGIONS[rId].short) || "")
+    .filter(Boolean);
+  const targetLabel =
+    regionNames.length > 0
+      ? regionNames.join("·")
+      : String((ex && ex.targetMuscle) || "").split(/[·,(]/)[0].trim() || "전신";
+
+  if (isStretchMode) {
+    const clampedStep = stepIdx >= 0 ? Math.min(4, Math.max(1, stepIdx + 1)) : null;
+    return {
+      isStretch: true,
+      mode: "stretch",
+      level: clampedStep || 1,
+      opacity: 0.85,
+      secondaryFactor: 0.6,
+      phaseClass: clampedStep ? `phase-load-${clampedStep}` : "",
+      syncClass: "is-stretch-pulse",
+      captionPhase: clampedStep ? `${clampedStep}단계 · 이완 자극` : "이완 · 가동성",
+      targetLabel,
+      primaryRegions: stretch,
+      secondaryRegions: []
+    };
+  }
+
+  if (guideMode === "still" && stepIdx >= 0) {
+    const idx = Math.min(HERO_LOAD_STAGES.length - 1, Math.max(0, Math.floor(stepIdx)));
+    const st = HERO_LOAD_STAGES[idx];
+    return {
+      isStretch: false,
+      mode: "static",
+      level: st.level,
+      opacity: st.opacity,
+      secondaryFactor: 0.6,
+      phaseClass: `phase-load-${st.level}`,
+      syncClass: `phase-load-${st.level}`,
+      captionPhase: st.label,
+      targetLabel,
+      primaryRegions: primary,
+      secondaryRegions: secondary
+    };
+  }
+
+  if (frameCount === 1) {
+    return {
+      isStretch: false,
+      mode: "isometric",
+      level: 3,
+      opacity: 0.96,
+      secondaryFactor: 0.6,
+      phaseClass: "is-isometric-pulse",
+      syncClass: "is-isometric-pulse",
+      captionPhase: "지속 긴장 · 등척성",
+      targetLabel,
+      primaryRegions: primary,
+      secondaryRegions: secondary
+    };
+  }
+
+  if (guideMode === "anim" && frameCount > 1) {
+    return {
+      isStretch: false,
+      mode: "anim_cycle",
+      level: 0,
+      opacity: 1.0,
+      secondaryFactor: 0.6,
+      phaseClass: "",
+      syncClass: "is-anim-sync",
+      captionPhase: "동작 주기 부하",
+      targetLabel,
+      primaryRegions: primary,
+      secondaryRegions: secondary
+    };
+  }
+
+  return {
+    isStretch: false,
+    mode: "overview",
+    level: 3,
+    opacity: 1.0,
+    secondaryFactor: 0.6,
+    phaseClass: "phase-load-3",
+    syncClass: "phase-load-3",
+    captionPhase: "전체 컷 · 타깃 근육",
+    targetLabel,
+    primaryRegions: primary,
+    secondaryRegions: secondary
+  };
+}
+
+export function renderHeroMiniMuscleHtml({
+  ex,
+  guideMode = "anim",
+  stepIdx = -1,
+  frameCount = 4,
+  expanded = false,
+  hasStepBar = false
+} = {}) {
+  const mapped = ex ? mapExerciseToMuscleRegions(ex) : { primary: [], secondary: [], stretch: [] };
+  const totalRegions = mapped.primary.length + mapped.secondary.length + mapped.stretch.length;
+  if (!ex || totalRegions === 0) return "";
+
+  const loadState = computeHeroMuscleLoadState({
+    ex,
+    guideMode,
+    stepIdx,
+    frameCount,
+    mappedRegions: mapped
+  });
+
+  const renderEllipsesForRegions = (regionIds, gradId) =>
+    regionIds
+      .flatMap(rId =>
+        (REGION_ELLIPSES[rId] || []).map(e => {
+          const tf = e.rot ? ` transform="rotate(${e.rot} ${e.cx} ${e.cy})"` : "";
+          return `<ellipse cx="${e.cx}" cy="${e.cy}" rx="${e.rx + 8}" ry="${e.ry + 8}" fill="url(#${gradId})"${tf} />`;
+        })
+      )
+      .join("");
+
+  let stagesSvgHtml = "";
+  if (loadState.isStretch) {
+    stagesSvgHtml = `
+      <g class="hmm-stage hmm-stretch">
+        ${renderEllipsesForRegions(loadState.primaryRegions, "hmmGradStretch")}
+      </g>
+    `;
+  } else {
+    stagesSvgHtml = HERO_LOAD_STAGES.map(st => {
+      const priHtml = renderEllipsesForRegions(loadState.primaryRegions, st.gradId);
+      const secHtml =
+        loadState.secondaryRegions.length > 0
+          ? `<g class="hmm-role-secondary" opacity="${loadState.secondaryFactor}">${renderEllipsesForRegions(loadState.secondaryRegions, st.gradId)}</g>`
+          : "";
+      return `<g class="hmm-stage hmm-s${st.level}">${priHtml}${secHtml}</g>`;
+    }).join("");
+  }
+
+  const baseImgSrc = `${resolveAssetBase()}assets/muscle_map_base.webp`;
+  const classes = [
+    "hero-muscle-mini",
+    loadState.syncClass,
+    expanded ? "is-expanded" : "",
+    hasStepBar ? "has-step-bar" : ""
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  return `
+    <button type="button" data-hero-mini-muscle="1" class="btn-tap ${classes}" aria-pressed="${expanded ? "true" : "false"}" aria-label="미니 근육맵 ${expanded ? "축소" : "확대"} · ${escHtml(loadState.targetLabel)}">
+      <div class="hmm-stage-box">
+        <img src="${baseImgSrc}" alt="" class="hmm-base-img" loading="eager">
+        <svg viewBox="0 0 1200 900" class="hmm-svg" aria-hidden="true">
+          <defs>
+            <filter id="hmmBlur" x="-40%" y="-40%" width="180%" height="180%">
+              <feGaussianBlur stdDeviation="12" />
+            </filter>
+            <radialGradient id="hmmGrad1" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#facc15" stop-opacity="0.95" />
+              <stop offset="65%" stop-color="#f97316" stop-opacity="0.55" />
+              <stop offset="100%" stop-color="#f97316" stop-opacity="0" />
+            </radialGradient>
+            <radialGradient id="hmmGrad2" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#fb923c" stop-opacity="0.95" />
+              <stop offset="65%" stop-color="#ef4444" stop-opacity="0.6" />
+              <stop offset="100%" stop-color="#ef4444" stop-opacity="0" />
+            </radialGradient>
+            <radialGradient id="hmmGrad3" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#ff2d20" stop-opacity="1" />
+              <stop offset="65%" stop-color="#ef4444" stop-opacity="0.68" />
+              <stop offset="100%" stop-color="#ef4444" stop-opacity="0" />
+            </radialGradient>
+            <radialGradient id="hmmGrad4" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#f97316" stop-opacity="0.95" />
+              <stop offset="65%" stop-color="#dc2626" stop-opacity="0.58" />
+              <stop offset="100%" stop-color="#dc2626" stop-opacity="0" />
+            </radialGradient>
+            <radialGradient id="hmmGradStretch" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.95" />
+              <stop offset="65%" stop-color="#22d3ee" stop-opacity="0.58" />
+              <stop offset="100%" stop-color="#22d3ee" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+          <g class="hmm-glow-layer" filter="url(#hmmBlur)">
+            ${stagesSvgHtml}
+          </g>
+        </svg>
+      </div>
+      <div class="hmm-caption">
+        <span class="hmm-phase">${escHtml(loadState.captionPhase)}</span>
+        <span class="hmm-target">${escHtml(loadState.targetLabel)}</span>
+      </div>
+    </button>
+  `;
 }
 
 export function computeUnifiedHubState({
@@ -212,6 +430,7 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
   let timerOptsOpen = false;
   let warmupAutoFlow = false;
   let autoFlowWaitNext = null; // { exerciseId, sec, bilateral }
+  let miniMuscleExpanded = false;
 
   function renderUnifiedDockInner(ex, timedSec, isStretch, isBilateral, useBilateralTimer) {
     const t = timerCtrl.timer;
@@ -579,17 +798,22 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
       cardGuideExId = ex.id;
       cardGuideMode = "anim";
       cardStepIdx = -1;
+      miniMuscleExpanded = false;
     }
     if (frameCount > 0 && cardStepIdx >= frameCount) cardStepIdx = -1;
 
     let heroInnerHtml = "";
     let cardMediaUrl = "";
     const hasHybridAnim = Boolean(media && (media.video || media.anim));
-    const stepLabels = Array.from({ length: frameCount }, (_, i) => {
-      const p = phases[i];
-      if (p && p.title) return p.title;
-      const st = Array.isArray(ex.steps) && ex.steps[i] ? ex.steps[i] : "";
-      return st ? st.slice(0, 14) : `${i + 1}단계`;
+    const effectiveGuideMode = hasHybridAnim && cardGuideMode === "anim" ? "anim" : "still";
+    const hasStillStepBar = effectiveGuideMode === "still" && frameCount > 1;
+    const miniMuscleHtml = renderHeroMiniMuscleHtml({
+      ex,
+      guideMode: effectiveGuideMode,
+      stepIdx: cardStepIdx,
+      frameCount,
+      expanded: miniMuscleExpanded,
+      hasStepBar: hasStillStepBar
     });
 
     if (media) {
@@ -601,36 +825,15 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
              <span class="hero-step-badge">🎞️ 애니메이션</span>`;
         cardMediaUrl = media.video || media.anim;
 
-        const railHtml =
-          frameCount > 1
-            ? `
-            <div class="hero-anim-rail" aria-label="동작 단계 바로보기">
-              ${media.frames
-                .map(
-                  (fUrl, i) => `
-                <button type="button" class="btn-tap hero-rail-item" data-card-rail-step="${i}" title="${i + 1}단계: ${escHtml(stepLabels[i])}">
-                  <img class="hero-rail-thumb" src="${fUrl}" alt="${i + 1}단계" loading="lazy">
-                  <div class="hero-rail-meta">
-                    <span class="hero-rail-num">${i + 1}/${frameCount}단계</span>
-                    <span class="hero-rail-title">${escHtml(stepLabels[i])}</span>
-                  </div>
-                </button>
-              `
-                )
-                .join("")}
-            </div>
-          `
-            : "";
-
         heroInnerHtml = `
-          <div class="hero-anim-split ${frameCount <= 1 ? "is-landscape" : ""}" data-hero-split="1">
+          <div class="hero-anim-split" data-hero-split="1">
             <div class="hero-anim-stage">
               ${animStageMedia}
               ${renderFlagButtonHtml(ex, store.issueReports, { screen: "card", imageUrlOrPath: media.full, extraClass: "flag-overlay-corner" })}
               <button type="button" data-card-hero-mode="still" class="btn-tap hero-mode-toggle-btn">${frameCount > 1 ? `${frameCount}컷 보기` : "정지컷 보기"}</button>
-              <span style="position:absolute; right:8px; bottom:8px; font-size:10px; font-weight:800; background:rgba(0,0,0,0.8); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:6px; padding:2px 7px; z-index:2;">🔍 확대</span>
+              ${miniMuscleHtml}
+              <span class="hero-zoom-badge">🔍 확대</span>
             </div>
-            ${railHtml}
           </div>
         `;
       } else if (frameCount === 1) {
@@ -640,7 +843,8 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
           <span class="hero-step-badge">1컷 핵심 자세</span>
           ${renderFlagButtonHtml(ex, store.issueReports, { screen: "card", imageUrlOrPath: cardMediaUrl, extraClass: "flag-overlay-corner" })}
           ${hasHybridAnim ? `<button type="button" data-card-hero-mode="anim" class="btn-tap hero-mode-toggle-btn is-anim">▶ 애니메이션</button>` : ""}
-          <span style="position:absolute; right:8px; bottom:8px; font-size:10px; font-weight:800; background:rgba(0,0,0,0.8); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:6px; padding:2px 7px;">🔍 자세 크게 보기</span>
+          ${miniMuscleHtml}
+          <span class="hero-zoom-badge">🔍 자세 크게 보기</span>
         `;
       } else {
         const isStepFocus = cardStepIdx >= 0 && cardStepIdx < frameCount;
@@ -670,6 +874,7 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
         heroInnerHtml = `
           ${stillContent}
           ${renderFlagButtonHtml(ex, store.issueReports, { screen: "card", imageUrlOrPath: cardMediaUrl, extraClass: "flag-overlay-corner" })}
+          ${miniMuscleHtml}
           <div class="hero-step-bar">
             ${hasHybridAnim ? `<button type="button" class="btn-tap hero-step-pill" data-card-hero-mode="anim" title="애니메이션으로 돌아가기">▶ 애니</button>` : ""}
             <button type="button" class="btn-tap hero-step-pill ${!isStepFocus && !cardAutoPlaying ? "active" : ""}" data-card-hero-step="-1">전체</button>
@@ -678,7 +883,7 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
             `).join("")}
             <button type="button" class="btn-tap hero-step-pill ${cardAutoPlaying ? "active" : ""}" data-card-hero-play="1" aria-label="단계 자동 재생">${cardAutoPlaying ? "⏸" : "▶"}</button>
           </div>
-          <span style="position:absolute; right:8px; bottom:8px; font-size:10px; font-weight:800; background:rgba(0,0,0,0.8); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:6px; padding:2px 7px; z-index:2;">🔍 크게 보기</span>
+          <span class="hero-zoom-badge">🔍 크게 보기</span>
         `;
       }
     }
@@ -861,40 +1066,14 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
       });
     });
 
-    container.querySelectorAll("[data-card-rail-step]").forEach(btn => {
+    container.querySelectorAll("[data-hero-mini-muscle]").forEach(btn => {
       btn.addEventListener("click", e => {
         e.stopPropagation();
-        stopCardGuideAutoPlay();
-        cardGuideMode = "still";
-        cardStepIdx = Number(btn.dataset.cardRailStep) || 0;
-        renderFocusedCard();
+        miniMuscleExpanded = !miniMuscleExpanded;
+        btn.classList.toggle("is-expanded", miniMuscleExpanded);
+        btn.setAttribute("aria-pressed", miniMuscleExpanded ? "true" : "false");
       });
     });
-
-    const splitEl = container.querySelector('[data-hero-split="1"]');
-    if (splitEl) {
-      const updateOrientation = (w, h) => {
-        if (!w || !h) return;
-        const isLandscape = w / h >= 1.35;
-        splitEl.classList.toggle("is-landscape", isLandscape);
-      };
-      const animImg = splitEl.querySelector("img[data-guide-anim]");
-      if (animImg) {
-        if (animImg.complete && animImg.naturalWidth > 0) {
-          updateOrientation(animImg.naturalWidth, animImg.naturalHeight);
-        } else {
-          animImg.addEventListener("load", () => updateOrientation(animImg.naturalWidth, animImg.naturalHeight), { once: true });
-        }
-      }
-      const animVid = splitEl.querySelector("video[data-guide-video]");
-      if (animVid) {
-        if (animVid.videoWidth > 0) {
-          updateOrientation(animVid.videoWidth, animVid.videoHeight);
-        } else {
-          animVid.addEventListener("loadedmetadata", () => updateOrientation(animVid.videoWidth, animVid.videoHeight), { once: true });
-        }
-      }
-    }
 
     container.querySelectorAll("[data-card-hero-step]").forEach(btn => {
       btn.addEventListener("click", e => {
@@ -959,7 +1138,7 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
       }
 
       imgWrap.addEventListener("click", e => {
-        if (e.target.closest('[data-flag-btn="1"], [data-missing-img-save="1"], [data-card-hero-step], [data-card-hero-play], [data-card-hero-mode], [data-card-rail-step]')) return;
+        if (e.target.closest('[data-flag-btn="1"], [data-missing-img-save="1"], [data-card-hero-step], [data-card-hero-play], [data-card-hero-mode], [data-hero-mini-muscle]')) return;
         const fc = media ? (media.frameCount || (Array.isArray(media.frames) ? media.frames.length : 1)) : 3;
         const hasHybrid = Boolean(media && (media.video || media.anim));
         const openMode = hasHybrid && cardGuideMode === "anim"
