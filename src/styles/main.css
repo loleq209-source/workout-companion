@@ -1496,7 +1496,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
   }
   .unified-hero-media {
     aspect-ratio: auto;
-    height: 220px;
+    height: 196px;
     background: #111318;
   }
   .unified-hero-media img,
@@ -2003,11 +2003,11 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     gap: 4px;
   }
   .card-viewport-shell.is-compact-viewport .unified-hero-media {
-    height: 184px;
+    height: 168px;
   }
   .card-viewport-shell.is-compact-viewport .unified-coach-body {
-    padding: 6px 12px 7px;
-    gap: 3.5px;
+    padding: 6px 12px 6px;
+    gap: 3px;
   }
   .card-viewport-shell.is-compact-viewport .card-coach-list {
     padding: 4.5px 9px;
@@ -2017,7 +2017,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     padding: 6px 11px;
   }
   .card-viewport-shell.is-compact-viewport .card-main-cta {
-    height: 41px;
+    height: 40px;
   }
   .card-viewport-shell.is-compact-viewport .stack-2 {
     gap: 4px;

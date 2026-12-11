@@ -787,9 +787,12 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
 
     const cardEffect = getExerciseEffect(ex);
     const mergedBreath = summarizeBreathFlow(phases);
-    const hasWorkTimerBox = typeof middleControlsHtml === "string" && middleControlsHtml.includes("cardWorkTimer");
+    const hasWorkTimerBox = Boolean(timedSec > 0);
     const hasProgressionBadge = Boolean(ex.isProgression && ex.progressionBadge);
-    const isDenseCard = hasWorkTimerBox || Boolean((ex.reason || hasProgressionBadge) && rec.sets.length >= 3);
+    const isDenseCard =
+      hasWorkTimerBox ||
+      hasMixedSets ||
+      Boolean((ex.reason || hasProgressionBadge || prevRecordHtml) && (rec.sets.length >= 2 || phases.length >= 4));
     const isCustomEx = String(ex.id || "").startsWith("custom_");
     const frameCount = media ? (media.frameCount || (Array.isArray(media.frames) ? media.frames.length : 1)) : 0;
     if (cardGuideExId !== ex.id) {
