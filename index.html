@@ -1561,46 +1561,6 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     font-size: 12.5px;
     padding: 3.5px 9px;
   }
-  .card-briefing-box {
-    padding: 8px 11px;
-    gap: 5px;
-  }
-  .card-briefing-step {
-    font-size: 13.5px;
-    line-height: 1.42;
-    padding: 3.5px 6px;
-    gap: 7px;
-  }
-  .card-briefing-num {
-    width: 18px;
-    height: 18px;
-    font-size: 11px;
-    margin-top: 2px;
-  }
-  .card-briefing-meta {
-    font-size: 12px;
-    line-height: 1.38;
-    padding-top: 5px;
-  }
-  .card-briefing-dont {
-    font-size: 12.5px;
-    line-height: 1.38;
-    padding-top: 5px;
-  }
-  .card-utility-meta span {
-    font-size: 12px;
-  }
-  .card-viewport-shell.is-compact-viewport .card-briefing-step {
-    font-size: 12.8px;
-    line-height: 1.35;
-    padding: 2.5px 5px;
-  }
-  .card-viewport-shell.is-compact-viewport .card-briefing-meta {
-    font-size: 11.5px;
-  }
-  .card-viewport-shell.is-compact-viewport .card-briefing-dont {
-    font-size: 12px;
-  }
   .card-coach-list {
     gap: 3.5px;
     padding: 6px 10px;
@@ -2768,6 +2728,62 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
 }
 .modal-briefing-step.active strong {
   color: var(--accent);
+}
+.stretch-reps-val {
+  font-size: 13.5px;
+  font-weight: 900;
+  color: #ffffff;
+}
+@media (min-width: 560px) {
+  .card-briefing-box {
+    padding: 8px 11px;
+    gap: 5px;
+  }
+  .card-briefing-step {
+    font-size: 13.5px;
+    line-height: 1.42;
+    padding: 3.5px 6px;
+    gap: 7px;
+  }
+  .card-briefing-num {
+    width: 18px;
+    height: 18px;
+    font-size: 11px;
+    margin-top: 2px;
+  }
+  .card-briefing-meta {
+    font-size: 12px;
+    line-height: 1.38;
+    padding-top: 5px;
+  }
+  .card-briefing-dont {
+    font-size: 12.5px;
+    line-height: 1.38;
+    padding-top: 5px;
+  }
+  .card-utility-meta span {
+    font-size: 12px;
+  }
+  .stretch-reps-val {
+    font-size: 15.5px;
+  }
+  .card-viewport-shell.is-compact-viewport .card-briefing-box {
+    padding: 7px 10px;
+    gap: 4px;
+  }
+  .card-viewport-shell.is-compact-viewport .card-briefing-step {
+    font-size: 13px;
+    line-height: 1.36;
+    padding: 2.5px 5px;
+  }
+  .card-viewport-shell.is-compact-viewport .card-briefing-meta {
+    font-size: 11.5px;
+    padding-top: 4px;
+  }
+  .card-viewport-shell.is-compact-viewport .card-briefing-dont {
+    font-size: 12px;
+    padding-top: 4px;
+  }
 }
 @media (max-width: 559px) {
   .card-briefing-box {
@@ -14326,7 +14342,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
               ${unifiedHubHtml}
               <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
                 <span style="font-size:11.5px; font-weight:800; color:#7dd3fc; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-                  🧘 ${curSetNum}/${rec.sets.length}라운드 · <button type="button" id="batchRepsDisplay" data-card-action="edit-reps-direct" class="tabular-nums card-tap-val-btn" style="font-size:12px;">${currentReps}</button>${ex.targetRpe ? `<span class="card-target-rpe-chip">목표 RPE ${escHtml(ex.targetRpe)}</span>` : ""}
+                  🧘 ${curSetNum}/${rec.sets.length}라운드 · <button type="button" id="batchRepsDisplay" data-card-action="edit-reps-direct" class="tabular-nums card-tap-val-btn stretch-reps-val">${currentReps}</button>${ex.targetRpe ? `<span class="card-target-rpe-chip">목표 RPE ${escHtml(ex.targetRpe)}</span>` : ""}
                 </span>
                 <div class="row-gap" style="gap:3px; flex-shrink:0;">
                   <button type="button" class="btn-tap stretch-step-btn" data-card-action="step-reps" data-delta="-1" aria-label="유지 시간 또는 횟수 줄이기">${isTimedStretch ? "-5초" : "-1"}</button>
