@@ -916,9 +916,9 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
           </div>
 
           <!-- 3. Meta Row: Equipment Capsule + Neon Lime Target Muscle -->
-          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:11px; padding-bottom:4px; border-bottom:1px solid var(--border);">
-            <span class="badge badge-muted" style="font-size:10px; padding:1.5px 7px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:54%; flex-shrink:0;">${ex.equipment}</span>
-            <span style="font-size:11px; font-weight:800; color:var(--accent); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:right; min-width:0; flex:1;">${ex.targetMuscle}</span>
+          <div class="card-meta-row">
+            <span class="badge badge-muted card-meta-equip">${ex.equipment}</span>
+            <span class="card-meta-target">${ex.targetMuscle}</span>
           </div>
           <!-- 3.5 Focus Point or Effect Summary (Mutually Exclusive 1-Line) -->
           ${

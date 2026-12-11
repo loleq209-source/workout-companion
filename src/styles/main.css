@@ -1398,12 +1398,41 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
   flex-shrink: 0;
 }
 .card-coach-title {
-  font-size: 16.5px;
+  font-size: 17.5px;
   font-weight: 900;
   color: #ffffff;
   word-break: keep-all;
-  line-height: 1.25;
+  line-height: 1.24;
   letter-spacing: -0.3px;
+}
+.card-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+}
+.card-meta-equip {
+  font-size: 11px;
+  padding: 2px 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 54%;
+  flex-shrink: 0;
+}
+.card-meta-target {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--accent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: right;
+  min-width: 0;
+  flex: 1;
 }
 .card-coach-step {
   display: flex;
@@ -1490,11 +1519,21 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     gap: 4px;
   }
   .card-coach-title {
-    font-size: 19px;
+    font-size: 21px;
     line-height: 1.2;
   }
+  .card-meta-row {
+    font-size: 13px;
+    padding-bottom: 5px;
+  }
+  .card-meta-equip {
+    font-size: 11.5px;
+  }
+  .card-meta-target {
+    font-size: 13px;
+  }
   .card-viewport-shell.is-compact-viewport .card-coach-title {
-    font-size: 18px;
+    font-size: 19.5px;
     line-height: 1.18;
   }
   .card-tag-pill {
@@ -1503,12 +1542,52 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     border-radius: 7px;
   }
   .card-effect-pill {
-    font-size: 12px;
-    padding: 3.5px 9px;
+    font-size: 13px;
+    padding: 4px 10px;
   }
   .card-reason-pill {
+    font-size: 12.5px;
+    padding: 3.5px 9px;
+  }
+  .card-briefing-box {
+    padding: 8px 11px;
+    gap: 5px;
+  }
+  .card-briefing-step {
+    font-size: 13.5px;
+    line-height: 1.42;
+    padding: 3.5px 6px;
+    gap: 7px;
+  }
+  .card-briefing-num {
+    width: 18px;
+    height: 18px;
+    font-size: 11px;
+    margin-top: 2px;
+  }
+  .card-briefing-meta {
+    font-size: 12px;
+    line-height: 1.38;
+    padding-top: 5px;
+  }
+  .card-briefing-dont {
+    font-size: 12.5px;
+    line-height: 1.38;
+    padding-top: 5px;
+  }
+  .card-utility-meta span {
+    font-size: 12px;
+  }
+  .card-viewport-shell.is-compact-viewport .card-briefing-step {
+    font-size: 12.8px;
+    line-height: 1.35;
+    padding: 2.5px 5px;
+  }
+  .card-viewport-shell.is-compact-viewport .card-briefing-meta {
     font-size: 11.5px;
-    padding: 2.5px 8px;
+  }
+  .card-viewport-shell.is-compact-viewport .card-briefing-dont {
+    font-size: 12px;
   }
   .card-coach-list {
     gap: 3.5px;
@@ -1572,10 +1651,10 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     border-radius: 10px;
   }
   .card-stepper-label {
-    font-size: 9.5px;
+    font-size: 11.5px;
   }
   .card-stepper-val {
-    font-size: 14px;
+    font-size: 16px;
   }
   .card-stepper-btn {
     width: 29px;
@@ -1913,14 +1992,14 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     gap: 3px;
   }
   .card-viewport-shell.is-compact-viewport .card-briefing-step {
-    font-size: 10.5px;
-    line-height: 1.28;
+    font-size: 11.5px;
+    line-height: 1.3;
     padding: 2px 4px;
   }
   .card-viewport-shell.is-compact-viewport .card-briefing-meta,
   .card-viewport-shell.is-compact-viewport .card-briefing-dont {
-    font-size: 10px;
-    line-height: 1.25;
+    font-size: 11px;
+    line-height: 1.28;
     padding-top: 3px;
   }
   .card-viewport-shell.is-compact-viewport .slim-control-box {
@@ -2661,22 +2740,39 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.modal-briefing-step {
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--text-soft);
+  padding: 4px 6px;
+  border-radius: 8px;
+}
+.modal-briefing-step strong {
+  color: #ffffff;
+}
+.modal-briefing-step.active {
+  background: rgba(163, 230, 53, 0.12);
+  border: 1px solid rgba(163, 230, 53, 0.36);
+}
+.modal-briefing-step.active strong {
+  color: var(--accent);
+}
 @media (max-width: 559px) {
   .card-briefing-box {
-    padding: 5px 8px;
+    padding: 6px 8px;
     gap: 3px;
   }
   .card-briefing-step {
-    font-size: 11px;
-    line-height: 1.34;
+    font-size: 12px;
+    line-height: 1.36;
     padding: 2px 4px;
   }
   .card-briefing-meta {
-    font-size: 10px;
+    font-size: 11px;
     padding-top: 3px;
   }
   .card-briefing-dont {
-    font-size: 10.5px;
+    font-size: 11.5px;
     padding-top: 3px;
   }
 }

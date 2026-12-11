@@ -184,8 +184,8 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
             ${phases
               .map(
                 (p, i) => `
-              <div style="font-size:12px; line-height:1.4; color:var(--text-soft); padding:4px 6px; border-radius:8px; ${guideViewMode === "frame" && guideFrameIdx === i ? "background:rgba(163,230,53,0.1); border:1px solid rgba(163,230,53,0.32);" : ""}">
-                <strong style="color:${guideViewMode === "frame" && guideFrameIdx === i ? "var(--accent)" : "#fff"};">${p.step || i + 1}. [${p.title}]</strong>
+              <div class="modal-briefing-step ${guideViewMode === "frame" && guideFrameIdx === i ? "active" : ""}">
+                <strong>${p.step || i + 1}. [${p.title}]</strong>
                 <span>${p.cue}</span>
               </div>
             `
@@ -210,7 +210,7 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
       ${
         dontCue || showExtraTip || (phases.length === 0 && doCue)
           ? `
-        <div style="background:var(--card-2); border:1px solid var(--border); border-radius:12px; padding:8px 10px; font-size:11.5px; line-height:1.4;" class="stack-1">
+        <div style="background:var(--card-2); border:1px solid var(--border); border-radius:12px; padding:9px 11px; font-size:13px; line-height:1.45;" class="stack-1">
           ${phases.length === 0 && doCue ? `<div><strong style="color:var(--accent);">⭕ 핵심:</strong> <span style="color:var(--text-soft);">${doCue}</span></div>` : ""}
           ${dontCue ? `<div><strong style="color:var(--rose);">❌ 주의:</strong> <span style="color:var(--text-soft);">${dontCue}</span></div>` : ""}
           ${showExtraTip ? `<div style="color:var(--text-muted); margin-top:2px;">💡 ${ex.tips}</div>` : ""}
