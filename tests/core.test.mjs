@@ -838,15 +838,16 @@ test("Full 93-exercise catalog audit invariants hold (variable 1-6 frame assets,
   assert.equal(ENRICHED_DB.home_gyro_ball.painAlternatives[0].altId, "home_smr");
   assert.deepEqual(mapExerciseToMuscleRegions(EXERCISES.find(x => x.id === "home_pushup_scapula")).primary, ["front_delts"]);
 
-  // Verify zero orphan guide WebPs, hybrid media priority (71 anim WebPs + extensible VIDEO_GUIDE_IDS) & 1/2/3/4 frame assignments
+  // Verify zero orphan guide WebPs (all 93 exercises upgraded to 4-cut Option B = 558 files) & hybrid media priority
   assert.equal(guideFiles.length, expectedFiles.size);
+  assert.equal(expectedFiles.size, 558);
   assert.equal(VIDEO_GUIDE_IDS.size, 0);
   assert.equal(getGuideMedia("home_kb_squat_15").video, null);
   assert.equal(getGuideMedia("home_kb_squat_15").anim, "./assets/guides/home_kb_squat_15_anim.webp");
   assert.equal(getGuideMedia("home_kb_step_up").video, null);
   assert.equal(getGuideMedia("home_kb_step_up").anim, "./assets/guides/home_kb_step_up_anim.webp");
-  assert.equal(getGuideMedia("home_wall_sit").frameCount, 1);
-  assert.equal(getGuideMedia("home_wall_sit").anim, null);
+  assert.equal(getGuideMedia("home_wall_sit").frameCount, 4);
+  assert.equal(getGuideMedia("home_wall_sit").anim, "./assets/guides/home_wall_sit_anim.webp");
   // Hybrid opt-in: adding an ID to VIDEO_GUIDE_IDS automatically exposes video URL while retaining anim fallback
   VIDEO_GUIDE_IDS.add("home_kb_squat_15");
   try {
@@ -856,10 +857,10 @@ test("Full 93-exercise catalog audit invariants hold (variable 1-6 frame assets,
   } finally {
     VIDEO_GUIDE_IDS.delete("home_kb_squat_15");
   }
-  assert.equal(getGuideMedia("home_dead_hang").frameCount, 1);
-  assert.equal(getGuideMedia("home_dip_l_sit").frameCount, 1);
-  assert.equal(getGuideMedia("home_hollow_hold").frameCount, 1);
-  assert.equal(getGuideMedia("home_wall_sit").frameCount, 1);
+  assert.equal(getGuideMedia("home_dead_hang").frameCount, 4);
+  assert.equal(getGuideMedia("home_dip_l_sit").frameCount, 4);
+  assert.equal(getGuideMedia("home_hollow_hold").frameCount, 4);
+  assert.equal(getGuideMedia("home_wall_sit").frameCount, 4);
   assert.equal(getGuideMedia("home_forearm_plank").frameCount, 4);
   assert.equal(getGuideMedia("home_kb_clean_press").frameCount, 4);
   assert.equal(getGuideMedia("gym_bench_press").frameCount, 4);
