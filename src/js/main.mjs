@@ -379,7 +379,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const items = store.getTodayRoutineExercises();
     const ex = items[store.state.todayCardIndex] || items[0];
     if (ex) {
-      modals.openRpeBottomSheet(ex, store.getRecord(ex));
+      modals.directFinishExercise(ex, store.getRecord(ex));
     }
   });
 

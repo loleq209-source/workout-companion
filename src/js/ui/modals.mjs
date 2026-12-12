@@ -1,7 +1,7 @@
 /**
  * Modals controller: RPE Bottom Sheet, Rich 3-Step Guide & Frame Player Modal, and Custom Exercise Modal.
  */
-import { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, getAllExercises, findPainAlertAlternative, getExerciseEffect, getTrainingProfile, resolveAssetBase, summarizeBreathFlow, hasDistinctTipText } from "../data.mjs";
+import { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, getAllExercises, findPainAlertAlternative, getExerciseEffect, getTrainingProfile, resolveAssetBase, summarizeBreathFlow, hasDistinctTipText, resolveStrengthCompletionRpe, getIntensityMeta } from "../data.mjs";
 import { getTodayStr, getWorkoutDateStr } from "../date.mjs";
 import { getSwapCandidates } from "../swapEngine.mjs";
 import { EXTRA_MODES, getVolumePresetsForExercise, recommendExtraExercises, recommendExercisesByMuscleRegion } from "../recommendEngine.mjs";
@@ -336,10 +336,14 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
   }
 
   function directFinishExercise(ex, rec) {
+    const stretch = isWarmupOrStretch(ex);
     store.markUserInteractedToday();
     rec.skipped = false;
     rec.isCompleted = true;
     rec.lastUpdatedDate = getTodayStr();
+    if (!stretch) {
+      rec.rpe = resolveStrengthCompletionRpe(rec.rpe);
+    }
     if (Array.isArray(rec.sets)) {
       rec.sets.forEach(s => { s.done = true; });
     }
@@ -350,7 +354,12 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
       store.persistState();
     }
     sync.scheduleAutoPush(300);
-    showToast(`✅ ${ex.name} 완료!`);
+    if (!stretch) {
+      const meta = getIntensityMeta(rec.rpe);
+      showToast(`✅ [${ex.name}] 완료! (${meta.label} · RPE ${rec.rpe})`);
+    } else {
+      showToast(`✅ ${ex.name} 완료!`);
+    }
     moveToNextIncompleteExercise();
   }
 

@@ -6,7 +6,7 @@ import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 
 import { formatLocalDate, addDaysLocal, parseLocalDateNoon, getWorkoutDateStr } from "../src/js/date.mjs";
-import { EXERCISES, ENRICHED_DB, VIDEO_GUIDE_IDS, getGuideMedia, getMuscleGroup, isWarmupOrStretch, resolveAssetBase, parseTimedSeconds, isBilateralTimedExercise, getExerciseTags, getExerciseEffect, getTagTone, renderTagBadgesHtml, matchesTagFilter, getTrainingProfile, summarizeBreathFlow, hasDistinctTipText, renderExerciseThumbHtml } from "../src/js/data.mjs";
+import { EXERCISES, ENRICHED_DB, VIDEO_GUIDE_IDS, getGuideMedia, getMuscleGroup, isWarmupOrStretch, resolveAssetBase, parseTimedSeconds, isBilateralTimedExercise, getExerciseTags, getExerciseEffect, getTagTone, renderTagBadgesHtml, matchesTagFilter, getTrainingProfile, summarizeBreathFlow, hasDistinctTipText, renderExerciseThumbHtml, LIGHT_RPE, DEFAULT_MODERATE_RPE, HARD_RPE, resolveStrengthCompletionRpe, getIntensityMeta } from "../src/js/data.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const enrichedJson = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../data/exercises_enriched_34.json"), "utf8"));
@@ -2694,4 +2694,37 @@ test("v13.6 Representative exercise card thumbnails render cleanly on dashboard 
   const catCode = fs.readFileSync(path.resolve(__dirname, "../src/js/ui/catalog.mjs"), "utf8");
   assert.ok(dashCode.includes('renderExerciseThumbHtml(ex, "dash")'));
   assert.ok(catCode.includes('renderExerciseThumbHtml(ex, "cat")'));
+});
+
+test("v13.7 Optional light/hard intensity buttons & default moderate (적당함) auto-completion", () => {
+  assert.equal(LIGHT_RPE, 5);
+  assert.equal(DEFAULT_MODERATE_RPE, 7);
+  assert.equal(HARD_RPE, 9);
+
+  // Unselected feedback resolves to moderate RPE 7
+  assert.equal(resolveStrengthCompletionRpe(null), 7);
+  assert.equal(resolveStrengthCompletionRpe(0), 7);
+  assert.equal(resolveStrengthCompletionRpe(undefined), 7);
+  assert.equal(resolveStrengthCompletionRpe(LIGHT_RPE), 5);
+  assert.equal(resolveStrengthCompletionRpe(HARD_RPE), 9);
+
+  assert.deepEqual(getIntensityMeta(null), { code: "moderate", label: "적당함", rpe: 7, isCustom: false });
+  assert.deepEqual(getIntensityMeta(5), { code: "light", label: "약함", rpe: 5, isCustom: true });
+  assert.deepEqual(getIntensityMeta(7), { code: "moderate", label: "적당함", rpe: 7, isCustom: false });
+  assert.deepEqual(getIntensityMeta(9), { code: "hard", label: "강함", rpe: 9, isCustom: true });
+
+  // Card, modal & direct-finish handlers must no longer trigger inline RPE prompt or bottom sheet on completion
+  const cardCode = fs.readFileSync(path.resolve(__dirname, "../src/js/ui/card.mjs"), "utf8");
+  const modalCode = fs.readFileSync(path.resolve(__dirname, "../src/js/ui/modals.mjs"), "utf8");
+  const mainCode = fs.readFileSync(path.resolve(__dirname, "../src/js/main.mjs"), "utf8");
+
+  assert.equal(cardCode.includes("inlineRpeBar"), false);
+  assert.equal(cardCode.includes("openRpeBottomSheet"), false);
+  assert.ok(cardCode.includes('data-card-action="toggle-rpe-quick"'));
+  assert.ok(cardCode.includes("🪶 약함"));
+  assert.ok(cardCode.includes("🔥 강함"));
+  assert.ok(cardCode.includes("modals.directFinishExercise"));
+  assert.ok(modalCode.includes("resolveStrengthCompletionRpe(rec.rpe)"));
+  assert.equal(mainCode.includes("openRpeBottomSheet"), false);
+  assert.ok(mainCode.includes("modals.directFinishExercise(ex, store.getRecord(ex))"));
 });

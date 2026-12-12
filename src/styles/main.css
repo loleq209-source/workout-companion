@@ -2757,16 +2757,60 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
 .card-utility-meta {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   min-width: 0;
   flex-shrink: 1;
 }
-.card-utility-meta span {
+.card-utility-meta > span {
   font-size: 10.5px;
   font-weight: 800;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.card-rpe-quick-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.card-rpe-pill {
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-soft);
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.card-rpe-pill.is-light.active {
+  border-color: rgba(56, 189, 248, 0.72);
+  background: rgba(56, 189, 248, 0.18);
+  color: #7dd3fc;
+}
+.card-rpe-pill.is-hard.active {
+  border-color: rgba(249, 115, 22, 0.78);
+  background: rgba(249, 115, 22, 0.22);
+  color: #fdba74;
+}
+.card-rpe-status {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.card-rpe-status.is-custom {
+  color: var(--accent);
+}
+@media (max-width: 440px) {
+  .card-rpe-status {
+    display: none;
+  }
 }
 .modal-briefing-step {
   font-size: 13.5px;

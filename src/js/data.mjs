@@ -386,6 +386,32 @@ export function hasDistinctTipText(tipText, doCue = "", dontCue = "") {
   return true;
 }
 
+export const LIGHT_RPE = 5;
+export const DEFAULT_MODERATE_RPE = 7;
+export const HARD_RPE = 9;
+
+export function resolveStrengthCompletionRpe(existingRpe) {
+  const n = Number(existingRpe);
+  return Number.isFinite(n) && n > 0 ? n : DEFAULT_MODERATE_RPE;
+}
+
+export function getIntensityMeta(rpe) {
+  const n = Number(rpe);
+  if (!Number.isFinite(n) || n <= 0) {
+    return { code: "moderate", label: "적당함", rpe: DEFAULT_MODERATE_RPE, isCustom: false };
+  }
+  if (n <= LIGHT_RPE) {
+    return { code: "light", label: "약함", rpe: n, isCustom: true };
+  }
+  if (n >= HARD_RPE) {
+    return { code: "hard", label: "강함", rpe: n, isCustom: true };
+  }
+  if (n === DEFAULT_MODERATE_RPE) {
+    return { code: "moderate", label: "적당함", rpe: n, isCustom: false };
+  }
+  return { code: n < 7 ? "light" : "hard", label: n < 7 ? "약함" : "강함", rpe: n, isCustom: true };
+}
+
 /**
  * Renders a compact representative thumbnail box for dashboard & catalog exercise cards.
  */

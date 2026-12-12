@@ -2,7 +2,7 @@
  * Tab 1 — Screen 2: Ultra-Compact 1-Screen Sequential Workout Card,
  * Interactive Set Undo Dots, Swipe Navigation, and Step Bar.
  */
-import { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, parseTimedSeconds, isBilateralTimedExercise, findPainAlertAlternative, getExerciseEffect, getTrainingProfile, resolveAssetBase, summarizeBreathFlow } from "../data.mjs";
+import { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, parseTimedSeconds, isBilateralTimedExercise, findPainAlertAlternative, getExerciseEffect, getTrainingProfile, resolveAssetBase, summarizeBreathFlow, LIGHT_RPE, DEFAULT_MODERATE_RPE, HARD_RPE, resolveStrengthCompletionRpe, getIntensityMeta } from "../data.mjs";
 import { mapExerciseToMuscleRegions, MUSCLE_REGIONS, REGION_ELLIPSES } from "../muscleMap.mjs";
 import { resolveWarmupAutoFlowTransition } from "../timer.mjs";
 import { getTodayStr, getWorkoutDateStr } from "../date.mjs";
@@ -425,8 +425,6 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
   let cardAutoPlayTimer = null;
   let cardAutoPlaying = false;
   let readyPulseExId = null;
-  let inlineRpeExId = null;
-  let inlineRpeAdvancing = false;
   let timerOptsOpen = false;
   let warmupAutoFlow = false;
   let autoFlowWaitNext = null; // { exerciseId, sec, bilateral }
@@ -728,22 +726,9 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
     }
 
     const pulseCls = readyPulseExId === ex.id ? " is-ready-pulse" : "";
+    const intensityMeta = getIntensityMeta(rec.rpe);
     let ctaButtonHtml = "";
-    if (!isStretch && inlineRpeExId === ex.id) {
-      ctaButtonHtml = `
-        <div id="inlineRpeBar" class="inline-rpe-bar" data-ex-id="${escHtml(ex.id)}">
-          <span class="inline-rpe-label">💪 RPE 강도</span>
-          <div class="inline-rpe-btns">
-            ${[5, 6, 7, 8, 9]
-              .map(
-                n => `<button type="button" data-inline-rpe="${n}" class="btn-tap inline-rpe-num ${rec.rpe === n ? "active" : ""}">${n}</button>`
-              )
-              .join("")}
-          </div>
-          <button type="button" data-inline-rpe="skip" class="btn-tap inline-rpe-skip">건너뛰기</button>
-        </div>
-      `;
-    } else if (isStretch) {
+    if (isStretch) {
       if (!allDone) {
         const btnText = isLastRemainingSet ? "✅ 종목 완료" : `✅ ${curSetNum}라운드 완료`;
         ctaButtonHtml = `
@@ -761,14 +746,13 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
     } else if (!allDone) {
       ctaButtonHtml = `
         <button id="cardSetCompleteBtn" type="button" class="btn-tap btn-primary card-main-cta${pulseCls}">
-          ${isLastRemainingSet ? `🎉 ${curSetNum}세트(마지막) 완료 · RPE 선택` : `✅ ${curSetNum}세트 완료 · ${ex.restSec || 60}초 휴식 시작`}
+          ${isLastRemainingSet ? `🎉 ${curSetNum}세트(마지막) 완료 · ${escHtml(intensityMeta.label)} 기록` : `✅ ${curSetNum}세트 완료 · ${ex.restSec || 60}초 휴식 시작`}
         </button>
       `;
     } else {
-      const rpeLabel = rec.rpe != null ? ` · 현재 RPE ${rec.rpe}` : "";
       ctaButtonHtml = `
         <button id="cardSetCompleteBtn" type="button" class="btn-tap btn-primary card-main-cta${pulseCls}" style="background:var(--amber-bright); color:#050507;">
-          🎉 전 세트 완료 (RPE 강도 수정${rpeLabel})
+          ✅ 전 세트 완료 (${escHtml(intensityMeta.label)} · 다음 종목 이동)
         </button>
       `;
     }
@@ -969,7 +953,16 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
           <!-- 5. Bottom Utility Bar: Criteria / Rest + Dislike & Swap Controls -->
           <div class="card-utility-bar">
             <div class="card-utility-meta">
-              <span style="color:${profile.isStretch ? "#7dd3fc" : "var(--text-soft)"};">${profile.isStretch ? `🧘 ${profile.badgeLabel} · ${profile.criteriaShort}` : `💪 휴식 ${profile.defaultRestSec}초 · RPE`}</span>
+              ${
+                profile.isStretch
+                  ? `<span style="color:#7dd3fc;">🧘 ${profile.badgeLabel} · ${profile.criteriaShort}</span>`
+                  : `<span style="color:var(--text-soft);">💪 ${profile.defaultRestSec}초</span>
+                     <div class="card-rpe-quick-group" role="group" aria-label="선택 운동 강도">
+                       <button type="button" data-card-action="toggle-rpe-quick" data-rpe-val="${LIGHT_RPE}" class="btn-tap card-rpe-pill is-light${intensityMeta.code === "light" ? " active" : ""}" aria-pressed="${intensityMeta.code === "light" ? "true" : "false"}" title="운동 강도가 약할 때 선택">🪶 약함</button>
+                       <button type="button" data-card-action="toggle-rpe-quick" data-rpe-val="${HARD_RPE}" class="btn-tap card-rpe-pill is-hard${intensityMeta.code === "hard" ? " active" : ""}" aria-pressed="${intensityMeta.code === "hard" ? "true" : "false"}" title="운동 강도가 강할 때 선택">🔥 강함</button>
+                       <span class="card-rpe-status${intensityMeta.isCustom ? " is-custom" : ""}">${intensityMeta.isCustom ? `· ${intensityMeta.label}` : "적당(기본)"}</span>
+                     </div>`
+              }
             </div>
             <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
               <button type="button" data-card-action="toggle-dislike" class="btn-tap" style="font-size:10px; font-weight:800; height:24px; padding:0 6px; border-radius:7px; white-space:nowrap; border:1px solid ${rec.preference === "dislike" ? "rgba(251,113,133,0.65)" : "var(--border)"}; background:${rec.preference === "dislike" ? "rgba(251,113,133,0.18)" : "rgba(255,255,255,0.04)"}; color:${rec.preference === "dislike" ? "var(--rose)" : "var(--text-muted)"};">
@@ -1157,15 +1150,7 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
         }
 
         if (targetRec.isCompleted) {
-          if (targetStretch) {
-            modals.directFinishExercise(targetEx, targetRec);
-          } else {
-            inlineRpeExId = targetEx.id;
-            inlineRpeAdvancing = false;
-            sync.scheduleAutoPush(600);
-            renderFocusedCard();
-            renderCardStepBar();
-          }
+          modals.directFinishExercise(targetEx, targetRec);
         } else {
           sync.scheduleAutoPush(800);
           renderFocusedCard();
@@ -1173,11 +1158,7 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
         }
       } else {
         if (typeof timerCtrl.cancelIfExercise === "function") timerCtrl.cancelIfExercise(targetEx.id);
-        if (targetStretch) {
-          modals.directFinishExercise(targetEx, targetRec);
-        } else {
-          modals.openRpeBottomSheet(targetEx, targetRec);
-        }
+        modals.directFinishExercise(targetEx, targetRec);
       }
     }
 
@@ -1194,9 +1175,11 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
             rec.sets[sIdx].done = !rec.sets[sIdx].done;
             rec.lastUpdatedDate = getTodayStr();
             rec.isCompleted = rec.sets.every(s => s.done);
-            if (!rec.isCompleted) {
+            if (rec.isCompleted && !isWarmupOrStretch(ex)) {
+              rec.rpe = resolveStrengthCompletionRpe(rec.rpe);
+            }
+            if (!rec.isCompleted && rec.rpe === DEFAULT_MODERATE_RPE) {
               rec.rpe = null;
-              if (inlineRpeExId === ex.id) inlineRpeExId = null;
             }
             if (sync && typeof sync.commitTodayHistory === "function") {
               sync.commitTodayHistory();
@@ -1294,6 +1277,23 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
             if (modals && typeof modals.openSwapModal === "function") {
               modals.openSwapModal(store.state.todayCardIndex);
             }
+          } else if (act === "toggle-rpe-quick") {
+            const val = Number(el.dataset.rpeVal);
+            if (!Number.isFinite(val)) return;
+            store.markUserInteractedToday();
+            const isSame = rec.rpe === val;
+            rec.rpe = isSame ? (rec.isCompleted ? DEFAULT_MODERATE_RPE : null) : val;
+            rec.lastUpdatedDate = getTodayStr();
+            if (sync && typeof sync.commitTodayHistory === "function") {
+              sync.commitTodayHistory();
+            } else {
+              store.refreshMetrics();
+              store.persistState();
+            }
+            sync.scheduleAutoPush(400);
+            renderFocusedCard();
+            const nextMeta = getIntensityMeta(rec.rpe);
+            showToast(isSame ? `↺ 강도 선택 해제 · 기본(${nextMeta.label}) 처리` : `💪 운동 강도 '${nextMeta.label}' 선택 (RPE ${rec.rpe})`);
           } else if (act === "toggle-dislike") {
             const isNowDisliked = store.setExercisePreference(ex.id, rec.preference === "dislike" ? null : "dislike");
             sync.pushToGoogleDrive(true);
@@ -1398,39 +1398,6 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
 
     bindCardActionHandlers(container);
 
-    const inlineRpeBar = document.getElementById("inlineRpeBar");
-    if (inlineRpeBar) {
-      inlineRpeBar.querySelectorAll("[data-inline-rpe]").forEach(btn => {
-        btn.addEventListener("click", () => {
-          if (inlineRpeAdvancing) return;
-          inlineRpeAdvancing = true;
-          const raw = btn.dataset.inlineRpe;
-          const rpeVal = raw === "skip" ? null : Number(raw);
-          playTapSound(store.state.soundEnabled);
-          store.markUserInteractedToday();
-          rec.skipped = false;
-          if (rpeVal !== null && Number.isFinite(rpeVal)) rec.rpe = rpeVal;
-          rec.isCompleted = true;
-          rec.lastUpdatedDate = getTodayStr();
-          if (Array.isArray(rec.sets)) rec.sets.forEach(s => { s.done = true; });
-          inlineRpeBar.querySelectorAll("[data-inline-rpe]").forEach(b => b.classList.toggle("active", b === btn));
-          if (sync && typeof sync.commitTodayHistory === "function") {
-            sync.commitTodayHistory();
-          } else {
-            store.refreshMetrics();
-            store.persistState();
-          }
-          sync.scheduleAutoPush(300);
-          showToast(rpeVal !== null ? `🎉 [${ex.name}] RPE ${rpeVal} 기록 완료!` : `✅ [${ex.name}] 완료!`);
-          inlineRpeExId = null;
-          setTimeout(() => {
-            inlineRpeAdvancing = false;
-            modals.moveToNextIncompleteExercise();
-          }, 400);
-        });
-      });
-    }
-
     const completeBtn = document.getElementById("cardSetCompleteBtn");
     if (completeBtn) {
       if (isWarmupOrStretch(ex)) {
@@ -1489,15 +1456,7 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
     }
     if (rec.isCompleted) {
       if (typeof timerCtrl.cancelIfExercise === "function") timerCtrl.cancelIfExercise(curEx.id);
-      if (curStretch) {
-        modals.directFinishExercise(curEx, rec);
-      } else {
-        inlineRpeExId = curEx.id;
-        inlineRpeAdvancing = false;
-        sync.scheduleAutoPush(600);
-        renderFocusedCard();
-        renderCardStepBar();
-      }
+      modals.directFinishExercise(curEx, rec);
     } else {
       sync.scheduleAutoPush(600);
       renderFocusedCard();
