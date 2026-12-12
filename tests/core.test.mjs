@@ -21,7 +21,7 @@ import {
   createIssueReportStore
 } from "../src/js/issueReports.mjs";
 import { createTimerController, createWorkTimerController, resolveWarmupAutoFlowTransition } from "../src/js/timer.mjs";
-import { computeUnifiedHubState, computeHeroMuscleLoadState, renderHeroMiniMuscleHtml } from "../src/js/ui/card.mjs";
+import { computeUnifiedHubState } from "../src/js/ui/card.mjs";
 import { mapExerciseToMuscleRegions, buildTodayReportData, MUSCLE_REGIONS, BODY_MAP_PICKER_ORDER, REGION_ELLIPSES } from "../src/js/muscleMap.mjs";
 import { getSwapCandidates, HOME_TO_GYM_MAP, GYM_TO_HOME_MAP } from "../src/js/swapEngine.mjs";
 import { getVolumePresetsForExercise, recommendExtraExercises, recommendExercisesByMuscleRegion } from "../src/js/recommendEngine.mjs";
@@ -2570,7 +2570,7 @@ test("v13.1 Home lower 6 new ROM exercises registration & metadata", () => {
   }
 });
 
-test("v13.2 Full-width hero animation (no right rail) & mini muscle map 4-stage load sync", () => {
+test("v13.2/v13.13 Full-width hero animation (no right rail) & Option B clean view (no Option A mini muscle overlay)", () => {
   const cardCode = fs.readFileSync(path.resolve(__dirname, "../src/js/ui/card.mjs"), "utf8");
   const cssCode = fs.readFileSync(path.resolve(__dirname, "../src/styles/main.css"), "utf8");
 
@@ -2579,57 +2579,13 @@ test("v13.2 Full-width hero animation (no right rail) & mini muscle map 4-stage 
   assert.equal(cardCode.includes("railHtml"), false);
   assert.equal(cssCode.includes(".hero-anim-rail"), false);
   assert.match(cssCode, /\.hero-anim-split\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s);
-  assert.match(cssCode, /@keyframes\s+muscleLoadCycle\b/);
 
-  // 2. Stage-by-stage load calculation for strength, isometric (1-cut), and stretch/SMR
-  const squatEx = EXERCISES.find(x => x.id === "home_goblet_squat");
-  const animState = computeHeroMuscleLoadState({ ex: squatEx, guideMode: "anim", stepIdx: -1, frameCount: 4 });
-  assert.equal(animState.mode, "anim_cycle");
-  assert.equal(animState.syncClass, "is-anim-sync");
-  assert.equal(animState.secondaryFactor, 0.6);
-
-  const expectedStatic = [
-    { step: 0, cls: "phase-load-1", opacity: 0.38, label: "1단계 · 셋업" },
-    { step: 1, cls: "phase-load-2", opacity: 0.72, label: "2단계 · 수축" },
-    { step: 2, cls: "phase-load-3", opacity: 1.0, label: "3단계 · 최대 수축" },
-    { step: 3, cls: "phase-load-4", opacity: 0.62, label: "4단계 · 네거티브" }
-  ];
-  for (const exp of expectedStatic) {
-    const st = computeHeroMuscleLoadState({ ex: squatEx, guideMode: "still", stepIdx: exp.step, frameCount: 4 });
-    assert.equal(st.mode, "static");
-    assert.equal(st.phaseClass, exp.cls);
-    assert.equal(st.opacity, exp.opacity);
-    assert.equal(st.captionPhase, exp.label);
-  }
-
-  const wallSitEx = EXERCISES.find(x => x.id === "home_wall_sit");
-  const isoState = computeHeroMuscleLoadState({ ex: wallSitEx, guideMode: "still", stepIdx: -1, frameCount: 1 });
-  assert.equal(isoState.mode, "isometric");
-  assert.equal(isoState.syncClass, "is-isometric-pulse");
-
-  const smrEx = EXERCISES.find(x => x.id === "home_smr");
-  const stretchState = computeHeroMuscleLoadState({ ex: smrEx, guideMode: "anim", stepIdx: -1, frameCount: 4 });
-  assert.equal(stretchState.isStretch, true);
-  assert.equal(stretchState.syncClass, "is-stretch-pulse");
-
-  // 3. SVG mini muscle map markup & radial gradients + secondary 0.6 multiplier + expand toggle
-  const miniAnimHtml = renderHeroMiniMuscleHtml({ ex: squatEx, guideMode: "anim", stepIdx: -1, frameCount: 4, expanded: false });
-  assert.ok(miniAnimHtml.includes('viewBox="0 0 1200 900"'));
-  assert.ok(miniAnimHtml.includes("hmmGrad1"));
-  assert.ok(miniAnimHtml.includes("hmmGrad3"));
-  assert.ok(miniAnimHtml.includes('opacity="0.6"'));
-  assert.ok(miniAnimHtml.includes("is-anim-sync"));
-  assert.ok(!miniAnimHtml.includes("is-expanded"));
-
-  const miniStep3Expanded = renderHeroMiniMuscleHtml({ ex: squatEx, guideMode: "still", stepIdx: 2, frameCount: 4, expanded: true, hasStepBar: true });
-  assert.ok(miniStep3Expanded.includes("phase-load-3"));
-  assert.ok(miniStep3Expanded.includes("3단계 · 최대 수축"));
-  assert.ok(miniStep3Expanded.includes("is-expanded"));
-  assert.ok(miniStep3Expanded.includes("has-step-bar"));
-
-  const miniStretchHtml = renderHeroMiniMuscleHtml({ ex: smrEx, guideMode: "anim", stepIdx: -1, frameCount: 4 });
-  assert.ok(miniStretchHtml.includes("is-stretch-pulse"));
-  assert.ok(miniStretchHtml.includes("hmmGradStretch"));
+  // 2. Option A mini muscle overlay & dedicated CSS removed cleanly in v13.13
+  assert.equal(cardCode.includes("renderHeroMiniMuscleHtml"), false);
+  assert.equal(cardCode.includes("data-hero-mini-muscle"), false);
+  assert.equal(cardCode.includes("hero-muscle-mini"), false);
+  assert.equal(cssCode.includes(".hero-muscle-mini"), false);
+  assert.equal(cssCode.includes("muscleLoadCycle"), false);
 });
 
 test("v13.3 Consolidated card briefing box & deduplicated guide modal", () => {
