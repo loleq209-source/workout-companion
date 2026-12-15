@@ -16,7 +16,9 @@ function escDashHtml(str) {
 
 export function renderDashboard({ store, sync, onRenderAll, onSelectExercise, showToast }) {
   const state = store.state;
-  const items = store.getTodayRoutineExercises();
+  const items = typeof store.getTodayStrengthExercises === "function"
+    ? store.getTodayStrengthExercises()
+    : store.getTodayRoutineExercises();
   const activeItems = items.filter(ex => !store.getRecord(ex).skipped);
   const totalSets = activeItems.reduce((acc, ex) => acc + store.getRecord(ex).sets.length, 0);
   const doneSets = activeItems.reduce((acc, ex) => acc + store.getRecord(ex).sets.filter(s => s.done).length, 0);
@@ -46,7 +48,10 @@ export function renderDashboard({ store, sync, onRenderAll, onSelectExercise, sh
       hero.reason ||
       (hero.focus ? `타깃: ${hero.focus}` : "오늘 컨디션에 맞춘 추천 루틴입니다.");
     if (noteEl) noteEl.textContent = noteText.startsWith("※") ? noteText : `※ ${noteText}`;
-    if (timeEl) timeEl.textContent = `⏱️ 약 ${hero.estimatedMinutes || 30}분`;
+    const estMins = typeof store.getStrengthEstimatedMinutes === "function"
+      ? store.getStrengthEstimatedMinutes()
+      : (hero.estimatedMinutes || 30);
+    if (timeEl) timeEl.textContent = `⏱️ 약 ${estMins}분`;
     if (badgeEl) badgeEl.textContent = `⭐ ${hero.mode === "gym" ? "헬스장 머신" : "홈트레이닝"} · ${hero.date || state.sessionDate}`;
   }
 
@@ -139,7 +144,7 @@ export function renderDashboard({ store, sync, onRenderAll, onSelectExercise, sh
       bulkPainBtn.textContent = `🩹 ${painAreas.join("·")} 부담 종목 ${painMatchCount}개 한 번에 대체하기`;
       bulkPainBtn.classList.remove("hidden");
       bulkPainBtn.onclick = () => {
-        const replaced = store.bulkReplacePainExercises(painAreas);
+        const replaced = store.bulkReplacePainExercises(painAreas, "strength");
         if (replaced > 0) {
           if (sync) sync.scheduleAutoPush(300);
           if (onRenderAll) onRenderAll();
@@ -288,7 +293,7 @@ export function renderDashboard({ store, sync, onRenderAll, onSelectExercise, sh
       e.stopPropagation();
       const idx = Number(btn.dataset.dashMove);
       const dir = Number(btn.dataset.dir);
-      if (store.reorderTodayRoutineExercise && store.reorderTodayRoutineExercise(idx, dir) >= 0) {
+      if (store.reorderTodayRoutineExercise && store.reorderTodayRoutineExercise(idx, dir, "strength") >= 0) {
         if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
         if (sync) sync.scheduleAutoPush(400);
         if (onRenderAll) onRenderAll();
@@ -300,7 +305,7 @@ export function renderDashboard({ store, sync, onRenderAll, onSelectExercise, sh
     btn.addEventListener("click", e => {
       e.stopPropagation();
       const idx = Number(btn.dataset.dashSkip);
-      const res = store.toggleSkipTodayExercise && store.toggleSkipTodayExercise(idx);
+      const res = store.toggleSkipTodayExercise && store.toggleSkipTodayExercise(idx, "strength");
       if (res) {
         if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
         if (sync) sync.scheduleAutoPush(300);
@@ -316,8 +321,8 @@ export function renderDashboard({ store, sync, onRenderAll, onSelectExercise, sh
     btn.addEventListener("click", e => {
       e.stopPropagation();
       const idx = Number(btn.dataset.dashRemoveIdx);
-      const target = store.getTodayRoutineExercises()[idx];
-      if (store.removeExtraExercise && store.removeExtraExercise(idx)) {
+      const target = (typeof store.getTodayStrengthExercises === "function" ? store.getTodayStrengthExercises() : store.getTodayRoutineExercises())[idx];
+      if (store.removeExtraExercise && store.removeExtraExercise(idx, "strength")) {
         if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
         if (sync) sync.scheduleAutoPush(300);
         if (onRenderAll) onRenderAll();
@@ -331,11 +336,11 @@ export function renderDashboard({ store, sync, onRenderAll, onSelectExercise, sh
       e.stopPropagation();
       const idx = Number(btn.dataset.dashAltIdx);
       const altId = btn.dataset.altId;
-      if (store.replaceTodayRoutineExercise(idx, altId)) {
+      if (store.replaceTodayRoutineExercise(idx, altId, "pain", "strength")) {
         if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
         if (sync) sync.scheduleAutoPush(300);
         if (onRenderAll) onRenderAll();
-        const replaced = store.getTodayRoutineExercises()[idx];
+        const replaced = (typeof store.getTodayStrengthExercises === "function" ? store.getTodayStrengthExercises() : store.getTodayRoutineExercises())[idx];
         if (showToast) showToast(`🩹 ${(replaced && replaced.name) || altId}(으)로 안전 대체되었습니다.`);
       }
     });

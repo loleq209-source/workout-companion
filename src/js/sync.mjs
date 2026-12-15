@@ -8,7 +8,10 @@ import { ENRICHED_DB } from "./data.mjs";
 
 export function buildWorkoutLogPayload(store, targetDate = getWorkoutDateStr()) {
   const state = store.state;
-  const items = store.getTodayRoutineExercises();
+  const items =
+    typeof store.getAllTodayCombinedExercises === "function"
+      ? store.getAllTodayCombinedExercises({ includeDefaultStretchIfInteracted: true })
+      : store.getTodayRoutineExercises();
   const nowIso = new Date().toISOString();
 
   const routineItems = items.map(ex => {
@@ -204,6 +207,54 @@ export function applyLoadedDriveData(store, data, options = {}) {
   }
 
   // Apply todayRoutine before checking records so we know today's routine date & items
+  const mergeRoutineSlotList = (localList = [], incList = []) => {
+    const seenActiveIds = new Set();
+    const seenOriginIds = new Set();
+    const merged = (Array.isArray(localList) ? localList : []).map((localIt, idx) => {
+      if (!localIt) return localIt;
+      const localId = localIt.id;
+      const localRec = localId && state.records ? state.records[localId] : null;
+      const hasLocalProgress = Boolean(
+        localRec &&
+          localRec.lastUpdatedDate === today &&
+          (localRec.isCompleted || localRec.skipped || (Array.isArray(localRec.sets) && localRec.sets.some(s => s && s.done)))
+      );
+      const hasLocalCustomization = Boolean(
+        localIt.swappedFrom || localIt.isExtra || localIt.undoItem || localIt.doneOffsetSets
+      );
+
+      let chosen = Object.assign({}, localIt);
+      const incByIdx = incList[idx];
+      const incMatch =
+        incByIdx && ((incByIdx.swappedFrom || incByIdx.id) === (localIt.swappedFrom || localId) || incByIdx.id === localId)
+          ? incByIdx
+          : incList.find(x => x && ((x.swappedFrom || x.id) === (localIt.swappedFrom || localId) || x.id === localId));
+
+      if (!hasLocalCustomization && !hasLocalProgress && incMatch) {
+        chosen = Object.assign({}, incMatch);
+      } else if (incMatch && incMatch.id === chosen.id) {
+        if (!chosen.progressionBadge && incMatch.progressionBadge) chosen.progressionBadge = incMatch.progressionBadge;
+        if (chosen.isProgression == null && incMatch.isProgression != null) chosen.isProgression = incMatch.isProgression;
+        if (!chosen.targetRpe && incMatch.targetRpe) chosen.targetRpe = incMatch.targetRpe;
+      }
+
+      if (chosen && chosen.id) seenActiveIds.add(chosen.id);
+      if (chosen && (chosen.swappedFrom || chosen.id)) seenOriginIds.add(chosen.swappedFrom || chosen.id);
+      return chosen;
+    });
+
+    (Array.isArray(incList) ? incList : []).forEach(incIt => {
+      if (!incIt || !incIt.id) return;
+      const origId = incIt.swappedFrom || incIt.id;
+      if (incIt.isExtra && !seenActiveIds.has(incIt.id) && !seenOriginIds.has(origId)) {
+        seenActiveIds.add(incIt.id);
+        seenOriginIds.add(origId);
+        merged.push(Object.assign({}, incIt));
+      }
+    });
+    return merged;
+  };
+
   let routineChangedToNewerDate = false;
   if (data.todayRoutine && data.todayRoutine.date) {
     const curRoutine = state.todayRoutine;
@@ -216,59 +267,27 @@ export function applyLoadedDriveData(store, data, options = {}) {
       state.todayRoutine = Object.assign({}, data.todayRoutine, {
         items: Array.isArray(data.todayRoutine.items)
           ? data.todayRoutine.items.map(it => (it ? Object.assign({}, it) : it))
-          : []
+          : [],
+        ...(Array.isArray(data.todayRoutine.stretchItems)
+          ? { stretchItems: data.todayRoutine.stretchItems.map(it => (it ? Object.assign({}, it) : it)) }
+          : {})
       });
     } else if (data.todayRoutine.date === curDate) {
       // Same date: preserve user-swapped, extra, undoable, or locally progressed/completed slots
       const incItems = Array.isArray(data.todayRoutine.items) ? data.todayRoutine.items : [];
-      const seenActiveIds = new Set();
-      const seenOriginIds = new Set();
-      const mergedItems = curRoutine.items.map((localIt, idx) => {
-        if (!localIt) return localIt;
-        const localId = localIt.id;
-        const localRec = localId && state.records ? state.records[localId] : null;
-        const hasLocalProgress = Boolean(
-          localRec &&
-            localRec.lastUpdatedDate === today &&
-            (localRec.isCompleted || localRec.skipped || (Array.isArray(localRec.sets) && localRec.sets.some(s => s && s.done)))
-        );
-        const hasLocalCustomization = Boolean(
-          localIt.swappedFrom || localIt.isExtra || localIt.undoItem || localIt.doneOffsetSets
-        );
-
-        let chosen = Object.assign({}, localIt);
-        const incByIdx = incItems[idx];
-        const incMatch =
-          (incByIdx && ((incByIdx.swappedFrom || incByIdx.id) === (localIt.swappedFrom || localId) || incByIdx.id === localId))
-            ? incByIdx
-            : incItems.find(x => x && ((x.swappedFrom || x.id) === (localIt.swappedFrom || localId) || x.id === localId));
-
-        if (!hasLocalCustomization && !hasLocalProgress && incMatch) {
-          chosen = Object.assign({}, incMatch);
-        } else if (incMatch && incMatch.id === chosen.id) {
-          // Safe metadata enrichment only when exercise ID matches
-          if (!chosen.progressionBadge && incMatch.progressionBadge) chosen.progressionBadge = incMatch.progressionBadge;
-          if (chosen.isProgression == null && incMatch.isProgression != null) chosen.isProgression = incMatch.isProgression;
-          if (!chosen.targetRpe && incMatch.targetRpe) chosen.targetRpe = incMatch.targetRpe;
-        }
-
-        if (chosen && chosen.id) seenActiveIds.add(chosen.id);
-        if (chosen && (chosen.swappedFrom || chosen.id)) seenOriginIds.add(chosen.swappedFrom || chosen.id);
-        return chosen;
-      });
-
-      incItems.forEach(incIt => {
-        if (!incIt || !incIt.id) return;
-        const origId = incIt.swappedFrom || incIt.id;
-        if (incIt.isExtra && !seenActiveIds.has(incIt.id) && !seenOriginIds.has(origId)) {
-          seenActiveIds.add(incIt.id);
-          seenOriginIds.add(origId);
-          mergedItems.push(Object.assign({}, incIt));
-        }
-      });
+      const mergedItems = mergeRoutineSlotList(curRoutine.items, incItems);
+      const localStretches = Array.isArray(curRoutine.stretchItems) ? curRoutine.stretchItems : null;
+      const incStretches = Array.isArray(data.todayRoutine.stretchItems) ? data.todayRoutine.stretchItems : null;
+      const mergedStretches =
+        localStretches && localStretches.length > 0
+          ? mergeRoutineSlotList(localStretches, incStretches || [])
+          : incStretches
+            ? incStretches.map(it => (it ? Object.assign({}, it) : it))
+            : undefined;
 
       state.todayRoutine = Object.assign({}, data.todayRoutine, curRoutine, {
-        items: mergedItems
+        items: mergedItems,
+        ...(mergedStretches !== undefined ? { stretchItems: mergedStretches } : {})
       });
     }
   }

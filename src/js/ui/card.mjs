@@ -211,6 +211,27 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
   let warmupAutoFlow = false;
   let autoFlowWaitNext = null; // { exerciseId, sec, bilateral }
 
+  function getScope() {
+    return typeof store.getActiveCardScope === "function" ? store.getActiveCardScope() : "strength";
+  }
+  function getScopedItems(scope = getScope()) {
+    return typeof store.getCardExercises === "function"
+      ? store.getCardExercises(scope)
+      : store.getTodayRoutineExercises();
+  }
+  function getScopedIndex(scope = getScope()) {
+    return typeof store.getActiveCardIndex === "function"
+      ? store.getActiveCardIndex(scope)
+      : (store.state.todayCardIndex || 0);
+  }
+  function setScopedIndex(idx, scope = getScope()) {
+    if (typeof store.setActiveCardIndex === "function") {
+      return store.setActiveCardIndex(idx, scope);
+    }
+    store.state.todayCardIndex = idx;
+    return idx;
+  }
+
   function renderUnifiedDockInner(ex, timedSec, isStretch, isBilateral, useBilateralTimer) {
     const t = timerCtrl.timer;
     const wt = workTimerCtrl ? workTimerCtrl.workTimer : null;
@@ -299,9 +320,16 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
   }
 
   function renderCardStepBar() {
-    const items = store.getTodayRoutineExercises();
+    const scope = getScope();
+    const items = getScopedItems(scope);
+    const activeIdx = getScopedIndex(scope);
     const stepBar = document.getElementById("cardStepBar");
     if (!stepBar) return;
+
+    const backBtn = document.getElementById("cardBackBtn");
+    if (backBtn) {
+      backBtn.textContent = scope === "stretch" ? "← 스트레칭" : "← 미션";
+    }
 
     stepBar.innerHTML = `
       <div class="step-bar-inner">
@@ -310,7 +338,7 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
             const rec = store.getRecord(ex);
             const isDone = rec.isCompleted;
             const isSkipped = !!rec.skipped;
-            const isCurrent = idx === store.state.todayCardIndex;
+            const isCurrent = idx === activeIdx;
             return `
               <button type="button" class="btn-tap step-chip ${isCurrent ? "active" : ""} ${isDone && !isCurrent ? "done" : ""}" data-step-idx="${idx}" style="${isSkipped && !isCurrent ? "opacity:0.45;" : ""}">
                 ${isSkipped && !isCurrent ? "⏭" : isDone && !isCurrent ? "✓" : idx + 1}
@@ -323,23 +351,24 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
 
     stepBar.querySelectorAll(".step-chip").forEach(chip => {
       chip.addEventListener("click", () => {
-        store.state.todayCardIndex = Number(chip.dataset.stepIdx);
+        setScopedIndex(Number(chip.dataset.stepIdx), scope);
         onRenderAll();
       });
     });
 
     const prevBtn = document.getElementById("cardPrevBtn");
     const nextBtn = document.getElementById("cardNextBtn");
-    if (prevBtn) prevBtn.disabled = store.state.todayCardIndex <= 0;
-    if (nextBtn) nextBtn.disabled = store.state.todayCardIndex >= items.length - 1;
+    if (prevBtn) prevBtn.disabled = activeIdx <= 0;
+    if (nextBtn) nextBtn.disabled = activeIdx >= items.length - 1;
   }
 
   function renderFocusedCard() {
-    const items = store.getTodayRoutineExercises();
+    const scope = getScope();
+    const items = getScopedItems(scope);
     if (!items.length) return;
-    if (store.state.todayCardIndex >= items.length) store.state.todayCardIndex = 0;
+    const activeIdx = getScopedIndex(scope);
 
-    const ex = items[store.state.todayCardIndex] || items[0];
+    const ex = items[activeIdx] || items[0];
     const rec = store.getRecord(ex);
     const enriched = ENRICHED_DB[ex.id] || null;
     const media = getGuideMedia(ex.id);
@@ -809,9 +838,13 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
           if (cardStepIdx < 0) cardStepIdx = 0;
           renderFocusedCard();
           cardAutoPlayTimer = setInterval(() => {
-            const curItems = store.getTodayRoutineExercises();
-            const curEx = curItems[store.state.todayCardIndex];
-            if (!curEx || curEx.id !== ex.id || store.state.todayScreen !== "card" || store.state.activeTab !== "today") {
+            const curScope = getScope();
+            const curItems = getScopedItems(curScope);
+            const curEx = curItems[getScopedIndex(curScope)];
+            const inCardView =
+              (store.state.activeTab === "today" && store.state.todayScreen === "card") ||
+              (store.state.activeTab === "stretch" && store.state.stretchScreen === "card");
+            if (!curEx || curEx.id !== ex.id || !inCardView) {
               stopCardGuideAutoPlay();
               return;
             }
@@ -950,7 +983,8 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
             renderFocusedCard();
             showToast(rec.sets[sIdx].done ? `✅ ${sIdx + 1}세트 체크` : `↺ ${sIdx + 1}세트 되돌림`);
           } else if (act === "unskip-card") {
-            store.toggleSkipTodayExercise(store.state.todayCardIndex);
+            const curScope = getScope();
+            store.toggleSkipTodayExercise(getScopedIndex(curScope), curScope);
             if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
             sync.scheduleAutoPush(300);
             onRenderAll();
@@ -1033,7 +1067,8 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
             showToast(store.state.autoCompleteWorkTimer ? "⚡ 수행 타이머 0초 시 자동 세트 체크 켜짐" : "수동 확인 후 세트 체크 모드");
           } else if (act === "open-swap-sheet") {
             if (modals && typeof modals.openSwapModal === "function") {
-              modals.openSwapModal(store.state.todayCardIndex);
+              const curScope = getScope();
+              modals.openSwapModal(getScopedIndex(curScope), curScope);
             }
           } else if (act === "toggle-rpe-quick") {
             const val = Number(el.dataset.rpeVal);
@@ -1058,28 +1093,32 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
             renderFocusedCard();
             showToast(isNowDisliked ? `👎 [${ex.name}] 비선호로 체크됨 (이후 추천 후순위)` : `↺ [${ex.name}] 비선호 해제됨`);
           } else if (act === "undo-swap") {
-            if (store.undoRoutineSwap(store.state.todayCardIndex)) {
+            const curScope = getScope();
+            const curIdx = getScopedIndex(curScope);
+            if (store.undoRoutineSwap(curIdx, curScope)) {
               if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
               sync.scheduleAutoPush(300);
               onRenderAll();
-              const reverted = store.getTodayRoutineExercises()[store.state.todayCardIndex];
+              const reverted = getScopedItems(curScope)[curIdx];
               showToast(`↩ [${(reverted && reverted.name) || "원래 종목"}]으로 복구되었습니다.`);
             }
           } else if (act === "switch-alt") {
             const altId = el.dataset.altId;
-            const itemsList = store.getTodayRoutineExercises();
+            const curScope = getScope();
+            const itemsList = getScopedItems(curScope);
+            const curIdx = getScopedIndex(curScope);
             const targetIdx = itemsList.findIndex(x => x.id === altId);
             if (targetIdx !== -1) {
-              store.state.todayCardIndex = targetIdx;
+              setScopedIndex(targetIdx, curScope);
               onRenderAll();
               showToast(`🩹 ${itemsList[targetIdx].name}(으)로 이동했습니다.`);
             } else {
-              const ok = store.replaceTodayRoutineExercise(store.state.todayCardIndex, altId, "pain");
+              const ok = store.replaceTodayRoutineExercise(curIdx, altId, "pain", curScope);
               if (ok) {
                 if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
                 sync.scheduleAutoPush(500);
                 onRenderAll();
-                const updated = store.getTodayRoutineExercises()[store.state.todayCardIndex];
+                const updated = getScopedItems(curScope)[curIdx];
                 showToast(`🩹 ${(updated && updated.name) || altId}(으)로 대체 전환되었습니다.`);
               } else {
                 showToast(`대체 종목(${altId}) 정보를 찾을 수 없습니다.`);
@@ -1183,8 +1222,9 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
   }
 
   function completeActiveTimedSet(exId, opts = {}) {
-    const items = store.getTodayRoutineExercises();
-    const curEx = items[store.state.todayCardIndex];
+    const scope = getScope();
+    const items = getScopedItems(scope);
+    const curEx = items[getScopedIndex(scope)];
     if (!curEx || curEx.id !== exId) return false;
     const rec = store.getRecord(curEx);
     const nextIdx = rec.sets.findIndex(s => !s.done);
@@ -1227,7 +1267,9 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
     if (autoFlowWaitNext && autoFlowWaitNext.exerciseId === exId && warmupAutoFlow && workTimerCtrl) {
       const queued = autoFlowWaitNext;
       autoFlowWaitNext = null;
-      const items = store.getTodayRoutineExercises();
+      const items = typeof store.getAllTodayCombinedExercises === "function"
+        ? store.getAllTodayCombinedExercises()
+        : getScopedItems();
       const targetEx = items.find(x => x.id === queued.exerciseId);
       if (targetEx) {
         workTimerCtrl.startWithPrep(queued.sec, targetEx.name, targetEx.id, { bilateral: queued.bilateral, switchSec: 5 });
@@ -1236,8 +1278,9 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
       }
     }
     readyPulseExId = exId || null;
-    const items = store.getTodayRoutineExercises();
-    const curEx = items[store.state.todayCardIndex];
+    const scope = getScope();
+    const items = getScopedItems(scope);
+    const curEx = items[getScopedIndex(scope)];
     const btn = document.getElementById("cardSetCompleteBtn");
     if (btn && curEx && (!exId || curEx.id === exId)) {
       btn.classList.add("is-ready-pulse");
@@ -1246,8 +1289,9 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
   }
 
   function onWorkTimerComplete(label, wt) {
-    const items = store.getTodayRoutineExercises();
-    const curIdx = store.state.todayCardIndex;
+    const scope = getScope();
+    const items = getScopedItems(scope);
+    const curIdx = getScopedIndex(scope);
     const curEx = items[curIdx];
     const isCurWarmup = Boolean(curEx && isWarmupOrStretch(curEx) && wt && wt.exerciseId === curEx.id);
 
@@ -1277,7 +1321,7 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
         const firstPending = nRec.sets.find(s => !s.done);
         const nReps = (firstPending && firstPending.reps) || nEx.defaultReps || "30초";
         const useBi = isBilateralTimedExercise(nEx, nReps) && store.state.bilateralWorkTimer !== false;
-        store.state.todayCardIndex = transition.nextIndex;
+        setScopedIndex(transition.nextIndex, scope);
         autoFlowWaitNext = { exerciseId: nEx.id, sec: transition.nextSec, bilateral: useBi };
         onRenderAll();
         timerCtrl.start(transition.waitSec, `${nEx.name} 자동 준비`, nEx.id);
@@ -1287,7 +1331,7 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
       if (transition.action === "stop_strength_reached" && transition.nextEx) {
         warmupAutoFlow = false;
         autoFlowWaitNext = null;
-        store.state.todayCardIndex = transition.nextIndex;
+        setScopedIndex(transition.nextIndex, scope);
         onRenderAll();
         showToast("💪 본운동(근력)에 도달해 웜업 연속 재생을 자동 종료합니다.");
         return true;
@@ -1307,10 +1351,11 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
   }
 
   function navigateCardWithSwipe(direction) {
-    const items = store.getTodayRoutineExercises();
+    const scope = getScope();
+    const items = getScopedItems(scope);
     if (!items || !items.length) return;
 
-    const nextIdx = store.state.todayCardIndex + direction;
+    const nextIdx = getScopedIndex(scope) + direction;
     const cardContent = document.getElementById("cardMainContent");
 
     if (nextIdx < 0 || nextIdx >= items.length) {
@@ -1324,7 +1369,7 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
     }
 
     if (!cardContent) {
-      store.state.todayCardIndex = nextIdx;
+      setScopedIndex(nextIdx, scope);
       renderCardStepBar();
       renderFocusedCard();
       return;
@@ -1344,7 +1389,7 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
     cardContent.classList.add(outClass);
 
     setTimeout(() => {
-      store.state.todayCardIndex = nextIdx;
+      setScopedIndex(nextIdx, scope);
       renderCardStepBar();
       renderFocusedCard();
 

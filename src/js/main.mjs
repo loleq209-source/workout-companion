@@ -11,6 +11,7 @@ import { createPowerSaveController } from "./powerSave.mjs";
 import { showToast, updateSyncBadge, setSyncStatusMsg } from "./ui/toast.mjs";
 import { createModalController } from "./ui/modals.mjs";
 import { renderDashboard } from "./ui/dashboard.mjs";
+import { renderStretchTab } from "./ui/stretchTab.mjs";
 import { createCardController, updateTimerDom, updateWorkTimerDom } from "./ui/card.mjs";
 import { renderCatalog } from "./ui/catalog.mjs";
 import { renderSyncTab, renderMetricsCards } from "./ui/syncTab.mjs";
@@ -31,10 +32,15 @@ function updateFloatingTimerPill() {
   if (!pill || !textEl || !timerCtrl) return;
 
   const t = timerCtrl.timer;
-  const activeEx = store.getTodayRoutineExercises()[store.state.todayCardIndex] || null;
+  const activeScope = typeof store.getActiveCardScope === "function" ? store.getActiveCardScope() : "strength";
+  const scopedItems = typeof store.getCardExercises === "function" ? store.getCardExercises(activeScope) : store.getTodayRoutineExercises();
+  const activeIdx = typeof store.getActiveCardIndex === "function" ? store.getActiveCardIndex(activeScope) : store.state.todayCardIndex;
+  const activeEx = scopedItems[activeIdx] || null;
+  const inCardMode =
+    (store.state.activeTab === "today" && store.state.todayScreen === "card") ||
+    (store.state.activeTab === "stretch" && store.state.stretchScreen === "card");
   const hasVisibleDock = Boolean(
-    store.state.activeTab === "today" &&
-    store.state.todayScreen === "card" &&
+    inCardMode &&
     activeEx &&
     activeEx.id === t.exerciseId &&
     document.getElementById("unifiedTimerHub")
@@ -44,7 +50,11 @@ function updateFloatingTimerPill() {
     const m = String(Math.floor(t.remaining / 60)).padStart(2, "0");
     const s = String(t.remaining % 60).padStart(2, "0");
     const pct = t.duration > 0 ? Math.max(0, Math.min(100, (t.remaining / t.duration) * 100)) : 100;
-    const matchedEx = store.getTodayRoutineExercises().find(x => x.id === t.exerciseId);
+    const allToday =
+      typeof store.getAllTodayCombinedExercises === "function"
+        ? store.getAllTodayCombinedExercises()
+        : store.getTodayRoutineExercises();
+    const matchedEx = allToday.find(x => x.id === t.exerciseId);
     const shortName = matchedEx ? matchedEx.name : (String(t.label || "휴식").split(" ")[0] || "휴식");
     textEl.textContent = `${shortName} · ${m}:${s}`;
     if (fillEl) fillEl.style.width = `${Math.round(pct * 10) / 10}%`;
@@ -70,38 +80,63 @@ function syncGuideVideosPlayback() {
 function renderAll() {
   store.ensureCurrentSessionDate();
   const state = store.state;
+  const showTodayCard = state.activeTab === "today" && state.todayScreen === "card";
+  const showStretchCard = state.activeTab === "stretch" && state.stretchScreen === "card";
+  const showCardView = showTodayCard || showStretchCard;
 
-  document.getElementById("tabToday")?.classList.toggle("hidden", state.activeTab !== "today");
+  document.getElementById("tabToday")?.classList.toggle("hidden", state.activeTab !== "today" || showTodayCard);
+  document.getElementById("tabStretch")?.classList.toggle("hidden", state.activeTab !== "stretch" || showStretchCard);
   document.getElementById("tabCatalog")?.classList.toggle("hidden", state.activeTab !== "catalog");
   document.getElementById("tabSync")?.classList.toggle("hidden", state.activeTab !== "sync");
+  document.getElementById("viewDashboard")?.classList.toggle("hidden", state.activeTab !== "today" || state.todayScreen !== "dashboard");
+  document.getElementById("viewStretchDashboard")?.classList.toggle("hidden", state.activeTab !== "stretch" || state.stretchScreen !== "dashboard");
+  document.getElementById("viewCard")?.classList.toggle("hidden", !showCardView);
 
   document.getElementById("navTodayBtn")?.classList.toggle("active", state.activeTab === "today");
+  document.getElementById("navStretchBtn")?.classList.toggle("active", state.activeTab === "stretch");
   document.getElementById("navCatalogBtn")?.classList.toggle("active", state.activeTab === "catalog");
   document.getElementById("navSyncBtn")?.classList.toggle("active", state.activeTab === "sync");
 
-  if (state.activeTab === "today") {
-    document.getElementById("viewDashboard")?.classList.toggle("hidden", state.todayScreen !== "dashboard");
-    document.getElementById("viewCard")?.classList.toggle("hidden", state.todayScreen !== "card");
-
-    if (state.todayScreen === "dashboard") {
-      renderDashboard({
-        store,
-        sync,
-        onRenderAll: renderAll,
-        showToast,
-        onSelectExercise: idx => {
-          const prevScreen = state.todayScreen;
-          state.todayCardIndex = idx;
-          state.todayScreen = "card";
-          if (prevScreen !== "card") uiHistory.push("card");
-          if (powerSaveCtrl) powerSaveCtrl.markInteraction({ force: true });
-          renderAll();
-        }
-      });
-    } else {
-      cardCtrl.renderCardStepBar();
-      cardCtrl.renderFocusedCard();
-    }
+  if (showCardView) {
+    state.cardScope = state.activeTab === "stretch" ? "stretch" : "strength";
+    cardCtrl.renderCardStepBar();
+    cardCtrl.renderFocusedCard();
+  } else if (state.activeTab === "today") {
+    state.cardScope = "strength";
+    renderDashboard({
+      store,
+      sync,
+      onRenderAll: renderAll,
+      showToast,
+      onSelectExercise: idx => {
+        const prevScreen = state.todayScreen;
+        state.cardScope = "strength";
+        state.todayCardIndex = idx;
+        state.todayScreen = "card";
+        if (prevScreen !== "card") uiHistory.push("card");
+        if (powerSaveCtrl) powerSaveCtrl.markInteraction({ force: true });
+        renderAll();
+      }
+    });
+  } else if (state.activeTab === "stretch") {
+    state.cardScope = "stretch";
+    renderStretchTab({
+      store,
+      sync,
+      modals,
+      uiHistory,
+      onRenderAll: renderAll,
+      showToast,
+      onSelectStretchExercise: idx => {
+        const prevScreen = state.stretchScreen;
+        state.cardScope = "stretch";
+        state.stretchCardIndex = idx;
+        state.stretchScreen = "card";
+        if (prevScreen !== "card") uiHistory.push("card");
+        if (powerSaveCtrl) powerSaveCtrl.markInteraction({ force: true });
+        renderAll();
+      }
+    });
   } else if (state.activeTab === "catalog") {
     renderCatalog({ store, sync, modals, uiHistory, onRenderAll: renderAll, showToast });
   } else if (state.activeTab === "sync") {
@@ -139,8 +174,10 @@ timerCtrl = createTimerController(store, {
 let lastWorkActive = false;
 workTimerCtrl = createWorkTimerController(store, {
   onTick: wt => {
-    const items = store.getTodayRoutineExercises();
-    const curEx = items[store.state.todayCardIndex];
+    const scope = typeof store.getActiveCardScope === "function" ? store.getActiveCardScope() : "strength";
+    const items = typeof store.getCardExercises === "function" ? store.getCardExercises(scope) : store.getTodayRoutineExercises();
+    const curIdx = typeof store.getActiveCardIndex === "function" ? store.getActiveCardIndex(scope) : store.state.todayCardIndex;
+    const curEx = items[curIdx];
     if (curEx && wt.exerciseId === curEx.id) {
       updateWorkTimerDom(wt);
     }
@@ -174,6 +211,11 @@ sync = createSyncService(store, {
 
 const uiHistory = createUiHistory(() => {
   if (modals && modals.closeTopModal(true)) return;
+  if (store.state.activeTab === "stretch" && store.state.stretchScreen === "card") {
+    store.state.stretchScreen = "dashboard";
+    renderAll();
+    return;
+  }
   if (store.state.activeTab === "today" && store.state.todayScreen === "card") {
     store.state.todayScreen = "dashboard";
     renderAll();
@@ -277,15 +319,26 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Floating Rest Mini Pill jump back to active card OR quick skip rest
   document.getElementById("floatingRestJumpBtn")?.addEventListener("click", () => {
-    const items = store.getTodayRoutineExercises();
-    const idx = items.findIndex(x => x.id === timerCtrl.timer.exerciseId);
+    const strengthItems = typeof store.getTodayStrengthExercises === "function" ? store.getTodayStrengthExercises() : store.getTodayRoutineExercises();
+    const stretchItems = typeof store.getTodayStretchExercises === "function" ? store.getTodayStretchExercises() : [];
+    const strIdx = strengthItems.findIndex(x => x.id === timerCtrl.timer.exerciseId);
+    const stcIdx = strIdx === -1 ? stretchItems.findIndex(x => x.id === timerCtrl.timer.exerciseId) : -1;
+    const isStretch = stcIdx !== -1;
+    const nextTab = isStretch ? "stretch" : "today";
+    const nextScope = isStretch ? "stretch" : "strength";
     const prevTab = store.state.activeTab;
-    const prevScreen = store.state.todayScreen;
-    store.state.activeTab = "today";
-    store.state.todayScreen = "card";
-    if (prevTab !== "today") uiHistory.clearTag("tab");
+    const prevScreen = isStretch ? store.state.stretchScreen : store.state.todayScreen;
+    store.state.activeTab = nextTab;
+    store.state.cardScope = nextScope;
+    if (isStretch) {
+      store.state.stretchScreen = "card";
+      store.state.stretchCardIndex = stcIdx;
+    } else {
+      store.state.todayScreen = "card";
+      if (strIdx !== -1) store.state.todayCardIndex = strIdx;
+    }
+    if (prevTab !== nextTab) uiHistory.clearTag("tab");
     if (prevScreen !== "card") uiHistory.push("card");
-    if (idx !== -1) store.state.todayCardIndex = idx;
     renderAll();
   });
 
@@ -298,12 +351,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Dashboard CTA & Quick Add
   document.getElementById("dashCtaBtn")?.addEventListener("click", () => {
-    const items = store.getTodayRoutineExercises();
+    const items = typeof store.getTodayStrengthExercises === "function" ? store.getTodayStrengthExercises() : store.getTodayRoutineExercises();
     const firstIncomplete = items.findIndex(e => {
       const r = store.getRecord(e);
       return !r.isCompleted && !r.skipped;
     });
     const prevScreen = store.state.todayScreen;
+    store.state.cardScope = "strength";
     store.state.todayScreen = "card";
     store.state.todayCardIndex = firstIncomplete !== -1 ? firstIncomplete : 0;
     if (prevScreen !== "card") uiHistory.push("card");
@@ -362,7 +416,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Card Screen Top Controls
   document.getElementById("cardBackBtn")?.addEventListener("click", () => {
-    store.state.todayScreen = "dashboard";
+    if (store.state.activeTab === "stretch") {
+      store.state.stretchScreen = "dashboard";
+    } else {
+      store.state.todayScreen = "dashboard";
+    }
     uiHistory.pop("card");
     renderAll();
   });
@@ -376,8 +434,10 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   document.getElementById("cardDirectFinishBtn")?.addEventListener("click", () => {
-    const items = store.getTodayRoutineExercises();
-    const ex = items[store.state.todayCardIndex] || items[0];
+    const scope = typeof store.getActiveCardScope === "function" ? store.getActiveCardScope() : "strength";
+    const items = typeof store.getCardExercises === "function" ? store.getCardExercises(scope) : store.getTodayRoutineExercises();
+    const idx = typeof store.getActiveCardIndex === "function" ? store.getActiveCardIndex(scope) : store.state.todayCardIndex;
+    const ex = items[idx] || items[0];
     if (ex) {
       modals.directFinishExercise(ex, store.getRecord(ex));
     }

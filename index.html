@@ -305,14 +305,14 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
   padding-top: max(38px, calc(env(safe-area-inset-top, 0px) + 34px));
 }
 
-/* Floating 3-Tab Bottom Navigation */
+/* Floating 4-Tab Bottom Navigation */
 .floating-nav {
   position: fixed;
   bottom: calc(10px + env(safe-area-inset-bottom, 0px));
   left: 50%;
   transform: translateX(-50%);
-  width: calc(100% - 24px);
-  max-width: 480px;
+  width: calc(100% - 20px);
+  max-width: 500px;
   height: var(--nav-height);
   background: rgba(20, 20, 22, 0.88);
   backdrop-filter: blur(20px);
@@ -322,18 +322,20 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
   display: flex;
   align-items: center;
   justify-content: space-around;
-  padding: 0 8px;
+  padding: 0 6px;
   z-index: 100;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
 }
 .nav-item {
   flex: 1;
+  min-width: 0;
   height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 3px;
+  padding: 0 2px;
   background: transparent;
   border: none;
   color: var(--text-muted);
@@ -342,8 +344,15 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
   transition: color 0.15s ease;
 }
 .nav-item.active { color: var(--accent); }
-.nav-icon { font-size: 19px; line-height: 1; }
-.nav-label { font-size: 10.5px; font-weight: 800; }
+.nav-icon { font-size: 18px; line-height: 1; }
+.nav-label { font-size: 10px; font-weight: 800; white-space: nowrap; }
+.stretch-hero-card {
+  background: linear-gradient(145deg, rgba(14, 165, 233, 0.12), rgba(20, 20, 24, 0.94));
+  border-color: rgba(56, 189, 248, 0.28);
+}
+.stretch-card-item.done {
+  border-color: rgba(56, 189, 248, 0.35);
+}
 
 /* Toast */
 #toast {
@@ -2904,26 +2913,30 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           </button>
         </div>
       </div>
+    </div>
 
-      <!-- SCREEN 2: 순차 카드 진행 화면 (Ultra Compact 1-Screen Layout) -->
-      <div id="viewCard" class="hidden" style="display:flex; flex-direction:column; gap:6px;">
-        <!-- Top Slim Bar -->
-        <div class="card-top-bar" style="display:flex; align-items:center; justify-content:space-between; gap:5px; min-height:38px; padding:0 2px;">
-          <button id="cardBackBtn" type="button" class="btn-tap btn-secondary card-top-action-btn">
-            ← 미션
-          </button>
-          <button id="cardPrevBtn" type="button" class="btn-tap card-nav-btn" aria-label="이전 종목">‹<span class="card-nav-label"> 이전</span></button>
-          <div id="cardStepBar" class="step-bar-scroll"></div>
-          <button id="cardNextBtn" type="button" class="btn-tap card-nav-btn" aria-label="다음 종목"><span class="card-nav-label">다음 </span>›</button>
-          <button id="cardDirectFinishBtn" type="button" class="btn-tap badge badge-lime card-top-finish-btn">
-            ✓ 완료
-          </button>
-        </div>
+    <!-- TAB 1B: 🧘 스트레칭·이완 전용 탭 -->
+    <div id="tabStretch" class="stack-3 hidden" style="padding-top: 8px;">
+      <div id="viewStretchDashboard" class="stack-3"></div>
+    </div>
 
-        <!-- Single Focused Exercise Card Content -->
-        <div id="cardMainContent" style="display:flex; flex-direction:column; gap:5px;"></div>
+    <!-- SHARED SCREEN 2: 순차 카드 진행 화면 (오늘/스트레칭 공통 1-Screen Layout) -->
+    <div id="viewCard" class="hidden" style="display:flex; flex-direction:column; gap:6px;">
+      <!-- Top Slim Bar -->
+      <div class="card-top-bar" style="display:flex; align-items:center; justify-content:space-between; gap:5px; min-height:38px; padding:0 2px;">
+        <button id="cardBackBtn" type="button" class="btn-tap btn-secondary card-top-action-btn">
+          ← 미션
+        </button>
+        <button id="cardPrevBtn" type="button" class="btn-tap card-nav-btn" aria-label="이전 종목">‹<span class="card-nav-label"> 이전</span></button>
+        <div id="cardStepBar" class="step-bar-scroll"></div>
+        <button id="cardNextBtn" type="button" class="btn-tap card-nav-btn" aria-label="다음 종목"><span class="card-nav-label">다음 </span>›</button>
+        <button id="cardDirectFinishBtn" type="button" class="btn-tap badge badge-lime card-top-finish-btn">
+          ✓ 완료
+        </button>
       </div>
 
+      <!-- Single Focused Exercise Card Content -->
+      <div id="cardMainContent" style="display:flex; flex-direction:column; gap:5px;"></div>
     </div>
 
     <!-- TAB 2: 📋 전체 종목 (Catalog, Presets & Detail Player) -->
@@ -3067,11 +3080,15 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     <button id="floatingRestSkipBtn" type="button" class="btn-tap floating-rest-skip" aria-label="휴식 스킵">⏭ 스킵</button>
   </div>
 
-  <!-- Floating 3-Tab Bottom Bar -->
+  <!-- Floating 4-Tab Bottom Bar -->
   <nav class="floating-nav">
     <button id="navTodayBtn" type="button" class="nav-item active" data-tab="today">
       <span class="nav-icon">🎯</span>
       <span class="nav-label">오늘 운동</span>
+    </button>
+    <button id="navStretchBtn" type="button" class="nav-item" data-tab="stretch">
+      <span class="nav-icon">🧘</span>
+      <span class="nav-label">스트레칭</span>
     </button>
     <button id="navCatalogBtn" type="button" class="nav-item" data-tab="catalog">
       <span class="nav-icon">📋</span>
@@ -8650,7 +8667,10 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
      * Builds complete today report data from current routine & records.
      */
     function buildTodayReportData(store) {
-      const items = store.getTodayRoutineExercises();
+      const items =
+        typeof store.getAllTodayCombinedExercises === "function"
+          ? store.getAllTodayCombinedExercises({ includeDefaultStretchIfInteracted: true })
+          : store.getTodayRoutineExercises();
       const regionStats = {};
       for (const key of Object.keys(MUSCLE_REGIONS)) {
         regionStats[key] = {
@@ -8825,7 +8845,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
      * Central state store, localStorage v9 persistence (with v8 migration),
      * midnight rollover protection, and planned-sets reconciliation.
      */
-    const { getTodayStr, getWorkoutDateStr, addDaysLocal } = __req("js/date.mjs");
+    const { getTodayStr, getWorkoutDateStr, addDaysLocal, parseLocalDateNoon } = __req("js/date.mjs");
     const { EXERCISES, getAllExercises, isWarmupOrStretch, resolveExerciseId, getLegacyAliasForNewId, findPainAlertAlternative, getExerciseTags, getExerciseEffect, matchesTagFilter } = __req("js/data.mjs");
     const { pickModeConversionTarget } = __req("js/swapEngine.mjs");
     const { calculateWorkoutMetrics } = __req("js/metrics.mjs");
@@ -8835,6 +8855,16 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     const STORAGE_KEY_V8 = "workout_companion_state_v8";
     const DEFAULT_GAS_URL =
       "https://script.google.com/macros/s/AKfycbx_G6I87XVRA3LaP1vUOvn_wHHKPc8vZ4QF-dPj8uVwl6p-Phl9kGGnhgOiUc1MmgzH/exec";
+    const DEFAULT_STRETCH_ROTATION = [
+      ["home_smr_glute", "home_smr_thoracic"],
+      ["home_smr_suboccipital", "home_smr_chest_open"]
+    ];
+    
+    function getDefaultStretchRotationIds(dateStr = getWorkoutDateStr()) {
+      const dayNum = Math.floor(parseLocalDateNoon(dateStr).getTime() / 86400000);
+      const idx = ((dayNum % DEFAULT_STRETCH_ROTATION.length) + DEFAULT_STRETCH_ROTATION.length) % DEFAULT_STRETCH_ROTATION.length;
+      return DEFAULT_STRETCH_ROTATION[idx].slice();
+    }
     
     function loadSavedRaw(storage = typeof localStorage !== "undefined" ? localStorage : null) {
       if (!storage) return null;
@@ -8852,9 +8882,12 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
       const today = getWorkoutDateStr();
     
       const state = {
-        activeTab: (saved && saved.activeTab) || "today", // "today" | "catalog" | "sync"
+        activeTab: (saved && saved.activeTab) || "today", // "today" | "stretch" | "catalog" | "sync"
         todayScreen: "dashboard", // "dashboard" | "card"
         todayCardIndex: 0,
+        stretchScreen: "dashboard", // "dashboard" | "card"
+        stretchCardIndex: 0,
+        cardScope: "strength", // "strength" | "stretch"
         mode: (saved && saved.mode) || "home", // "home" | "gym" | "all"
         preset: (saved && saved.preset) || "all_catalog",
         searchQuery: "",
@@ -8869,6 +8902,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         customExercises: Array.isArray(saved && saved.customExercises) ? saved.customExercises : [],
         todayRoutine: (saved && saved.todayRoutine) || null,
         extraTodayIds: Array.isArray(saved && saved.extraTodayIds) ? saved.extraTodayIds : [],
+        extraStretchIds: Array.isArray(saved && saved.extraStretchIds) ? saved.extraStretchIds : [],
         workoutExtra: (saved && saved.workoutExtra) || null,
         wellness: (saved && saved.wellness) || null,
         metrics: (saved && saved.metrics) || null,
@@ -8981,6 +9015,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
               customExercises: state.customExercises,
               todayRoutine: state.todayRoutine,
               extraTodayIds: state.extraTodayIds,
+              extraStretchIds: state.extraStretchIds,
               workoutExtra: state.workoutExtra,
               wellness: state.wellness,
               metrics: state.metrics,
@@ -9020,7 +9055,9 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           }
         });
         state.extraTodayIds = [];
+        state.extraStretchIds = [];
         state.todayCardIndex = 0;
+        state.stretchCardIndex = 0;
         state.sessionDate = newDate;
         state.bodyCondition = { status: "ok", painAreas: [], updatedAt: "" };
         persistState();
@@ -9106,6 +9143,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           rec = {
             sets,
             isCompleted: false,
+            skipped: false,
             rpe: null,
             preference: (rec && rec.preference) || null,
             preferenceNote: (rec && rec.preferenceNote) || "",
@@ -9160,88 +9198,261 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         return rec;
       }
     
-      function getTodayRoutineExercises() {
-        const all = getAllExercises(state.customExercises);
+      function resolveSpecToExercise(it, all) {
+        if (!it || !it.id) return null;
+        const resolvedId = resolveExerciseId(it.id);
+        const found = all.find(x => x.id === resolvedId);
+        const hasRoutineWeight = typeof it.weightKg === "number";
+        const isFoundStretch = found ? isWarmupOrStretch(found) : false;
+        if (found) {
+          return Object.assign({}, found, {
+            defaultSets: it.sets || found.defaultSets,
+            defaultReps: it.reps || found.defaultReps,
+            defaultWeightKg: isFoundStretch ? 0 : (hasRoutineWeight ? it.weightKg : found.defaultWeightKg),
+            routineWeightKg: isFoundStretch ? null : (hasRoutineWeight ? it.weightKg : null),
+            restSec: it.restSec || found.restSec || (isFoundStretch ? 15 : 60),
+            reason: it.reason || "",
+            isExtra: !!it.isExtra,
+            extraReason: it.extraReason || "",
+            swappedFrom: it.swappedFrom || null,
+            swapReason: it.swapReason || null,
+            undoItem: it.undoItem || null,
+            doneOffsetSets: it.doneOffsetSets || 0,
+            isProgression: Boolean(it.isProgression),
+            progressionBadge: typeof it.progressionBadge === "string" ? it.progressionBadge.trim() : "",
+            targetRpe: it.targetRpe != null ? String(it.targetRpe).trim() : "",
+            ...(it.isDefaultCare ? { isDefaultCare: true } : {})
+          });
+        }
+        const isUnknownStretch = isWarmupOrStretch({ id: resolvedId, category: it.category || "" });
+        return {
+          id: resolvedId,
+          name: it.label || it.name || resolvedId,
+          mode: (state.todayRoutine && state.todayRoutine.mode) || "home",
+          category: it.category || (isUnknownStretch ? "웜업·이완" : "근력"),
+          equipment: it.equipment || "맨몸/소도구",
+          targetMuscle: it.targetMuscle || "전신",
+          defaultSets: it.sets || (isUnknownStretch ? 2 : 3),
+          defaultReps: it.reps || (isUnknownStretch ? "30초" : "10회"),
+          defaultWeightKg: isUnknownStretch ? 0 : (hasRoutineWeight ? it.weightKg : 0),
+          routineWeightKg: isUnknownStretch ? null : (hasRoutineWeight ? it.weightKg : null),
+          restSec: it.restSec || (isUnknownStretch ? 15 : 60),
+          reason: it.reason || "",
+          isExtra: !!it.isExtra,
+          extraReason: it.extraReason || "",
+          swappedFrom: it.swappedFrom || null,
+          swapReason: it.swapReason || null,
+          undoItem: it.undoItem || null,
+          doneOffsetSets: it.doneOffsetSets || 0,
+          isProgression: Boolean(it.isProgression),
+          progressionBadge: typeof it.progressionBadge === "string" ? it.progressionBadge.trim() : "",
+          targetRpe: it.targetRpe != null ? String(it.targetRpe).trim() : "",
+          ...(it.isDefaultCare ? { isDefaultCare: true } : {})
+        };
+      }
+    
+      function collectResolvedList(specs, extraIds = [], all = getAllExercises(state.customExercises)) {
         const list = [];
         const seen = new Set();
-    
-        const addItemFromSpec = (it) => {
-          if (!it || !it.id) return;
-          const resolvedId = resolveExerciseId(it.id);
-          if (seen.has(resolvedId)) return;
-          seen.add(resolvedId);
-          const found = all.find(x => x.id === resolvedId);
-          const hasRoutineWeight = typeof it.weightKg === "number";
-          const isFoundStretch = found ? isWarmupOrStretch(found) : false;
-          if (found) {
-            list.push(
-              Object.assign({}, found, {
-                defaultSets: it.sets || found.defaultSets,
-                defaultReps: it.reps || found.defaultReps,
-                defaultWeightKg: isFoundStretch ? 0 : (hasRoutineWeight ? it.weightKg : found.defaultWeightKg),
-                routineWeightKg: isFoundStretch ? null : (hasRoutineWeight ? it.weightKg : null),
-                restSec: it.restSec || found.restSec || (isFoundStretch ? 15 : 60),
-                reason: it.reason || "",
-                isExtra: !!it.isExtra,
-                extraReason: it.extraReason || "",
-                swappedFrom: it.swappedFrom || null,
-                swapReason: it.swapReason || null,
-                undoItem: it.undoItem || null,
-                doneOffsetSets: it.doneOffsetSets || 0,
-                isProgression: Boolean(it.isProgression),
-                progressionBadge: typeof it.progressionBadge === "string" ? it.progressionBadge.trim() : "",
-                targetRpe: it.targetRpe != null ? String(it.targetRpe).trim() : ""
-              })
-            );
-          } else {
-            const isUnknownStretch = isWarmupOrStretch({ id: resolvedId, category: it.category || "" });
-            list.push({
-              id: resolvedId,
-              name: it.label || it.name || resolvedId,
-              mode: (state.todayRoutine && state.todayRoutine.mode) || "home",
-              category: it.category || "근력",
-              equipment: it.equipment || "맨몸/소도구",
-              targetMuscle: it.targetMuscle || "전신",
-              defaultSets: it.sets || (isUnknownStretch ? 2 : 3),
-              defaultReps: it.reps || (isUnknownStretch ? "30초" : "10회"),
-              defaultWeightKg: isUnknownStretch ? 0 : (hasRoutineWeight ? it.weightKg : 0),
-              routineWeightKg: isUnknownStretch ? null : (hasRoutineWeight ? it.weightKg : null),
-              restSec: it.restSec || (isUnknownStretch ? 15 : 60),
-              reason: it.reason || "",
-              isExtra: !!it.isExtra,
-              extraReason: it.extraReason || "",
-              swappedFrom: it.swappedFrom || null,
-              swapReason: it.swapReason || null,
-              undoItem: it.undoItem || null,
-              doneOffsetSets: it.doneOffsetSets || 0,
-              isProgression: Boolean(it.isProgression),
-              progressionBadge: typeof it.progressionBadge === "string" ? it.progressionBadge.trim() : "",
-              targetRpe: it.targetRpe != null ? String(it.targetRpe).trim() : ""
-            });
-          }
+        const pushSpec = it => {
+          const ex = resolveSpecToExercise(it, all);
+          if (!ex || seen.has(ex.id)) return;
+          seen.add(ex.id);
+          list.push(ex);
         };
+        if (Array.isArray(specs)) specs.forEach(pushSpec);
+        if (Array.isArray(extraIds)) extraIds.forEach(eid => pushSpec({ id: eid }));
+        return list;
+      }
     
-        if (state.todayRoutine && Array.isArray(state.todayRoutine.items) && state.todayRoutine.items.length > 0) {
-          state.todayRoutine.items.forEach(addItemFromSpec);
-        } else {
-          all.filter(x => x.mode === "home").slice(0, 7).forEach(ex => addItemFromSpec({ id: ex.id }));
+      function getTodayStrengthExercises() {
+        const all = getAllExercises(state.customExercises);
+        const hasItems = Boolean(state.todayRoutine && Array.isArray(state.todayRoutine.items) && state.todayRoutine.items.length > 0);
+        const baseSpecs = hasItems
+          ? state.todayRoutine.items
+          : all.filter(x => x.mode === "home" && !isWarmupOrStretch(x)).slice(0, 6).map(x => ({ id: x.id }));
+        return collectResolvedList(baseSpecs, state.extraTodayIds || [], all).filter(ex => !isWarmupOrStretch(ex));
+      }
+    
+      function resolveStretchState() {
+        const all = getAllExercises(state.customExercises);
+        const seen = new Set();
+        const explicitList = [];
+        const pushIfStretch = it => {
+          const ex = resolveSpecToExercise(it, all);
+          if (!ex || !isWarmupOrStretch(ex) || seen.has(ex.id)) return;
+          seen.add(ex.id);
+          explicitList.push(ex);
+        };
+        if (state.todayRoutine && Array.isArray(state.todayRoutine.stretchItems)) {
+          state.todayRoutine.stretchItems.forEach(pushIfStretch);
+        }
+        if (state.todayRoutine && Array.isArray(state.todayRoutine.items)) {
+          state.todayRoutine.items.forEach(pushIfStretch);
+        }
+        (state.extraStretchIds || []).forEach(eid => pushIfStretch({ id: eid }));
+        (state.extraTodayIds || []).forEach(eid => pushIfStretch({ id: eid }));
+    
+        if (explicitList.length > 0) {
+          return { items: explicitList, isDefaultFallback: false };
         }
     
-        // Also include extra exercises added today from Catalog tab
-        (state.extraTodayIds || []).forEach(extraId => {
-          addItemFromSpec({ id: extraId });
+        const routineDate = (state.todayRoutine && state.todayRoutine.date) || state.sessionDate || getWorkoutDateStr();
+        const rotIds = getDefaultStretchRotationIds(routineDate);
+        const fallbackList = [];
+        rotIds.forEach(rid => {
+          const ex = resolveSpecToExercise(
+            { id: rid, reason: "기본 허리·거북목 케어 로테이션", isDefaultCare: true },
+            all
+          );
+          if (ex && !seen.has(ex.id)) {
+            seen.add(ex.id);
+            fallbackList.push(ex);
+          }
         });
+        return { items: fallbackList, isDefaultFallback: true };
+      }
     
-        return list;
+      function getTodayStretchExercises() {
+        return resolveStretchState().items;
+      }
+    
+      function isUsingDefaultStretchFallback() {
+        return resolveStretchState().isDefaultFallback;
+      }
+    
+      function getTodayRoutineExercises(scope = "all") {
+        if (scope === "strength") return getTodayStrengthExercises();
+        if (scope === "stretch") return getTodayStretchExercises();
+        const all = getAllExercises(state.customExercises);
+        const hasItems = Boolean(state.todayRoutine && Array.isArray(state.todayRoutine.items) && state.todayRoutine.items.length > 0);
+        const baseSpecs = hasItems
+          ? state.todayRoutine.items
+          : all.filter(x => x.mode === "home").slice(0, 7).map(x => ({ id: x.id }));
+        return collectResolvedList(baseSpecs, state.extraTodayIds || [], all);
+      }
+    
+      function getAllTodayCombinedExercises({ includeDefaultStretchIfInteracted = false } = {}) {
+        const hasExplicitItems = Boolean(state.todayRoutine && Array.isArray(state.todayRoutine.items) && state.todayRoutine.items.length > 0);
+        const baseList = hasExplicitItems ? getTodayRoutineExercises("all") : getTodayStrengthExercises();
+        const stretchRes = resolveStretchState();
+        const seen = new Set(baseList.map(x => x.id));
+        const combined = [...baseList];
+        const todayDate = getWorkoutDateStr();
+    
+        stretchRes.items.forEach(ex => {
+          if (seen.has(ex.id)) return;
+          if (stretchRes.isDefaultFallback && includeDefaultStretchIfInteracted) {
+            const rawRec = state.records && state.records[ex.id];
+            const interacted = Boolean(
+              rawRec &&
+                rawRec.lastUpdatedDate === todayDate &&
+                (rawRec.isCompleted || rawRec.skipped || (Array.isArray(rawRec.sets) && rawRec.sets.some(s => s && s.done)))
+            );
+            if (!interacted) return;
+          }
+          seen.add(ex.id);
+          combined.push(ex);
+        });
+        return combined;
+      }
+    
+      function getStrengthEstimatedMinutes() {
+        const strength = getTodayStrengthExercises();
+        const hero = state.todayRoutine;
+        if (hero && Number.isFinite(Number(hero.estimatedMinutes)) && Number(hero.estimatedMinutes) > 0 && !isQuickModeActive()) {
+          const rawCount = Array.isArray(hero.items) ? hero.items.length : strength.length;
+          const separatedStretchCount = Math.max(0, rawCount - strength.length);
+          if (separatedStretchCount > 0 && (!Array.isArray(hero.stretchItems) || hero.stretchItems.length === 0)) {
+            return Math.max(10, Math.round(Number(hero.estimatedMinutes) - separatedStretchCount * 3));
+          }
+          return Math.round(Number(hero.estimatedMinutes));
+        }
+        if (hero && isQuickModeActive() && Number(hero.estimatedMinutes) > 0) {
+          return Math.round(Number(hero.estimatedMinutes));
+        }
+        const activeSets = strength.reduce((acc, ex) => {
+          const r = getRecord(ex);
+          if (r.skipped) return acc;
+          return acc + (Array.isArray(r.sets) ? r.sets.length : (ex.defaultSets || 3));
+        }, 0);
+        return Math.max(10, Math.round(activeSets * 1.9));
+      }
+    
+      function getActiveCardScope() {
+        if (state.activeTab === "stretch") return "stretch";
+        if (state.activeTab === "today") return "strength";
+        return state.cardScope === "stretch" ? "stretch" : "strength";
+      }
+    
+      function getCardExercises(scope = getActiveCardScope()) {
+        return scope === "stretch" ? getTodayStretchExercises() : getTodayStrengthExercises();
+      }
+    
+      function getActiveCardIndex(scope = getActiveCardScope()) {
+        const items = getCardExercises(scope);
+        const raw = scope === "stretch" ? (Number(state.stretchCardIndex) || 0) : (Number(state.todayCardIndex) || 0);
+        if (!items.length) return 0;
+        return Math.max(0, Math.min(items.length - 1, raw));
+      }
+    
+      function setActiveCardIndex(idx, scope = getActiveCardScope()) {
+        const clean = Math.max(0, Number(idx) || 0);
+        if (scope === "stretch") state.stretchCardIndex = clean;
+        else state.todayCardIndex = clean;
+        return clean;
+      }
+    
+      function toRoutineSpecItem(x, isStretchItem = isWarmupOrStretch(x)) {
+        return {
+          id: x.id,
+          label: x.name,
+          sets: x.defaultSets,
+          reps: x.defaultReps,
+          weightKg: isStretchItem ? undefined : (typeof x.defaultWeightKg === "number" ? x.defaultWeightKg : undefined),
+          restSec: x.restSec || (isStretchItem ? 15 : 60),
+          reason: x.reason || "",
+          ...(x.isProgression ? { isProgression: true, progressionBadge: x.progressionBadge || "" } : {}),
+          ...(x.targetRpe ? { targetRpe: x.targetRpe } : {}),
+          ...(x.isExtra ? { isExtra: true, extraReason: x.extraReason || "" } : {})
+        };
+      }
+    
+      function ensureMaterializedStretchRoutine() {
+        if (!state.todayRoutine) {
+          ensureMaterializedRoutine();
+        }
+        if (!Array.isArray(state.todayRoutine.stretchItems) || state.todayRoutine.stretchItems.length === 0) {
+          const legacyInItems = Array.isArray(state.todayRoutine.items)
+            ? collectResolvedList(state.todayRoutine.items, []).filter(x => isWarmupOrStretch(x))
+            : [];
+          const curStretches = legacyInItems.length > 0 ? [] : getTodayStretchExercises();
+          state.todayRoutine.stretchItems = curStretches.map(x => toRoutineSpecItem(x, true));
+        }
+        if (Array.isArray(state.extraStretchIds) && state.extraStretchIds.length > 0) {
+          const existing = new Set(state.todayRoutine.stretchItems.map(it => resolveExerciseId(it && it.id)));
+          const all = getAllExercises(state.customExercises);
+          state.extraStretchIds.forEach(eid => {
+            const resId = resolveExerciseId(eid);
+            if (existing.has(resId)) return;
+            const found = all.find(x => x.id === resId);
+            if (found && isWarmupOrStretch(found)) {
+              existing.add(resId);
+              state.todayRoutine.stretchItems.push(toRoutineSpecItem(found, true));
+            }
+          });
+          state.extraStretchIds = [];
+        }
+        return state.todayRoutine.stretchItems;
       }
     
       function addExerciseToTodayRoutine(exId, overrides = null) {
         const all = getAllExercises(state.customExercises);
-        const ex = all.find(x => x.id === exId);
+        const resolvedExId = resolveExerciseId(exId);
+        const ex = all.find(x => x.id === resolvedExId || x.id === exId);
         if (!ex) return -1;
     
-        const existingItems = getTodayRoutineExercises();
-        const existingIdx = existingItems.findIndex(x => x.id === exId);
+        const isStretchTarget = (overrides && overrides.scope === "stretch") || (!overrides?.scope && isWarmupOrStretch(ex));
         const hasOverrides =
           overrides &&
           (overrides.sets != null ||
@@ -9250,7 +9461,75 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
             overrides.isExtra != null ||
             overrides.extraReason != null);
     
-        if (existingIdx !== -1 && !hasOverrides) return existingIdx;
+        if (isStretchTarget) {
+          const existingStretches = getTodayStretchExercises();
+          const existingIdx = existingStretches.findIndex(x => x.id === ex.id);
+          if (existingIdx !== -1 && !hasOverrides && !isUsingDefaultStretchFallback()) return existingIdx;
+    
+          const stretchArr = ensureMaterializedStretchRoutine();
+          const nextSets = (overrides && Number(overrides.sets)) || ex.defaultSets || 2;
+          const nextReps = (overrides && overrides.reps) || ex.defaultReps || "30초";
+          const isExtra = overrides && overrides.isExtra !== undefined ? !!overrides.isExtra : true;
+          const extraReason = (overrides && overrides.extraReason) || "";
+          const newSpec = {
+            id: ex.id,
+            label: ex.name,
+            sets: nextSets,
+            reps: nextReps,
+            restSec: ex.restSec || 15,
+            reason: (overrides && overrides.reason) || (extraReason ? `${extraReason} 추가 이완` : "스트레칭 탭 추가 종목"),
+            ...(isExtra ? { isExtra: true, extraReason: extraReason || "스트레칭 추가" } : {})
+          };
+          const idxInItems = Array.isArray(state.todayRoutine.items)
+            ? state.todayRoutine.items.findIndex(it => resolveExerciseId(it && it.id) === ex.id)
+            : -1;
+          const idxInStretch = stretchArr.findIndex(it => resolveExerciseId(it && it.id) === ex.id);
+          if (idxInStretch !== -1) {
+            stretchArr[idxInStretch] = Object.assign({}, stretchArr[idxInStretch], newSpec);
+          } else if (idxInItems !== -1) {
+            state.todayRoutine.items[idxInItems] = Object.assign({}, state.todayRoutine.items[idxInItems], newSpec);
+          } else {
+            stretchArr.push(newSpec);
+          }
+    
+          if (hasOverrides) {
+            const curRec = state.records[ex.id];
+            const shouldAppendBonus =
+              Boolean(overrides && overrides.appendBonus) ||
+              (curRec && (curRec.isCompleted || curRec.skipped) && Boolean(overrides && overrides.isExtra));
+            if (shouldAppendBonus && curRec && Array.isArray(curRec.sets)) {
+              const prevDone = curRec.sets.filter(s => s && s.done);
+              const bonus = Array.from({ length: nextSets }, () => ({ weightKg: 0, reps: nextReps, done: false }));
+              curRec.sets = [...prevDone, ...bonus];
+              curRec.isCompleted = false;
+              curRec.skipped = false;
+              curRec.rpe = null;
+              curRec.lastUpdatedDate = getWorkoutDateStr();
+            } else if (!curRec || (!curRec.isCompleted && (!curRec.sets || curRec.sets.every(s => !s.done)))) {
+              state.records[ex.id] = {
+                sets: Array.from({ length: nextSets }, () => ({ weightKg: 0, reps: nextReps, done: false })),
+                isCompleted: false,
+                skipped: false,
+                rpe: null,
+                preference: (curRec && curRec.preference) || null,
+                preferenceNote: (curRec && curRec.preferenceNote) || "",
+                lastUpdatedDate: getWorkoutDateStr()
+              };
+            }
+          }
+          markUserInteractedToday();
+          persistState();
+          return getTodayStretchExercises().findIndex(x => x.id === ex.id);
+        }
+    
+        const existingItems = getTodayRoutineExercises();
+        const existingIdx = existingItems.findIndex(x => x.id === ex.id);
+    
+        if (existingIdx !== -1 && !hasOverrides) {
+          return overrides && overrides.scope === "strength"
+            ? getTodayStrengthExercises().findIndex(x => x.id === ex.id)
+            : existingIdx;
+        }
     
         if (!state.todayRoutine) {
           state.todayRoutine = {
@@ -9348,24 +9627,65 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     
         markUserInteractedToday();
         persistState();
-        return getTodayRoutineExercises().findIndex(x => x.id === ex.id);
+        return overrides && overrides.scope === "strength"
+          ? getTodayStrengthExercises().findIndex(x => x.id === ex.id)
+          : getTodayRoutineExercises().findIndex(x => x.id === ex.id);
       }
     
-      function removeExtraExercise(idx) {
-        ensureMaterializedRoutine();
+      function resolveScopedSlot(idx, scope = "all") {
+        if (scope === "stretch") {
+          const list = getTodayStretchExercises();
+          if (idx < 0 || idx >= list.length) return null;
+          const ex = list[idx];
+          ensureMaterializedRoutine();
+          const inStretchArr = Array.isArray(state.todayRoutine.stretchItems)
+            ? state.todayRoutine.stretchItems.findIndex(it => resolveExerciseId(it && it.id) === ex.id)
+            : -1;
+          if (inStretchArr !== -1) {
+            return { arr: state.todayRoutine.stretchItems, arrIdx: inStretchArr, ex, scope: "stretch" };
+          }
+          const inMainItems = Array.isArray(state.todayRoutine.items)
+            ? state.todayRoutine.items.findIndex(it => resolveExerciseId(it && it.id) === ex.id)
+            : -1;
+          if (inMainItems !== -1) {
+            return { arr: state.todayRoutine.items, arrIdx: inMainItems, ex, scope: "stretch" };
+          }
+          const sArr = ensureMaterializedStretchRoutine();
+          const sIdx = sArr.findIndex(it => resolveExerciseId(it && it.id) === ex.id);
+          if (sIdx !== -1) return { arr: sArr, arrIdx: sIdx, ex, scope: "stretch" };
+          return null;
+        }
+    
+        if (scope === "strength") {
+          const list = getTodayStrengthExercises();
+          if (idx < 0 || idx >= list.length) return null;
+          const ex = list[idx];
+          ensureMaterializedRoutine();
+          const arrIdx = state.todayRoutine.items.findIndex(it => resolveExerciseId(it && it.id) === ex.id);
+          if (arrIdx === -1) return null;
+          return { arr: state.todayRoutine.items, arrIdx, ex, scope: "strength" };
+        }
+    
         const current = getTodayRoutineExercises();
-        if (idx < 0 || idx >= current.length) return false;
-        const ex = current[idx];
-        if (!ex || !ex.isExtra) return false;
+        if (idx < 0 || idx >= current.length) return null;
+        const arr = ensureMaterializedRoutine();
+        if (idx < 0 || idx >= arr.length) return null;
+        return { arr, arrIdx: idx, ex: current[idx], scope: "all" };
+      }
+    
+      function removeExtraExercise(idx, scope = "all") {
+        const slot = resolveScopedSlot(idx, scope);
+        if (!slot || !slot.ex || !slot.ex.isExtra) return false;
+        const ex = slot.ex;
         const rec = getRecord(ex);
         if (rec && rec.isCompleted) return false;
     
-        const itemIdx = state.todayRoutine.items.findIndex(it => resolveExerciseId(it && it.id) === ex.id);
-        if (itemIdx !== -1) {
-          state.todayRoutine.items.splice(itemIdx, 1);
-        }
+        slot.arr.splice(slot.arrIdx, 1);
         if (Array.isArray(state.extraTodayIds)) {
           state.extraTodayIds = state.extraTodayIds.filter(eid => resolveExerciseId(eid) !== ex.id);
+        }
+        if (Array.isArray(state.extraStretchIds)) {
+          state.extraStretchIds = state.extraStretchIds.filter(eid => resolveExerciseId(eid) !== ex.id);
         }
         if (state.records && state.records[ex.id] && !state.records[ex.id].isCompleted) {
           const prevRec = state.records[ex.id];
@@ -9383,9 +9703,12 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           };
         }
     
-        const nextLen = getTodayRoutineExercises().length;
-        if (state.todayCardIndex >= nextLen) {
-          state.todayCardIndex = Math.max(0, nextLen - 1);
+        if (scope === "stretch") {
+          const nextLen = getTodayStretchExercises().length;
+          if (state.stretchCardIndex >= nextLen) state.stretchCardIndex = Math.max(0, nextLen - 1);
+        } else {
+          const nextLen = (scope === "strength" ? getTodayStrengthExercises() : getTodayRoutineExercises()).length;
+          if (state.todayCardIndex >= nextLen) state.todayCardIndex = Math.max(0, nextLen - 1);
         }
         markUserInteractedToday();
         refreshMetrics();
@@ -9401,18 +9724,10 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
             title: (state.todayRoutine && state.todayRoutine.title) || "오늘의 맞춤 운동 루틴",
             note: (state.todayRoutine && state.todayRoutine.note) || "",
             mode: (state.todayRoutine && state.todayRoutine.mode) || (cur[0] && cur[0].mode) || "home",
-            items: cur.map(x => ({
-              id: x.id,
-              label: x.name,
-              sets: x.defaultSets,
-              reps: x.defaultReps,
-              weightKg: isWarmupOrStretch(x) ? undefined : (typeof x.defaultWeightKg === "number" ? x.defaultWeightKg : undefined),
-              restSec: x.restSec || (isWarmupOrStretch(x) ? 15 : 60),
-              reason: x.reason || "",
-              ...(x.isProgression ? { isProgression: true, progressionBadge: x.progressionBadge || "" } : {}),
-              ...(x.targetRpe ? { targetRpe: x.targetRpe } : {}),
-              ...(x.isExtra ? { isExtra: true, extraReason: x.extraReason || "" } : {})
-            }))
+            items: cur.map(x => toRoutineSpecItem(x)),
+            ...(state.todayRoutine && Array.isArray(state.todayRoutine.stretchItems)
+              ? { stretchItems: state.todayRoutine.stretchItems.map(it => Object.assign({}, it)) }
+              : {})
           };
           state.extraTodayIds = [];
         } else if (Array.isArray(state.extraTodayIds) && state.extraTodayIds.length > 0) {
@@ -9424,14 +9739,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
             const found = all.find(x => x.id === resId);
             if (found) {
               existing.add(resId);
-              state.todayRoutine.items.push({
-                id: found.id,
-                label: found.name,
-                sets: found.defaultSets,
-                reps: found.defaultReps,
-                weightKg: isWarmupOrStretch(found) ? undefined : (typeof found.defaultWeightKg === "number" ? found.defaultWeightKg : undefined),
-                restSec: found.restSec || (isWarmupOrStretch(found) ? 15 : 60)
-              });
+              state.todayRoutine.items.push(toRoutineSpecItem(found));
             }
           });
           state.extraTodayIds = [];
@@ -9439,19 +9747,18 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         return state.todayRoutine.items;
       }
     
-      function replaceTodayRoutineExercise(idx, altId, swapReason = "variation") {
+      function replaceTodayRoutineExercise(idx, altId, swapReason = "variation", scope = "all") {
         const all = getAllExercises(state.customExercises);
         const resolvedAlt = resolveExerciseId(altId);
         const altEx = all.find(x => x.id === resolvedAlt);
         if (!altEx) return false;
     
-        const current = getTodayRoutineExercises();
-        if (idx < 0 || idx >= current.length) return false;
-        const oldEx = current[idx];
+        const slot = resolveScopedSlot(idx, scope);
+        if (!slot) return false;
+        const oldEx = slot.ex;
         if (oldEx && oldEx.id === altEx.id) return false;
     
-        const itemsArr = ensureMaterializedRoutine();
-        const prevItem = itemsArr[idx] || { id: oldEx.id, label: oldEx.name };
+        const prevItem = slot.arr[slot.arrIdx] || { id: oldEx.id, label: oldEx.name };
     
         // 1. Check partial set completion on old exercise & preserve it in state.records
         const todayDate = getWorkoutDateStr();
@@ -9475,7 +9782,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         const reasonTag =
           swapReason === "pain" ? "통증 안전 대체" : swapReason === "gym_switch" ? "장소·기구 전환" : "다른 자극 교체";
     
-        itemsArr[idx] = {
+        slot.arr[slot.arrIdx] = {
           id: altEx.id,
           label: altEx.name,
           sets: remainingSets,
@@ -9513,16 +9820,17 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         return true;
       }
     
-      function undoRoutineSwap(idx) {
-        if (!state.todayRoutine || !Array.isArray(state.todayRoutine.items)) return false;
-        const item = state.todayRoutine.items[idx];
+      function undoRoutineSwap(idx, scope = "all") {
+        const slot = resolveScopedSlot(idx, scope);
+        if (!slot) return false;
+        const item = slot.arr[slot.arrIdx];
         if (!item || !item.undoItem) return false;
         const restored = Object.assign({}, item.undoItem);
         delete restored.swappedFrom;
         delete restored.swapReason;
         delete restored.undoItem;
         delete restored.doneOffsetSets;
-        state.todayRoutine.items[idx] = restored;
+        slot.arr[slot.arrIdx] = restored;
         markUserInteractedToday();
         persistState();
         return true;
@@ -9603,10 +9911,10 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         return { convertedCount, targetMode, reverted: false };
       }
     
-      function bulkReplacePainExercises(painAreas = []) {
+      function bulkReplacePainExercises(painAreas = [], scope = "strength") {
         if (!Array.isArray(painAreas) || painAreas.length === 0) return 0;
         ensureMaterializedRoutine();
-        const current = getTodayRoutineExercises();
+        const current = getTodayRoutineExercises(scope);
         const todayDate = getWorkoutDateStr();
         let count = 0;
         for (let i = 0; i < current.length; i++) {
@@ -9614,7 +9922,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           const rec = getRecord(ex, todayDate);
           if (rec.isCompleted || rec.skipped) continue;
           const alt = findPainAlertAlternative(ex, painAreas);
-          if (alt && replaceTodayRoutineExercise(i, alt.altId, "pain")) {
+          if (alt && replaceTodayRoutineExercise(i, alt.altId, "pain", scope)) {
             count++;
           }
         }
@@ -9752,7 +10060,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         // 2. Preset chip filter (actually wired!)
         const preset = state.preset || "all_catalog";
         if (preset === "today_ai") {
-          const todayIds = new Set(getTodayRoutineExercises().map(x => x.id));
+          const todayIds = new Set(getAllTodayCombinedExercises().map(x => x.id));
           list = list.filter(x => todayIds.has(x.id));
         } else if (preset === "warmup") {
           list = list.filter(x => isWarmupOrStretch(x) || (x.presets && x.presets.includes("warmup")));
@@ -9857,11 +10165,45 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         return true;
       }
     
-      function reorderTodayRoutineExercise(idx, direction) {
-        ensureMaterializedRoutine();
-        const itemsArr = state.todayRoutine && state.todayRoutine.items;
-        if (!Array.isArray(itemsArr) || idx < 0 || idx >= itemsArr.length) return -1;
+      function reorderTodayRoutineExercise(idx, direction, scope = "all") {
+        const slot = resolveScopedSlot(idx, scope);
+        if (!slot) return -1;
+        const arr = slot.arr;
+        const scopedList = getTodayRoutineExercises(scope);
+        const arrIdx = slot.arrIdx;
     
+        if (scope === "strength" || scope === "stretch") {
+          if (idx < 0 || idx >= scopedList.length) return -1;
+          const activeIdx = getActiveCardIndex(scope);
+          const currentActiveId = scopedList[activeIdx] ? scopedList[activeIdx].id : null;
+          if (direction === "bottom") {
+            if (idx >= scopedList.length - 1) return idx;
+            const [moved] = arr.splice(arrIdx, 1);
+            const tailId = scopedList[scopedList.length - 1].id;
+            const tailArrIdx = arr.findIndex(it => resolveExerciseId(it && it.id) === tailId);
+            arr.splice(tailArrIdx >= 0 ? tailArrIdx + 1 : arr.length, 0, moved);
+          } else {
+            const step = Number(direction) || 0;
+            const targetScopedIdx = idx + step;
+            if (targetScopedIdx < 0 || targetScopedIdx >= scopedList.length) return idx;
+            const targetSlot = resolveScopedSlot(targetScopedIdx, scope);
+            if (!targetSlot || targetSlot.arr !== arr) return idx;
+            const tmp = arr[targetSlot.arrIdx];
+            arr[targetSlot.arrIdx] = arr[arrIdx];
+            arr[arrIdx] = tmp;
+          }
+          if (currentActiveId) {
+            const nextScoped = getTodayRoutineExercises(scope);
+            const nextActiveIdx = nextScoped.findIndex(x => x.id === currentActiveId);
+            if (nextActiveIdx !== -1) setActiveCardIndex(nextActiveIdx, scope);
+          }
+          markUserInteractedToday();
+          persistState();
+          return getTodayRoutineExercises(scope).findIndex(x => x.id === slot.ex.id);
+        }
+    
+        const itemsArr = arr;
+        if (!Array.isArray(itemsArr) || idx < 0 || idx >= itemsArr.length) return -1;
         const currentActiveId = itemsArr[state.todayCardIndex] ? resolveExerciseId(itemsArr[state.todayCardIndex].id) : null;
         let targetIdx = idx;
         if (direction === "bottom") {
@@ -9889,9 +10231,12 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         return targetIdx;
       }
     
-      function toggleSkipTodayExercise(idx) {
-        const items = getTodayRoutineExercises();
+      function toggleSkipTodayExercise(idx, scope = "all") {
+        const items = getTodayRoutineExercises(scope);
         if (idx < 0 || idx >= items.length) return null;
+        if (scope === "stretch" && isUsingDefaultStretchFallback()) {
+          ensureMaterializedStretchRoutine();
+        }
         const ex = items[idx];
         const rec = getRecord(ex);
         const nextSkipped = !rec.skipped;
@@ -9979,6 +10324,15 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         toggleSkipTodayExercise,
         getRecord,
         getTodayRoutineExercises,
+        getTodayStrengthExercises,
+        getTodayStretchExercises,
+        getAllTodayCombinedExercises,
+        isUsingDefaultStretchFallback,
+        getStrengthEstimatedMinutes,
+        getActiveCardScope,
+        getCardExercises,
+        getActiveCardIndex,
+        setActiveCardIndex,
         addExerciseToTodayRoutine,
         removeExtraExercise,
         replaceTodayRoutineExercise,
@@ -9994,6 +10348,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
       };
     }
     
+    __exp.getDefaultStretchRotationIds = getDefaultStretchRotationIds;
     __exp.createStore = createStore;
     
   };
@@ -10501,7 +10856,10 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     
     function buildWorkoutLogPayload(store, targetDate = getWorkoutDateStr()) {
       const state = store.state;
-      const items = store.getTodayRoutineExercises();
+      const items =
+        typeof store.getAllTodayCombinedExercises === "function"
+          ? store.getAllTodayCombinedExercises({ includeDefaultStretchIfInteracted: true })
+          : store.getTodayRoutineExercises();
       const nowIso = new Date().toISOString();
     
       const routineItems = items.map(ex => {
@@ -10697,6 +11055,54 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
       }
     
       // Apply todayRoutine before checking records so we know today's routine date & items
+      const mergeRoutineSlotList = (localList = [], incList = []) => {
+        const seenActiveIds = new Set();
+        const seenOriginIds = new Set();
+        const merged = (Array.isArray(localList) ? localList : []).map((localIt, idx) => {
+          if (!localIt) return localIt;
+          const localId = localIt.id;
+          const localRec = localId && state.records ? state.records[localId] : null;
+          const hasLocalProgress = Boolean(
+            localRec &&
+              localRec.lastUpdatedDate === today &&
+              (localRec.isCompleted || localRec.skipped || (Array.isArray(localRec.sets) && localRec.sets.some(s => s && s.done)))
+          );
+          const hasLocalCustomization = Boolean(
+            localIt.swappedFrom || localIt.isExtra || localIt.undoItem || localIt.doneOffsetSets
+          );
+    
+          let chosen = Object.assign({}, localIt);
+          const incByIdx = incList[idx];
+          const incMatch =
+            incByIdx && ((incByIdx.swappedFrom || incByIdx.id) === (localIt.swappedFrom || localId) || incByIdx.id === localId)
+              ? incByIdx
+              : incList.find(x => x && ((x.swappedFrom || x.id) === (localIt.swappedFrom || localId) || x.id === localId));
+    
+          if (!hasLocalCustomization && !hasLocalProgress && incMatch) {
+            chosen = Object.assign({}, incMatch);
+          } else if (incMatch && incMatch.id === chosen.id) {
+            if (!chosen.progressionBadge && incMatch.progressionBadge) chosen.progressionBadge = incMatch.progressionBadge;
+            if (chosen.isProgression == null && incMatch.isProgression != null) chosen.isProgression = incMatch.isProgression;
+            if (!chosen.targetRpe && incMatch.targetRpe) chosen.targetRpe = incMatch.targetRpe;
+          }
+    
+          if (chosen && chosen.id) seenActiveIds.add(chosen.id);
+          if (chosen && (chosen.swappedFrom || chosen.id)) seenOriginIds.add(chosen.swappedFrom || chosen.id);
+          return chosen;
+        });
+    
+        (Array.isArray(incList) ? incList : []).forEach(incIt => {
+          if (!incIt || !incIt.id) return;
+          const origId = incIt.swappedFrom || incIt.id;
+          if (incIt.isExtra && !seenActiveIds.has(incIt.id) && !seenOriginIds.has(origId)) {
+            seenActiveIds.add(incIt.id);
+            seenOriginIds.add(origId);
+            merged.push(Object.assign({}, incIt));
+          }
+        });
+        return merged;
+      };
+    
       let routineChangedToNewerDate = false;
       if (data.todayRoutine && data.todayRoutine.date) {
         const curRoutine = state.todayRoutine;
@@ -10709,59 +11115,27 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           state.todayRoutine = Object.assign({}, data.todayRoutine, {
             items: Array.isArray(data.todayRoutine.items)
               ? data.todayRoutine.items.map(it => (it ? Object.assign({}, it) : it))
-              : []
+              : [],
+            ...(Array.isArray(data.todayRoutine.stretchItems)
+              ? { stretchItems: data.todayRoutine.stretchItems.map(it => (it ? Object.assign({}, it) : it)) }
+              : {})
           });
         } else if (data.todayRoutine.date === curDate) {
           // Same date: preserve user-swapped, extra, undoable, or locally progressed/completed slots
           const incItems = Array.isArray(data.todayRoutine.items) ? data.todayRoutine.items : [];
-          const seenActiveIds = new Set();
-          const seenOriginIds = new Set();
-          const mergedItems = curRoutine.items.map((localIt, idx) => {
-            if (!localIt) return localIt;
-            const localId = localIt.id;
-            const localRec = localId && state.records ? state.records[localId] : null;
-            const hasLocalProgress = Boolean(
-              localRec &&
-                localRec.lastUpdatedDate === today &&
-                (localRec.isCompleted || localRec.skipped || (Array.isArray(localRec.sets) && localRec.sets.some(s => s && s.done)))
-            );
-            const hasLocalCustomization = Boolean(
-              localIt.swappedFrom || localIt.isExtra || localIt.undoItem || localIt.doneOffsetSets
-            );
-    
-            let chosen = Object.assign({}, localIt);
-            const incByIdx = incItems[idx];
-            const incMatch =
-              (incByIdx && ((incByIdx.swappedFrom || incByIdx.id) === (localIt.swappedFrom || localId) || incByIdx.id === localId))
-                ? incByIdx
-                : incItems.find(x => x && ((x.swappedFrom || x.id) === (localIt.swappedFrom || localId) || x.id === localId));
-    
-            if (!hasLocalCustomization && !hasLocalProgress && incMatch) {
-              chosen = Object.assign({}, incMatch);
-            } else if (incMatch && incMatch.id === chosen.id) {
-              // Safe metadata enrichment only when exercise ID matches
-              if (!chosen.progressionBadge && incMatch.progressionBadge) chosen.progressionBadge = incMatch.progressionBadge;
-              if (chosen.isProgression == null && incMatch.isProgression != null) chosen.isProgression = incMatch.isProgression;
-              if (!chosen.targetRpe && incMatch.targetRpe) chosen.targetRpe = incMatch.targetRpe;
-            }
-    
-            if (chosen && chosen.id) seenActiveIds.add(chosen.id);
-            if (chosen && (chosen.swappedFrom || chosen.id)) seenOriginIds.add(chosen.swappedFrom || chosen.id);
-            return chosen;
-          });
-    
-          incItems.forEach(incIt => {
-            if (!incIt || !incIt.id) return;
-            const origId = incIt.swappedFrom || incIt.id;
-            if (incIt.isExtra && !seenActiveIds.has(incIt.id) && !seenOriginIds.has(origId)) {
-              seenActiveIds.add(incIt.id);
-              seenOriginIds.add(origId);
-              mergedItems.push(Object.assign({}, incIt));
-            }
-          });
+          const mergedItems = mergeRoutineSlotList(curRoutine.items, incItems);
+          const localStretches = Array.isArray(curRoutine.stretchItems) ? curRoutine.stretchItems : null;
+          const incStretches = Array.isArray(data.todayRoutine.stretchItems) ? data.todayRoutine.stretchItems : null;
+          const mergedStretches =
+            localStretches && localStretches.length > 0
+              ? mergeRoutineSlotList(localStretches, incStretches || [])
+              : incStretches
+                ? incStretches.map(it => (it ? Object.assign({}, it) : it))
+                : undefined;
     
           state.todayRoutine = Object.assign({}, data.todayRoutine, curRoutine, {
-            items: mergedItems
+            items: mergedItems,
+            ...(mergedStretches !== undefined ? { stretchItems: mergedStretches } : {})
           });
         }
       }
@@ -11865,12 +12239,14 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
       let guidePlaying = false;
       let activeGuideEx = null;
       let swapTargetIdx = 0;
+      let swapScope = "strength";
       let swapTabMode = "home";
       let swapReason = "variation";
       let swapReasonManual = false;
       let quickAddRecMode = "body_map";
       let quickAddSelectedRegion = "chest";
       let quickAddBodyTypeFilter = "all"; // "all" | "strength" | "stretch"
+      let quickAddTargetScope = null; // null | "strength" | "stretch"
       let quickAddSearchQuery = "";
       let quickAddSelectedId = null;
       let quickAddSelectedReason = "부위 그림 선택";
@@ -12137,17 +12513,26 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
               renderGuideModalBody();
               onRenderAll();
             } else if (act === "jump-today") {
-              const targetIdx = store.addExerciseToTodayRoutine(ex.id);
+              const isStretchEx = isWarmupOrStretch(ex);
+              const nextTab = isStretchEx ? "stretch" : "today";
+              const nextScope = isStretchEx ? "stretch" : "strength";
+              const targetIdx = store.addExerciseToTodayRoutine(ex.id, { scope: nextScope });
               closeGuideModal();
               if (targetIdx >= 0) {
                 const prevTab = store.state.activeTab;
-                const prevScreen = store.state.todayScreen;
-                store.state.activeTab = "today";
-                store.state.todayScreen = "card";
-                store.state.todayCardIndex = targetIdx;
+                const prevScreen = isStretchEx ? store.state.stretchScreen : store.state.todayScreen;
+                store.state.activeTab = nextTab;
+                store.state.cardScope = nextScope;
+                if (isStretchEx) {
+                  store.state.stretchScreen = "card";
+                  store.state.stretchCardIndex = targetIdx;
+                } else {
+                  store.state.todayScreen = "card";
+                  store.state.todayCardIndex = targetIdx;
+                }
                 if (uiHistory) {
-                  if (prevTab !== "today") uiHistory.clearTag("tab");
-                  if (prevScreen !== "card" || prevTab !== "today") uiHistory.push("card");
+                  if (prevTab !== nextTab) uiHistory.clearTag("tab");
+                  if (prevScreen !== "card" || prevTab !== nextTab) uiHistory.push("card");
                 }
                 store.persistState();
                 sync.scheduleAutoPush(600);
@@ -12206,20 +12591,31 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     
       function moveToNextIncompleteExercise() {
         const state = store.state;
-        const items = store.getTodayRoutineExercises();
+        const scope = typeof store.getActiveCardScope === "function" ? store.getActiveCardScope() : "strength";
+        const items = typeof store.getCardExercises === "function" ? store.getCardExercises(scope) : store.getTodayRoutineExercises();
+        const curIdx = typeof store.getActiveCardIndex === "function" ? store.getActiveCardIndex(scope) : state.todayCardIndex;
         const isPending = item => {
           const r = store.getRecord(item);
           return !r.isCompleted && !r.skipped;
         };
-        const nextIdx = items.findIndex((item, i) => i > state.todayCardIndex && isPending(item));
+        const nextIdx = items.findIndex((item, i) => i > curIdx && isPending(item));
         if (nextIdx !== -1) {
-          state.todayCardIndex = nextIdx;
+          if (typeof store.setActiveCardIndex === "function") store.setActiveCardIndex(nextIdx, scope);
+          else state.todayCardIndex = nextIdx;
           onRenderAll();
         } else {
           const firstIncomplete = items.findIndex(isPending);
           if (firstIncomplete !== -1) {
-            state.todayCardIndex = firstIncomplete;
+            if (typeof store.setActiveCardIndex === "function") store.setActiveCardIndex(firstIncomplete, scope);
+            else state.todayCardIndex = firstIncomplete;
             onRenderAll();
+          } else if (scope === "stretch") {
+            if (uiHistory && state.stretchScreen === "card") {
+              uiHistory.pop("card");
+            }
+            state.stretchScreen = "dashboard";
+            onRenderAll();
+            showToast("🎉 오늘 스트레칭·이완을 모두 완료했습니다! 고생하셨습니다!");
           } else {
             if (uiHistory && state.todayScreen === "card") {
               uiHistory.replace("card", "reportModal");
@@ -12345,9 +12741,9 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         const dislikedSet = new Set(getAllDislikedIds());
         const q = (quickAddSearchQuery || "").trim().toLowerCase();
     
-        let filtered = allEx;
+        let filtered = quickAddTargetScope === "stretch" ? allEx.filter(x => isWarmupOrStretch(x)) : allEx;
         if (q) {
-          filtered = allEx.filter(
+          filtered = filtered.filter(
             ex =>
               (ex.name || "").toLowerCase().includes(q) ||
               (ex.targetMuscle || "").toLowerCase().includes(q) ||
@@ -12358,7 +12754,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     
         const sortedEx = filtered.slice().sort((a, b) => Number(dislikedSet.has(a.id)) - Number(dislikedSet.has(b.id)));
         if (countEl) {
-          countEl.textContent = q ? `검색 ${sortedEx.length}/${allEx.length}종` : `전체 ${allEx.length}종`;
+          countEl.textContent = q ? `검색 ${sortedEx.length}/${filtered.length}종` : `전체 ${sortedEx.length}종`;
         }
     
         if (!sortedEx.length) {
@@ -12366,9 +12762,12 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           return [];
         }
     
+        const todayCombined =
+          typeof store.getAllTodayCombinedExercises === "function"
+            ? store.getAllTodayCombinedExercises()
+            : store.getTodayRoutineExercises();
         const doneTodayIds = new Set(
-          store
-            .getTodayRoutineExercises()
+          todayCombined
             .filter(x => store.getRecord(x).isCompleted)
             .map(x => x.id)
         );
@@ -12451,7 +12850,12 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
             ? store.state.bodyCondition.painAreas
             : [];
         const disliked = getAllDislikedIds();
-        const routineItems = store.getTodayRoutineExercises();
+        const routineItems =
+          quickAddTargetScope === "stretch" && typeof store.getTodayStretchExercises === "function"
+            ? store.getTodayStretchExercises()
+            : typeof store.getTodayStrengthExercises === "function"
+              ? store.getTodayStrengthExercises()
+              : store.getTodayRoutineExercises();
         const metrics = store.refreshMetrics();
         const routineMode = store.getRoutineEffectiveMode ? store.getRoutineEffectiveMode() : "home";
         const isBodyMapMode = quickAddRecMode === "body_map";
@@ -12613,9 +13017,10 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
       }
     
       function openQuickAddModal(preselectExId = null, options = {}) {
+        quickAddTargetScope = (options && options.targetScope) || null;
         quickAddRecMode = (options && options.initialMode) || "body_map";
-        quickAddBodyTypeFilter = "all";
-        quickAddSelectedRegion = pickSmartDefaultRegion(store.refreshMetrics());
+        quickAddBodyTypeFilter = (options && options.initialBodyTypeFilter) || (quickAddTargetScope === "stretch" ? "stretch" : "all");
+        quickAddSelectedRegion = quickAddTargetScope === "stretch" ? "lats" : pickSmartDefaultRegion(store.refreshMetrics());
         quickAddSearchQuery = "";
         const searchInput = document.getElementById("quickAddSearchInput");
         if (searchInput) searchInput.value = "";
@@ -12668,7 +13073,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
       }
     
       function renderSwapModalBody() {
-        const items = store.getTodayRoutineExercises();
+        const items = typeof store.getCardExercises === "function" ? store.getCardExercises(swapScope) : store.getTodayRoutineExercises();
         const ex = items[swapTargetIdx];
         if (!ex) return;
     
@@ -12735,21 +13140,23 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         listWrap.querySelectorAll("[data-swap-pick]").forEach(btn => {
           btn.addEventListener("click", () => {
             const altId = btn.dataset.swapPick;
-            const ok = store.replaceTodayRoutineExercise(swapTargetIdx, altId, swapReason);
+            const ok = store.replaceTodayRoutineExercise(swapTargetIdx, altId, swapReason, swapScope);
             closeSwapModal();
             if (ok) {
               if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
               sync.scheduleAutoPush(300);
               onRenderAll();
-              const updated = store.getTodayRoutineExercises()[swapTargetIdx];
+              const curItems = typeof store.getCardExercises === "function" ? store.getCardExercises(swapScope) : store.getTodayRoutineExercises();
+              const updated = curItems[swapTargetIdx];
               showToast(`🔄 [${(updated && updated.name) || altId}](으)로 교체되었습니다.`);
             }
           });
         });
       }
     
-      function openSwapModal(cardIdx) {
-        const items = store.getTodayRoutineExercises();
+      function openSwapModal(cardIdx, scope = null) {
+        swapScope = scope || (typeof store.getActiveCardScope === "function" ? store.getActiveCardScope() : "strength");
+        const items = typeof store.getCardExercises === "function" ? store.getCardExercises(swapScope) : store.getTodayRoutineExercises();
         const ex = items[cardIdx];
         if (!ex) return;
         swapTargetIdx = cardIdx;
@@ -13087,16 +13494,28 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           const weightVal = Number(document.getElementById("quickAddWeight")?.value);
           const weightKg = Number.isNaN(weightVal) || weightVal <= 0 ? 0 : weightVal;
           const reasonName = quickAddSelectedReason || "맞춤 추천";
-          const wasCompletedToday = store.getTodayRoutineExercises().some(x => x.id === exId && store.getRecord(x).isCompleted);
+          const addedExMeta = getAllExercises(store.state.customExercises).find(x => x.id === exId);
+          const isStretchTarget = quickAddTargetScope === "stretch" || (!quickAddTargetScope && addedExMeta && isWarmupOrStretch(addedExMeta));
+          const targetScope = isStretchTarget ? "stretch" : "strength";
+          const targetTab = isStretchTarget ? "stretch" : "today";
+          const targetList =
+            targetScope === "stretch" && typeof store.getTodayStretchExercises === "function"
+              ? store.getTodayStretchExercises()
+              : typeof store.getTodayStrengthExercises === "function"
+                ? store.getTodayStrengthExercises()
+                : store.getTodayRoutineExercises();
+          const wasCompletedToday = targetList.some(x => x.id === exId && store.getRecord(x).isCompleted);
           const idx = store.addExerciseToTodayRoutine(exId, {
             sets,
             reps,
             weightKg,
             isExtra: true,
             extraReason: reasonName,
-            appendBonus: wasCompletedToday
+            appendBonus: wasCompletedToday,
+            scope: targetScope
           });
-          const wasCard = store.state.todayScreen === "card" && store.state.activeTab === "today";
+          const activeScreen = isStretchTarget ? store.state.stretchScreen : store.state.todayScreen;
+          const wasCard = activeScreen === "card" && store.state.activeTab === targetTab;
           if (wasCard) {
             closeQuickAddModal();
           } else {
@@ -13104,11 +13523,21 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
             if (uiHistory && idx >= 0) uiHistory.replace("quickAddModal", "card");
           }
           if (idx >= 0) {
-            const added = store.getTodayRoutineExercises()[idx];
+            const nextList =
+              typeof store.getCardExercises === "function"
+                ? store.getCardExercises(targetScope)
+                : store.getTodayRoutineExercises();
+            const added = nextList[idx];
             const unit = added && isWarmupOrStretch(added) ? "라운드" : "세트";
-            store.state.activeTab = "today";
-            store.state.todayScreen = "card";
-            store.state.todayCardIndex = idx;
+            store.state.activeTab = targetTab;
+            store.state.cardScope = targetScope;
+            if (isStretchTarget) {
+              store.state.stretchScreen = "card";
+              store.state.stretchCardIndex = idx;
+            } else {
+              store.state.todayScreen = "card";
+              store.state.todayCardIndex = idx;
+            }
             if (sync && typeof sync.commitTodayHistory === "function") {
               sync.commitTodayHistory();
             } else {
@@ -13165,7 +13594,8 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         document.querySelectorAll("#swapModal [data-swap-mode]").forEach(btn => {
           btn.addEventListener("click", () => {
             swapTabMode = btn.dataset.swapMode;
-            const ex = store.getTodayRoutineExercises()[swapTargetIdx];
+            const curItems = typeof store.getCardExercises === "function" ? store.getCardExercises(swapScope) : store.getTodayRoutineExercises();
+            const ex = curItems[swapTargetIdx];
             if (!swapReasonManual && ex && ex.mode !== swapTabMode && swapReason !== "pain") {
               swapReason = "gym_switch";
             }
@@ -13344,7 +13774,9 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     
     function renderDashboard({ store, sync, onRenderAll, onSelectExercise, showToast }) {
       const state = store.state;
-      const items = store.getTodayRoutineExercises();
+      const items = typeof store.getTodayStrengthExercises === "function"
+        ? store.getTodayStrengthExercises()
+        : store.getTodayRoutineExercises();
       const activeItems = items.filter(ex => !store.getRecord(ex).skipped);
       const totalSets = activeItems.reduce((acc, ex) => acc + store.getRecord(ex).sets.length, 0);
       const doneSets = activeItems.reduce((acc, ex) => acc + store.getRecord(ex).sets.filter(s => s.done).length, 0);
@@ -13374,7 +13806,10 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           hero.reason ||
           (hero.focus ? `타깃: ${hero.focus}` : "오늘 컨디션에 맞춘 추천 루틴입니다.");
         if (noteEl) noteEl.textContent = noteText.startsWith("※") ? noteText : `※ ${noteText}`;
-        if (timeEl) timeEl.textContent = `⏱️ 약 ${hero.estimatedMinutes || 30}분`;
+        const estMins = typeof store.getStrengthEstimatedMinutes === "function"
+          ? store.getStrengthEstimatedMinutes()
+          : (hero.estimatedMinutes || 30);
+        if (timeEl) timeEl.textContent = `⏱️ 약 ${estMins}분`;
         if (badgeEl) badgeEl.textContent = `⭐ ${hero.mode === "gym" ? "헬스장 머신" : "홈트레이닝"} · ${hero.date || state.sessionDate}`;
       }
     
@@ -13467,7 +13902,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           bulkPainBtn.textContent = `🩹 ${painAreas.join("·")} 부담 종목 ${painMatchCount}개 한 번에 대체하기`;
           bulkPainBtn.classList.remove("hidden");
           bulkPainBtn.onclick = () => {
-            const replaced = store.bulkReplacePainExercises(painAreas);
+            const replaced = store.bulkReplacePainExercises(painAreas, "strength");
             if (replaced > 0) {
               if (sync) sync.scheduleAutoPush(300);
               if (onRenderAll) onRenderAll();
@@ -13616,7 +14051,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           e.stopPropagation();
           const idx = Number(btn.dataset.dashMove);
           const dir = Number(btn.dataset.dir);
-          if (store.reorderTodayRoutineExercise && store.reorderTodayRoutineExercise(idx, dir) >= 0) {
+          if (store.reorderTodayRoutineExercise && store.reorderTodayRoutineExercise(idx, dir, "strength") >= 0) {
             if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
             if (sync) sync.scheduleAutoPush(400);
             if (onRenderAll) onRenderAll();
@@ -13628,7 +14063,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         btn.addEventListener("click", e => {
           e.stopPropagation();
           const idx = Number(btn.dataset.dashSkip);
-          const res = store.toggleSkipTodayExercise && store.toggleSkipTodayExercise(idx);
+          const res = store.toggleSkipTodayExercise && store.toggleSkipTodayExercise(idx, "strength");
           if (res) {
             if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
             if (sync) sync.scheduleAutoPush(300);
@@ -13644,8 +14079,8 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         btn.addEventListener("click", e => {
           e.stopPropagation();
           const idx = Number(btn.dataset.dashRemoveIdx);
-          const target = store.getTodayRoutineExercises()[idx];
-          if (store.removeExtraExercise && store.removeExtraExercise(idx)) {
+          const target = (typeof store.getTodayStrengthExercises === "function" ? store.getTodayStrengthExercises() : store.getTodayRoutineExercises())[idx];
+          if (store.removeExtraExercise && store.removeExtraExercise(idx, "strength")) {
             if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
             if (sync) sync.scheduleAutoPush(300);
             if (onRenderAll) onRenderAll();
@@ -13659,11 +14094,11 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           e.stopPropagation();
           const idx = Number(btn.dataset.dashAltIdx);
           const altId = btn.dataset.altId;
-          if (store.replaceTodayRoutineExercise(idx, altId)) {
+          if (store.replaceTodayRoutineExercise(idx, altId, "pain", "strength")) {
             if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
             if (sync) sync.scheduleAutoPush(300);
             if (onRenderAll) onRenderAll();
-            const replaced = store.getTodayRoutineExercises()[idx];
+            const replaced = (typeof store.getTodayStrengthExercises === "function" ? store.getTodayStrengthExercises() : store.getTodayRoutineExercises())[idx];
             if (showToast) showToast(`🩹 ${(replaced && replaced.name) || altId}(으)로 안전 대체되었습니다.`);
           }
         });
@@ -13675,6 +14110,226 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     }
     
     __exp.renderDashboard = renderDashboard;
+    
+  };
+
+  __mods["js/ui/stretchTab.mjs"] = function(__req, __exp) {
+    /**
+     * Dedicated Tab — Stretching, SMR & Mobility Routine Renderer.
+     */
+    const { getKoreanDateTitle, getWorkoutDateStr } = __req("js/date.mjs");
+    const { getTrainingProfile, renderExerciseThumbHtml } = __req("js/data.mjs");
+    
+    let editStretchOrderMode = false;
+    
+    function escStretchHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+    
+    function renderStretchTab({ store, sync, modals, uiHistory = null, onRenderAll, onSelectStretchExercise, showToast }) {
+      const container = document.getElementById("viewStretchDashboard");
+      if (!container) return;
+    
+      const state = store.state;
+      const items = store.getTodayStretchExercises();
+      const isDefaultFallback = typeof store.isUsingDefaultStretchFallback === "function" && store.isUsingDefaultStretchFallback();
+      const activeItems = items.filter(ex => !store.getRecord(ex).skipped);
+      const doneExercises = activeItems.filter(ex => store.getRecord(ex).isCompleted).length;
+      const totalRounds = activeItems.reduce((acc, ex) => acc + store.getRecord(ex).sets.length, 0);
+      const doneRounds = activeItems.reduce((acc, ex) => acc + store.getRecord(ex).sets.filter(s => s.done).length, 0);
+      const pct = totalRounds > 0 ? Math.round((doneRounds / totalRounds) * 100) : 0;
+    
+      let ctaLabel = "🧘 스트레칭 시작하기";
+      if (activeItems.length > 0 && doneExercises === activeItems.length) {
+        ctaLabel = "🎉 오늘 스트레칭 완료! (다시 보기)";
+      } else if (doneRounds > 0) {
+        ctaLabel = `▶ 이어서 하기 (${doneExercises}/${activeItems.length})`;
+      }
+    
+      container.innerHTML = `
+        <div class="row-between" style="padding: 4px 4px 0; gap: 8px; flex-wrap: wrap;">
+          <div>
+            <div style="font-size: 12.5px; color: #38bdf8; font-weight: 800; letter-spacing: 0.4px;">${getKoreanDateTitle(state.sessionDate || getWorkoutDateStr())}</div>
+            <div class="title-large">스트레칭 &amp; 이완</div>
+          </div>
+          <span class="badge badge-cyan tabular-nums" style="font-size: 11px; padding: 5px 10px;">
+            🧘 ${doneExercises} / ${activeItems.length} 완료 (${pct}%)
+          </span>
+        </div>
+    
+        <div class="card-surface stretch-hero-card stack-2">
+          <div class="row-between" style="gap: 8px; flex-wrap: wrap;">
+            <span class="badge badge-cyan">허리·거북목·가동성 케어</span>
+            <span class="badge badge-muted" style="font-size: 10px;">RPE · sTSS 집계 제외</span>
+          </div>
+          <div style="font-size: 13px; color: var(--text-soft); line-height: 1.45;">
+            ${
+              isDefaultFallback
+                ? "💡 배정된 스트레칭이 없어 오늘의 허리·거북목 케어 로테이션 2종을 기본 추천합니다."
+                : "💡 오늘 배정된 스트레칭·폼롤러 종목입니다. 근력 피로도에 섞이지 않고 별도로 기록됩니다."
+            }
+          </div>
+          <div class="unified-progress-track" style="height: 6px;">
+            <div class="unified-progress-fill" style="width: ${pct}%; background: linear-gradient(90deg, #38bdf8, #22d3ee);"></div>
+          </div>
+          <button id="stretchCtaBtn" type="button" class="btn-tap btn-primary" style="height: 44px; background: linear-gradient(135deg, #38bdf8, #0ea5e9); color: #09131c;">
+            ${ctaLabel}
+          </button>
+        </div>
+    
+        <div class="stack-2" style="margin-top: 2px;">
+          <div class="row-between" style="padding: 0 4px;">
+            <span style="font-size: 13px; font-weight: 900; color: var(--text-soft);">이완·가동성 종목</span>
+            <button id="stretchEditOrderBtn" type="button" class="btn-tap badge ${editStretchOrderMode ? "badge-cyan" : "badge-muted"} dash-tool-chip">
+              ${editStretchOrderMode ? "✓ 순서 편집 완료" : "↕ 순서·스킵"}
+            </button>
+          </div>
+    
+          <div id="stretchRoutineList" class="stack-2">
+            ${items
+              .map((ex, idx) => {
+                const rec = store.getRecord(ex);
+                const isDone = rec.isCompleted;
+                const isSkipped = !!rec.skipped;
+                const doneCount = rec.sets.filter(s => s.done).length;
+                const totalCount = rec.sets.length;
+                const profile = getTrainingProfile(ex);
+                const curSet = rec.sets.find(s => !s.done) || rec.sets[0] || {};
+                const r = curSet.reps || ex.defaultReps || "30초";
+                const specMeta = `🧘 이완 · ${totalCount}라운드 × ${r} · 호흡/전환 ${profile.defaultRestSec}초`;
+    
+                let badgeHtml = `<span class="badge badge-cyan">이완 ${totalCount}R</span>`;
+                if (isSkipped) {
+                  badgeHtml = `<span class="badge badge-muted">⏭ 스킵</span>`;
+                } else if (isDone) {
+                  badgeHtml = `<span class="badge badge-lime">완료 · 🧘 이완</span>`;
+                } else if (doneCount > 0) {
+                  badgeHtml = `<span class="badge badge-amber">${doneCount}/${totalCount}라운드</span>`;
+                }
+    
+                const editControlsHtml = editStretchOrderMode
+                  ? `
+                    <div class="dash-edit-actions">
+                      <button type="button" class="btn-tap dash-mini-ctrl-btn" data-stretch-move="${idx}" data-dir="-1" ${idx === 0 ? "disabled" : ""} aria-label="위로 이동">▲</button>
+                      <button type="button" class="btn-tap dash-mini-ctrl-btn" data-stretch-move="${idx}" data-dir="1" ${idx === items.length - 1 ? "disabled" : ""} aria-label="아래로 이동">▼</button>
+                      ${
+                        !isDone
+                          ? `<button type="button" class="btn-tap dash-mini-ctrl-btn" data-stretch-skip="${idx}" style="${isSkipped ? "border-color:rgba(56,189,248,0.45); color:#38bdf8;" : ""}">${isSkipped ? "↺" : "⏭"}</button>`
+                          : ""
+                      }
+                    </div>
+                  `
+                  : "";
+    
+                return `
+                  <div class="card-surface row-between dash-card-item stretch-card-item ${isDone ? "done" : ""} ${isSkipped ? "is-skipped" : ""}" data-stretch-idx="${idx}">
+                    <div class="row-gap" style="gap:9px; min-width:0; flex:1;">
+                      <span class="step-chip ${isDone ? "done" : ""}" style="width:26px; height:26px; font-size:11.5px; flex-shrink:0;">${isSkipped ? "⏭" : isDone ? "✓" : idx + 1}</span>
+                      ${renderExerciseThumbHtml(ex, "dash")}
+                      <div style="min-width:0; flex:1;">
+                        <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+                          <span style="font-size:14px; font-weight:800; color:${isSkipped ? "var(--text-muted)" : "#ffffff"}; line-height:1.25; ${isSkipped ? "text-decoration:line-through;" : ""}">${escStretchHtml(ex.name)}</span>
+                          ${ex.isExtra ? `<span class="badge-extra-mini">⚡ 추가</span>` : ""}
+                        </div>
+                        <div style="font-size:11px; color:var(--text-muted); margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                          <span style="color:#7dd3fc; font-weight:700;">${specMeta}</span> · ${escStretchHtml(ex.targetMuscle)}
+                        </div>
+                        ${ex.reason ? `<div class="dash-reason-line" style="color:#7dd3fc;">🎯 ${escStretchHtml(ex.reason)}</div>` : ""}
+                      </div>
+                    </div>
+                    <div style="flex-shrink:0; margin-left:6px; display:flex; align-items:center; gap:5px;">
+                      ${editControlsHtml || badgeHtml}
+                      ${ex.isExtra && !isDone ? `<button type="button" class="btn-tap dash-extra-remove-btn" data-stretch-remove-idx="${idx}" aria-label="${escStretchHtml(ex.name)} 삭제" title="추가 스트레칭 삭제">✕</button>` : ""}
+                    </div>
+                  </div>
+                `;
+              })
+              .join("")}
+          </div>
+    
+          <button id="stretchBottomAddBtn" type="button" class="btn-tap btn-secondary" style="height: 42px; width: 100%; border-style: dashed; border-color: rgba(56,189,248,0.45); color: #7dd3fc; font-size: 13px;">
+            ➕ 스트레칭·폼롤러 종목 추가 / 교체
+          </button>
+        </div>
+      `;
+    
+      document.getElementById("stretchCtaBtn")?.addEventListener("click", () => {
+        const firstPending = items.findIndex(e => {
+          const r = store.getRecord(e);
+          return !r.isCompleted && !r.skipped;
+        });
+        if (onSelectStretchExercise) {
+          onSelectStretchExercise(firstPending !== -1 ? firstPending : 0);
+        }
+      });
+    
+      document.getElementById("stretchEditOrderBtn")?.addEventListener("click", () => {
+        editStretchOrderMode = !editStretchOrderMode;
+        renderStretchTab({ store, sync, modals, uiHistory, onRenderAll, onSelectStretchExercise, showToast });
+      });
+    
+      document.getElementById("stretchBottomAddBtn")?.addEventListener("click", () => {
+        if (modals && typeof modals.openQuickAddModal === "function") {
+          modals.openQuickAddModal(null, { initialMode: "body_map", initialBodyTypeFilter: "stretch", targetScope: "stretch" });
+        }
+      });
+    
+      container.querySelectorAll("[data-stretch-move]").forEach(btn => {
+        btn.addEventListener("click", e => {
+          e.stopPropagation();
+          const idx = Number(btn.dataset.stretchMove);
+          const dir = Number(btn.dataset.dir);
+          if (store.reorderTodayRoutineExercise && store.reorderTodayRoutineExercise(idx, dir, "stretch") >= 0) {
+            if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
+            if (sync) sync.scheduleAutoPush(400);
+            if (onRenderAll) onRenderAll();
+          }
+        });
+      });
+    
+      container.querySelectorAll("[data-stretch-skip]").forEach(btn => {
+        btn.addEventListener("click", e => {
+          e.stopPropagation();
+          const idx = Number(btn.dataset.stretchSkip);
+          const res = store.toggleSkipTodayExercise && store.toggleSkipTodayExercise(idx, "stretch");
+          if (res) {
+            if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
+            if (sync) sync.scheduleAutoPush(300);
+            if (onRenderAll) onRenderAll();
+            if (showToast) {
+              showToast(res.skipped ? `⏭ [${res.ex.name}] 오늘 스트레칭에서 스킵되었습니다.` : `↺ [${res.ex.name}] 스킵이 해제되었습니다.`);
+            }
+          }
+        });
+      });
+    
+      container.querySelectorAll("[data-stretch-remove-idx]").forEach(btn => {
+        btn.addEventListener("click", e => {
+          e.stopPropagation();
+          const idx = Number(btn.dataset.stretchRemoveIdx);
+          const target = items[idx];
+          if (store.removeExtraExercise && store.removeExtraExercise(idx, "stretch")) {
+            if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
+            if (sync) sync.scheduleAutoPush(300);
+            if (onRenderAll) onRenderAll();
+            if (showToast) showToast(`🗑️ [${(target && target.name) || "추가 스트레칭"}] 삭제되었습니다.`);
+          }
+        });
+      });
+    
+      container.querySelectorAll(".stretch-card-item").forEach(card => {
+        card.addEventListener("click", () => {
+          const idx = Number(card.dataset.stretchIdx);
+          if (onSelectStretchExercise) onSelectStretchExercise(idx);
+        });
+      });
+    }
+    
+    __exp.renderStretchTab = renderStretchTab;
     
   };
 
@@ -13887,6 +14542,27 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
       let warmupAutoFlow = false;
       let autoFlowWaitNext = null; // { exerciseId, sec, bilateral }
     
+      function getScope() {
+        return typeof store.getActiveCardScope === "function" ? store.getActiveCardScope() : "strength";
+      }
+      function getScopedItems(scope = getScope()) {
+        return typeof store.getCardExercises === "function"
+          ? store.getCardExercises(scope)
+          : store.getTodayRoutineExercises();
+      }
+      function getScopedIndex(scope = getScope()) {
+        return typeof store.getActiveCardIndex === "function"
+          ? store.getActiveCardIndex(scope)
+          : (store.state.todayCardIndex || 0);
+      }
+      function setScopedIndex(idx, scope = getScope()) {
+        if (typeof store.setActiveCardIndex === "function") {
+          return store.setActiveCardIndex(idx, scope);
+        }
+        store.state.todayCardIndex = idx;
+        return idx;
+      }
+    
       function renderUnifiedDockInner(ex, timedSec, isStretch, isBilateral, useBilateralTimer) {
         const t = timerCtrl.timer;
         const wt = workTimerCtrl ? workTimerCtrl.workTimer : null;
@@ -13975,9 +14651,16 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
       }
     
       function renderCardStepBar() {
-        const items = store.getTodayRoutineExercises();
+        const scope = getScope();
+        const items = getScopedItems(scope);
+        const activeIdx = getScopedIndex(scope);
         const stepBar = document.getElementById("cardStepBar");
         if (!stepBar) return;
+    
+        const backBtn = document.getElementById("cardBackBtn");
+        if (backBtn) {
+          backBtn.textContent = scope === "stretch" ? "← 스트레칭" : "← 미션";
+        }
     
         stepBar.innerHTML = `
           <div class="step-bar-inner">
@@ -13986,7 +14669,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
                 const rec = store.getRecord(ex);
                 const isDone = rec.isCompleted;
                 const isSkipped = !!rec.skipped;
-                const isCurrent = idx === store.state.todayCardIndex;
+                const isCurrent = idx === activeIdx;
                 return `
                   <button type="button" class="btn-tap step-chip ${isCurrent ? "active" : ""} ${isDone && !isCurrent ? "done" : ""}" data-step-idx="${idx}" style="${isSkipped && !isCurrent ? "opacity:0.45;" : ""}">
                     ${isSkipped && !isCurrent ? "⏭" : isDone && !isCurrent ? "✓" : idx + 1}
@@ -13999,23 +14682,24 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     
         stepBar.querySelectorAll(".step-chip").forEach(chip => {
           chip.addEventListener("click", () => {
-            store.state.todayCardIndex = Number(chip.dataset.stepIdx);
+            setScopedIndex(Number(chip.dataset.stepIdx), scope);
             onRenderAll();
           });
         });
     
         const prevBtn = document.getElementById("cardPrevBtn");
         const nextBtn = document.getElementById("cardNextBtn");
-        if (prevBtn) prevBtn.disabled = store.state.todayCardIndex <= 0;
-        if (nextBtn) nextBtn.disabled = store.state.todayCardIndex >= items.length - 1;
+        if (prevBtn) prevBtn.disabled = activeIdx <= 0;
+        if (nextBtn) nextBtn.disabled = activeIdx >= items.length - 1;
       }
     
       function renderFocusedCard() {
-        const items = store.getTodayRoutineExercises();
+        const scope = getScope();
+        const items = getScopedItems(scope);
         if (!items.length) return;
-        if (store.state.todayCardIndex >= items.length) store.state.todayCardIndex = 0;
+        const activeIdx = getScopedIndex(scope);
     
-        const ex = items[store.state.todayCardIndex] || items[0];
+        const ex = items[activeIdx] || items[0];
         const rec = store.getRecord(ex);
         const enriched = ENRICHED_DB[ex.id] || null;
         const media = getGuideMedia(ex.id);
@@ -14485,9 +15169,13 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
               if (cardStepIdx < 0) cardStepIdx = 0;
               renderFocusedCard();
               cardAutoPlayTimer = setInterval(() => {
-                const curItems = store.getTodayRoutineExercises();
-                const curEx = curItems[store.state.todayCardIndex];
-                if (!curEx || curEx.id !== ex.id || store.state.todayScreen !== "card" || store.state.activeTab !== "today") {
+                const curScope = getScope();
+                const curItems = getScopedItems(curScope);
+                const curEx = curItems[getScopedIndex(curScope)];
+                const inCardView =
+                  (store.state.activeTab === "today" && store.state.todayScreen === "card") ||
+                  (store.state.activeTab === "stretch" && store.state.stretchScreen === "card");
+                if (!curEx || curEx.id !== ex.id || !inCardView) {
                   stopCardGuideAutoPlay();
                   return;
                 }
@@ -14626,7 +15314,8 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
                 renderFocusedCard();
                 showToast(rec.sets[sIdx].done ? `✅ ${sIdx + 1}세트 체크` : `↺ ${sIdx + 1}세트 되돌림`);
               } else if (act === "unskip-card") {
-                store.toggleSkipTodayExercise(store.state.todayCardIndex);
+                const curScope = getScope();
+                store.toggleSkipTodayExercise(getScopedIndex(curScope), curScope);
                 if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
                 sync.scheduleAutoPush(300);
                 onRenderAll();
@@ -14709,7 +15398,8 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
                 showToast(store.state.autoCompleteWorkTimer ? "⚡ 수행 타이머 0초 시 자동 세트 체크 켜짐" : "수동 확인 후 세트 체크 모드");
               } else if (act === "open-swap-sheet") {
                 if (modals && typeof modals.openSwapModal === "function") {
-                  modals.openSwapModal(store.state.todayCardIndex);
+                  const curScope = getScope();
+                  modals.openSwapModal(getScopedIndex(curScope), curScope);
                 }
               } else if (act === "toggle-rpe-quick") {
                 const val = Number(el.dataset.rpeVal);
@@ -14734,28 +15424,32 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
                 renderFocusedCard();
                 showToast(isNowDisliked ? `👎 [${ex.name}] 비선호로 체크됨 (이후 추천 후순위)` : `↺ [${ex.name}] 비선호 해제됨`);
               } else if (act === "undo-swap") {
-                if (store.undoRoutineSwap(store.state.todayCardIndex)) {
+                const curScope = getScope();
+                const curIdx = getScopedIndex(curScope);
+                if (store.undoRoutineSwap(curIdx, curScope)) {
                   if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
                   sync.scheduleAutoPush(300);
                   onRenderAll();
-                  const reverted = store.getTodayRoutineExercises()[store.state.todayCardIndex];
+                  const reverted = getScopedItems(curScope)[curIdx];
                   showToast(`↩ [${(reverted && reverted.name) || "원래 종목"}]으로 복구되었습니다.`);
                 }
               } else if (act === "switch-alt") {
                 const altId = el.dataset.altId;
-                const itemsList = store.getTodayRoutineExercises();
+                const curScope = getScope();
+                const itemsList = getScopedItems(curScope);
+                const curIdx = getScopedIndex(curScope);
                 const targetIdx = itemsList.findIndex(x => x.id === altId);
                 if (targetIdx !== -1) {
-                  store.state.todayCardIndex = targetIdx;
+                  setScopedIndex(targetIdx, curScope);
                   onRenderAll();
                   showToast(`🩹 ${itemsList[targetIdx].name}(으)로 이동했습니다.`);
                 } else {
-                  const ok = store.replaceTodayRoutineExercise(store.state.todayCardIndex, altId, "pain");
+                  const ok = store.replaceTodayRoutineExercise(curIdx, altId, "pain", curScope);
                   if (ok) {
                     if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
                     sync.scheduleAutoPush(500);
                     onRenderAll();
-                    const updated = store.getTodayRoutineExercises()[store.state.todayCardIndex];
+                    const updated = getScopedItems(curScope)[curIdx];
                     showToast(`🩹 ${(updated && updated.name) || altId}(으)로 대체 전환되었습니다.`);
                   } else {
                     showToast(`대체 종목(${altId}) 정보를 찾을 수 없습니다.`);
@@ -14859,8 +15553,9 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
       }
     
       function completeActiveTimedSet(exId, opts = {}) {
-        const items = store.getTodayRoutineExercises();
-        const curEx = items[store.state.todayCardIndex];
+        const scope = getScope();
+        const items = getScopedItems(scope);
+        const curEx = items[getScopedIndex(scope)];
         if (!curEx || curEx.id !== exId) return false;
         const rec = store.getRecord(curEx);
         const nextIdx = rec.sets.findIndex(s => !s.done);
@@ -14903,7 +15598,9 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         if (autoFlowWaitNext && autoFlowWaitNext.exerciseId === exId && warmupAutoFlow && workTimerCtrl) {
           const queued = autoFlowWaitNext;
           autoFlowWaitNext = null;
-          const items = store.getTodayRoutineExercises();
+          const items = typeof store.getAllTodayCombinedExercises === "function"
+            ? store.getAllTodayCombinedExercises()
+            : getScopedItems();
           const targetEx = items.find(x => x.id === queued.exerciseId);
           if (targetEx) {
             workTimerCtrl.startWithPrep(queued.sec, targetEx.name, targetEx.id, { bilateral: queued.bilateral, switchSec: 5 });
@@ -14912,8 +15609,9 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           }
         }
         readyPulseExId = exId || null;
-        const items = store.getTodayRoutineExercises();
-        const curEx = items[store.state.todayCardIndex];
+        const scope = getScope();
+        const items = getScopedItems(scope);
+        const curEx = items[getScopedIndex(scope)];
         const btn = document.getElementById("cardSetCompleteBtn");
         if (btn && curEx && (!exId || curEx.id === exId)) {
           btn.classList.add("is-ready-pulse");
@@ -14922,8 +15620,9 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
       }
     
       function onWorkTimerComplete(label, wt) {
-        const items = store.getTodayRoutineExercises();
-        const curIdx = store.state.todayCardIndex;
+        const scope = getScope();
+        const items = getScopedItems(scope);
+        const curIdx = getScopedIndex(scope);
         const curEx = items[curIdx];
         const isCurWarmup = Boolean(curEx && isWarmupOrStretch(curEx) && wt && wt.exerciseId === curEx.id);
     
@@ -14953,7 +15652,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
             const firstPending = nRec.sets.find(s => !s.done);
             const nReps = (firstPending && firstPending.reps) || nEx.defaultReps || "30초";
             const useBi = isBilateralTimedExercise(nEx, nReps) && store.state.bilateralWorkTimer !== false;
-            store.state.todayCardIndex = transition.nextIndex;
+            setScopedIndex(transition.nextIndex, scope);
             autoFlowWaitNext = { exerciseId: nEx.id, sec: transition.nextSec, bilateral: useBi };
             onRenderAll();
             timerCtrl.start(transition.waitSec, `${nEx.name} 자동 준비`, nEx.id);
@@ -14963,7 +15662,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           if (transition.action === "stop_strength_reached" && transition.nextEx) {
             warmupAutoFlow = false;
             autoFlowWaitNext = null;
-            store.state.todayCardIndex = transition.nextIndex;
+            setScopedIndex(transition.nextIndex, scope);
             onRenderAll();
             showToast("💪 본운동(근력)에 도달해 웜업 연속 재생을 자동 종료합니다.");
             return true;
@@ -14983,10 +15682,11 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
       }
     
       function navigateCardWithSwipe(direction) {
-        const items = store.getTodayRoutineExercises();
+        const scope = getScope();
+        const items = getScopedItems(scope);
         if (!items || !items.length) return;
     
-        const nextIdx = store.state.todayCardIndex + direction;
+        const nextIdx = getScopedIndex(scope) + direction;
         const cardContent = document.getElementById("cardMainContent");
     
         if (nextIdx < 0 || nextIdx >= items.length) {
@@ -15000,7 +15700,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         }
     
         if (!cardContent) {
-          store.state.todayCardIndex = nextIdx;
+          setScopedIndex(nextIdx, scope);
           renderCardStepBar();
           renderFocusedCard();
           return;
@@ -15020,7 +15720,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         cardContent.classList.add(outClass);
     
         setTimeout(() => {
-          store.state.todayCardIndex = nextIdx;
+          setScopedIndex(nextIdx, scope);
           renderCardStepBar();
           renderFocusedCard();
     
@@ -15194,7 +15894,9 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         return;
       }
     
-      const todayItems = store.getTodayRoutineExercises();
+      const todayItems = typeof store.getAllTodayCombinedExercises === "function"
+        ? store.getAllTodayCombinedExercises()
+        : store.getTodayRoutineExercises();
       const todayById = new Map(todayItems.map(x => [x.id, x]));
     
       listContainer.innerHTML = items
@@ -15282,13 +15984,30 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
             showToast(isNowDisliked ? `👎 [${ex.name}] 비선호로 설정됨` : `↺ [${ex.name}] 비선호 해제됨`);
             renderCatalog({ store, sync, modals, onRenderAll, showToast });
           } else if (act === "add-jump") {
-            const existingIdx = store.getTodayRoutineExercises().findIndex(x => x.id === ex.id);
-            if (existingIdx !== -1) {
+            const strengthItems = typeof store.getTodayStrengthExercises === "function" ? store.getTodayStrengthExercises() : store.getTodayRoutineExercises();
+            const stretchItems = typeof store.getTodayStretchExercises === "function" ? store.getTodayStretchExercises() : [];
+            const strengthIdx = strengthItems.findIndex(x => x.id === ex.id);
+            const stretchIdx = stretchItems.findIndex(x => x.id === ex.id);
+            if (stretchIdx !== -1 && (strengthIdx === -1 || getTrainingProfile(ex).isStretch)) {
+              const prevTab = store.state.activeTab;
+              const prevScreen = store.state.stretchScreen;
+              store.state.activeTab = "stretch";
+              store.state.cardScope = "stretch";
+              store.state.stretchScreen = "card";
+              store.state.stretchCardIndex = stretchIdx;
+              if (uiHistory) {
+                if (prevTab !== "stretch") uiHistory.clearTag("tab");
+                if (prevScreen !== "card" || prevTab !== "stretch") uiHistory.push("card");
+              }
+              store.persistState();
+              onRenderAll();
+            } else if (strengthIdx !== -1) {
               const prevTab = store.state.activeTab;
               const prevScreen = store.state.todayScreen;
               store.state.activeTab = "today";
+              store.state.cardScope = "strength";
               store.state.todayScreen = "card";
-              store.state.todayCardIndex = existingIdx;
+              store.state.todayCardIndex = strengthIdx;
               if (uiHistory) {
                 if (prevTab !== "today") uiHistory.clearTag("tab");
                 if (prevScreen !== "card" || prevTab !== "today") uiHistory.push("card");
@@ -15296,17 +16015,26 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
               store.persistState();
               onRenderAll();
             } else if (modals && typeof modals.openQuickAddModal === "function") {
-              modals.openQuickAddModal(ex.id);
+              modals.openQuickAddModal(ex.id, { targetScope: getTrainingProfile(ex).isStretch ? "stretch" : "strength" });
             } else {
-              const idx = store.addExerciseToTodayRoutine(ex.id);
+              const isStretchEx = getTrainingProfile(ex).isStretch;
+              const idx = store.addExerciseToTodayRoutine(ex.id, { scope: isStretchEx ? "stretch" : "strength" });
               if (idx >= 0) {
-                store.state.activeTab = "today";
-                store.state.todayScreen = "card";
-                store.state.todayCardIndex = idx;
+                if (isStretchEx) {
+                  store.state.activeTab = "stretch";
+                  store.state.cardScope = "stretch";
+                  store.state.stretchScreen = "card";
+                  store.state.stretchCardIndex = idx;
+                } else {
+                  store.state.activeTab = "today";
+                  store.state.cardScope = "strength";
+                  store.state.todayScreen = "card";
+                  store.state.todayCardIndex = idx;
+                }
                 store.persistState();
                 sync.scheduleAutoPush(600);
                 onRenderAll();
-                showToast(`🎯 [${ex.name}] 오늘 미션에서 바로 시작합니다!`);
+                showToast(`🎯 [${ex.name}] 바로 시작합니다!`);
               }
             }
           } else if (act === "delete-custom") {
@@ -15915,6 +16643,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     const { showToast, updateSyncBadge, setSyncStatusMsg } = __req("js/ui/toast.mjs");
     const { createModalController } = __req("js/ui/modals.mjs");
     const { renderDashboard } = __req("js/ui/dashboard.mjs");
+    const { renderStretchTab } = __req("js/ui/stretchTab.mjs");
     const { createCardController, updateTimerDom, updateWorkTimerDom } = __req("js/ui/card.mjs");
     const { renderCatalog } = __req("js/ui/catalog.mjs");
     const { renderSyncTab, renderMetricsCards } = __req("js/ui/syncTab.mjs");
@@ -15935,10 +16664,15 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
       if (!pill || !textEl || !timerCtrl) return;
     
       const t = timerCtrl.timer;
-      const activeEx = store.getTodayRoutineExercises()[store.state.todayCardIndex] || null;
+      const activeScope = typeof store.getActiveCardScope === "function" ? store.getActiveCardScope() : "strength";
+      const scopedItems = typeof store.getCardExercises === "function" ? store.getCardExercises(activeScope) : store.getTodayRoutineExercises();
+      const activeIdx = typeof store.getActiveCardIndex === "function" ? store.getActiveCardIndex(activeScope) : store.state.todayCardIndex;
+      const activeEx = scopedItems[activeIdx] || null;
+      const inCardMode =
+        (store.state.activeTab === "today" && store.state.todayScreen === "card") ||
+        (store.state.activeTab === "stretch" && store.state.stretchScreen === "card");
       const hasVisibleDock = Boolean(
-        store.state.activeTab === "today" &&
-        store.state.todayScreen === "card" &&
+        inCardMode &&
         activeEx &&
         activeEx.id === t.exerciseId &&
         document.getElementById("unifiedTimerHub")
@@ -15948,7 +16682,11 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         const m = String(Math.floor(t.remaining / 60)).padStart(2, "0");
         const s = String(t.remaining % 60).padStart(2, "0");
         const pct = t.duration > 0 ? Math.max(0, Math.min(100, (t.remaining / t.duration) * 100)) : 100;
-        const matchedEx = store.getTodayRoutineExercises().find(x => x.id === t.exerciseId);
+        const allToday =
+          typeof store.getAllTodayCombinedExercises === "function"
+            ? store.getAllTodayCombinedExercises()
+            : store.getTodayRoutineExercises();
+        const matchedEx = allToday.find(x => x.id === t.exerciseId);
         const shortName = matchedEx ? matchedEx.name : (String(t.label || "휴식").split(" ")[0] || "휴식");
         textEl.textContent = `${shortName} · ${m}:${s}`;
         if (fillEl) fillEl.style.width = `${Math.round(pct * 10) / 10}%`;
@@ -15974,38 +16712,63 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     function renderAll() {
       store.ensureCurrentSessionDate();
       const state = store.state;
+      const showTodayCard = state.activeTab === "today" && state.todayScreen === "card";
+      const showStretchCard = state.activeTab === "stretch" && state.stretchScreen === "card";
+      const showCardView = showTodayCard || showStretchCard;
     
-      document.getElementById("tabToday")?.classList.toggle("hidden", state.activeTab !== "today");
+      document.getElementById("tabToday")?.classList.toggle("hidden", state.activeTab !== "today" || showTodayCard);
+      document.getElementById("tabStretch")?.classList.toggle("hidden", state.activeTab !== "stretch" || showStretchCard);
       document.getElementById("tabCatalog")?.classList.toggle("hidden", state.activeTab !== "catalog");
       document.getElementById("tabSync")?.classList.toggle("hidden", state.activeTab !== "sync");
+      document.getElementById("viewDashboard")?.classList.toggle("hidden", state.activeTab !== "today" || state.todayScreen !== "dashboard");
+      document.getElementById("viewStretchDashboard")?.classList.toggle("hidden", state.activeTab !== "stretch" || state.stretchScreen !== "dashboard");
+      document.getElementById("viewCard")?.classList.toggle("hidden", !showCardView);
     
       document.getElementById("navTodayBtn")?.classList.toggle("active", state.activeTab === "today");
+      document.getElementById("navStretchBtn")?.classList.toggle("active", state.activeTab === "stretch");
       document.getElementById("navCatalogBtn")?.classList.toggle("active", state.activeTab === "catalog");
       document.getElementById("navSyncBtn")?.classList.toggle("active", state.activeTab === "sync");
     
-      if (state.activeTab === "today") {
-        document.getElementById("viewDashboard")?.classList.toggle("hidden", state.todayScreen !== "dashboard");
-        document.getElementById("viewCard")?.classList.toggle("hidden", state.todayScreen !== "card");
-    
-        if (state.todayScreen === "dashboard") {
-          renderDashboard({
-            store,
-            sync,
-            onRenderAll: renderAll,
-            showToast,
-            onSelectExercise: idx => {
-              const prevScreen = state.todayScreen;
-              state.todayCardIndex = idx;
-              state.todayScreen = "card";
-              if (prevScreen !== "card") uiHistory.push("card");
-              if (powerSaveCtrl) powerSaveCtrl.markInteraction({ force: true });
-              renderAll();
-            }
-          });
-        } else {
-          cardCtrl.renderCardStepBar();
-          cardCtrl.renderFocusedCard();
-        }
+      if (showCardView) {
+        state.cardScope = state.activeTab === "stretch" ? "stretch" : "strength";
+        cardCtrl.renderCardStepBar();
+        cardCtrl.renderFocusedCard();
+      } else if (state.activeTab === "today") {
+        state.cardScope = "strength";
+        renderDashboard({
+          store,
+          sync,
+          onRenderAll: renderAll,
+          showToast,
+          onSelectExercise: idx => {
+            const prevScreen = state.todayScreen;
+            state.cardScope = "strength";
+            state.todayCardIndex = idx;
+            state.todayScreen = "card";
+            if (prevScreen !== "card") uiHistory.push("card");
+            if (powerSaveCtrl) powerSaveCtrl.markInteraction({ force: true });
+            renderAll();
+          }
+        });
+      } else if (state.activeTab === "stretch") {
+        state.cardScope = "stretch";
+        renderStretchTab({
+          store,
+          sync,
+          modals,
+          uiHistory,
+          onRenderAll: renderAll,
+          showToast,
+          onSelectStretchExercise: idx => {
+            const prevScreen = state.stretchScreen;
+            state.cardScope = "stretch";
+            state.stretchCardIndex = idx;
+            state.stretchScreen = "card";
+            if (prevScreen !== "card") uiHistory.push("card");
+            if (powerSaveCtrl) powerSaveCtrl.markInteraction({ force: true });
+            renderAll();
+          }
+        });
       } else if (state.activeTab === "catalog") {
         renderCatalog({ store, sync, modals, uiHistory, onRenderAll: renderAll, showToast });
       } else if (state.activeTab === "sync") {
@@ -16043,8 +16806,10 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     let lastWorkActive = false;
     workTimerCtrl = createWorkTimerController(store, {
       onTick: wt => {
-        const items = store.getTodayRoutineExercises();
-        const curEx = items[store.state.todayCardIndex];
+        const scope = typeof store.getActiveCardScope === "function" ? store.getActiveCardScope() : "strength";
+        const items = typeof store.getCardExercises === "function" ? store.getCardExercises(scope) : store.getTodayRoutineExercises();
+        const curIdx = typeof store.getActiveCardIndex === "function" ? store.getActiveCardIndex(scope) : store.state.todayCardIndex;
+        const curEx = items[curIdx];
         if (curEx && wt.exerciseId === curEx.id) {
           updateWorkTimerDom(wt);
         }
@@ -16078,6 +16843,11 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     
     const uiHistory = createUiHistory(() => {
       if (modals && modals.closeTopModal(true)) return;
+      if (store.state.activeTab === "stretch" && store.state.stretchScreen === "card") {
+        store.state.stretchScreen = "dashboard";
+        renderAll();
+        return;
+      }
       if (store.state.activeTab === "today" && store.state.todayScreen === "card") {
         store.state.todayScreen = "dashboard";
         renderAll();
@@ -16181,15 +16951,26 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     
       // Floating Rest Mini Pill jump back to active card OR quick skip rest
       document.getElementById("floatingRestJumpBtn")?.addEventListener("click", () => {
-        const items = store.getTodayRoutineExercises();
-        const idx = items.findIndex(x => x.id === timerCtrl.timer.exerciseId);
+        const strengthItems = typeof store.getTodayStrengthExercises === "function" ? store.getTodayStrengthExercises() : store.getTodayRoutineExercises();
+        const stretchItems = typeof store.getTodayStretchExercises === "function" ? store.getTodayStretchExercises() : [];
+        const strIdx = strengthItems.findIndex(x => x.id === timerCtrl.timer.exerciseId);
+        const stcIdx = strIdx === -1 ? stretchItems.findIndex(x => x.id === timerCtrl.timer.exerciseId) : -1;
+        const isStretch = stcIdx !== -1;
+        const nextTab = isStretch ? "stretch" : "today";
+        const nextScope = isStretch ? "stretch" : "strength";
         const prevTab = store.state.activeTab;
-        const prevScreen = store.state.todayScreen;
-        store.state.activeTab = "today";
-        store.state.todayScreen = "card";
-        if (prevTab !== "today") uiHistory.clearTag("tab");
+        const prevScreen = isStretch ? store.state.stretchScreen : store.state.todayScreen;
+        store.state.activeTab = nextTab;
+        store.state.cardScope = nextScope;
+        if (isStretch) {
+          store.state.stretchScreen = "card";
+          store.state.stretchCardIndex = stcIdx;
+        } else {
+          store.state.todayScreen = "card";
+          if (strIdx !== -1) store.state.todayCardIndex = strIdx;
+        }
+        if (prevTab !== nextTab) uiHistory.clearTag("tab");
         if (prevScreen !== "card") uiHistory.push("card");
-        if (idx !== -1) store.state.todayCardIndex = idx;
         renderAll();
       });
     
@@ -16202,12 +16983,13 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     
       // Dashboard CTA & Quick Add
       document.getElementById("dashCtaBtn")?.addEventListener("click", () => {
-        const items = store.getTodayRoutineExercises();
+        const items = typeof store.getTodayStrengthExercises === "function" ? store.getTodayStrengthExercises() : store.getTodayRoutineExercises();
         const firstIncomplete = items.findIndex(e => {
           const r = store.getRecord(e);
           return !r.isCompleted && !r.skipped;
         });
         const prevScreen = store.state.todayScreen;
+        store.state.cardScope = "strength";
         store.state.todayScreen = "card";
         store.state.todayCardIndex = firstIncomplete !== -1 ? firstIncomplete : 0;
         if (prevScreen !== "card") uiHistory.push("card");
@@ -16266,7 +17048,11 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     
       // Card Screen Top Controls
       document.getElementById("cardBackBtn")?.addEventListener("click", () => {
-        store.state.todayScreen = "dashboard";
+        if (store.state.activeTab === "stretch") {
+          store.state.stretchScreen = "dashboard";
+        } else {
+          store.state.todayScreen = "dashboard";
+        }
         uiHistory.pop("card");
         renderAll();
       });
@@ -16280,8 +17066,10 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
       });
     
       document.getElementById("cardDirectFinishBtn")?.addEventListener("click", () => {
-        const items = store.getTodayRoutineExercises();
-        const ex = items[store.state.todayCardIndex] || items[0];
+        const scope = typeof store.getActiveCardScope === "function" ? store.getActiveCardScope() : "strength";
+        const items = typeof store.getCardExercises === "function" ? store.getCardExercises(scope) : store.getTodayRoutineExercises();
+        const idx = typeof store.getActiveCardIndex === "function" ? store.getActiveCardIndex(scope) : store.state.todayCardIndex;
+        const ex = items[idx] || items[0];
         if (ex) {
           modals.directFinishExercise(ex, store.getRecord(ex));
         }

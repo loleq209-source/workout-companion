@@ -56,7 +56,9 @@ export function renderCatalog({ store, sync, modals, uiHistory = null, onRenderA
     return;
   }
 
-  const todayItems = store.getTodayRoutineExercises();
+  const todayItems = typeof store.getAllTodayCombinedExercises === "function"
+    ? store.getAllTodayCombinedExercises()
+    : store.getTodayRoutineExercises();
   const todayById = new Map(todayItems.map(x => [x.id, x]));
 
   listContainer.innerHTML = items
@@ -144,13 +146,30 @@ export function renderCatalog({ store, sync, modals, uiHistory = null, onRenderA
         showToast(isNowDisliked ? `👎 [${ex.name}] 비선호로 설정됨` : `↺ [${ex.name}] 비선호 해제됨`);
         renderCatalog({ store, sync, modals, onRenderAll, showToast });
       } else if (act === "add-jump") {
-        const existingIdx = store.getTodayRoutineExercises().findIndex(x => x.id === ex.id);
-        if (existingIdx !== -1) {
+        const strengthItems = typeof store.getTodayStrengthExercises === "function" ? store.getTodayStrengthExercises() : store.getTodayRoutineExercises();
+        const stretchItems = typeof store.getTodayStretchExercises === "function" ? store.getTodayStretchExercises() : [];
+        const strengthIdx = strengthItems.findIndex(x => x.id === ex.id);
+        const stretchIdx = stretchItems.findIndex(x => x.id === ex.id);
+        if (stretchIdx !== -1 && (strengthIdx === -1 || getTrainingProfile(ex).isStretch)) {
+          const prevTab = store.state.activeTab;
+          const prevScreen = store.state.stretchScreen;
+          store.state.activeTab = "stretch";
+          store.state.cardScope = "stretch";
+          store.state.stretchScreen = "card";
+          store.state.stretchCardIndex = stretchIdx;
+          if (uiHistory) {
+            if (prevTab !== "stretch") uiHistory.clearTag("tab");
+            if (prevScreen !== "card" || prevTab !== "stretch") uiHistory.push("card");
+          }
+          store.persistState();
+          onRenderAll();
+        } else if (strengthIdx !== -1) {
           const prevTab = store.state.activeTab;
           const prevScreen = store.state.todayScreen;
           store.state.activeTab = "today";
+          store.state.cardScope = "strength";
           store.state.todayScreen = "card";
-          store.state.todayCardIndex = existingIdx;
+          store.state.todayCardIndex = strengthIdx;
           if (uiHistory) {
             if (prevTab !== "today") uiHistory.clearTag("tab");
             if (prevScreen !== "card" || prevTab !== "today") uiHistory.push("card");
@@ -158,17 +177,26 @@ export function renderCatalog({ store, sync, modals, uiHistory = null, onRenderA
           store.persistState();
           onRenderAll();
         } else if (modals && typeof modals.openQuickAddModal === "function") {
-          modals.openQuickAddModal(ex.id);
+          modals.openQuickAddModal(ex.id, { targetScope: getTrainingProfile(ex).isStretch ? "stretch" : "strength" });
         } else {
-          const idx = store.addExerciseToTodayRoutine(ex.id);
+          const isStretchEx = getTrainingProfile(ex).isStretch;
+          const idx = store.addExerciseToTodayRoutine(ex.id, { scope: isStretchEx ? "stretch" : "strength" });
           if (idx >= 0) {
-            store.state.activeTab = "today";
-            store.state.todayScreen = "card";
-            store.state.todayCardIndex = idx;
+            if (isStretchEx) {
+              store.state.activeTab = "stretch";
+              store.state.cardScope = "stretch";
+              store.state.stretchScreen = "card";
+              store.state.stretchCardIndex = idx;
+            } else {
+              store.state.activeTab = "today";
+              store.state.cardScope = "strength";
+              store.state.todayScreen = "card";
+              store.state.todayCardIndex = idx;
+            }
             store.persistState();
             sync.scheduleAutoPush(600);
             onRenderAll();
-            showToast(`🎯 [${ex.name}] 오늘 미션에서 바로 시작합니다!`);
+            showToast(`🎯 [${ex.name}] 바로 시작합니다!`);
           }
         }
       } else if (act === "delete-custom") {

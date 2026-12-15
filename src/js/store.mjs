@@ -2,7 +2,7 @@
  * Central state store, localStorage v9 persistence (with v8 migration),
  * midnight rollover protection, and planned-sets reconciliation.
  */
-import { getTodayStr, getWorkoutDateStr, addDaysLocal } from "./date.mjs";
+import { getTodayStr, getWorkoutDateStr, addDaysLocal, parseLocalDateNoon } from "./date.mjs";
 import { EXERCISES, getAllExercises, isWarmupOrStretch, resolveExerciseId, getLegacyAliasForNewId, findPainAlertAlternative, getExerciseTags, getExerciseEffect, matchesTagFilter } from "./data.mjs";
 import { pickModeConversionTarget } from "./swapEngine.mjs";
 import { calculateWorkoutMetrics } from "./metrics.mjs";
@@ -12,6 +12,16 @@ const STORAGE_KEY_V9 = "workout_companion_state_v9";
 const STORAGE_KEY_V8 = "workout_companion_state_v8";
 const DEFAULT_GAS_URL =
   "https://script.google.com/macros/s/AKfycbx_G6I87XVRA3LaP1vUOvn_wHHKPc8vZ4QF-dPj8uVwl6p-Phl9kGGnhgOiUc1MmgzH/exec";
+const DEFAULT_STRETCH_ROTATION = [
+  ["home_smr_glute", "home_smr_thoracic"],
+  ["home_smr_suboccipital", "home_smr_chest_open"]
+];
+
+export function getDefaultStretchRotationIds(dateStr = getWorkoutDateStr()) {
+  const dayNum = Math.floor(parseLocalDateNoon(dateStr).getTime() / 86400000);
+  const idx = ((dayNum % DEFAULT_STRETCH_ROTATION.length) + DEFAULT_STRETCH_ROTATION.length) % DEFAULT_STRETCH_ROTATION.length;
+  return DEFAULT_STRETCH_ROTATION[idx].slice();
+}
 
 function loadSavedRaw(storage = typeof localStorage !== "undefined" ? localStorage : null) {
   if (!storage) return null;
@@ -29,9 +39,12 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
   const today = getWorkoutDateStr();
 
   const state = {
-    activeTab: (saved && saved.activeTab) || "today", // "today" | "catalog" | "sync"
+    activeTab: (saved && saved.activeTab) || "today", // "today" | "stretch" | "catalog" | "sync"
     todayScreen: "dashboard", // "dashboard" | "card"
     todayCardIndex: 0,
+    stretchScreen: "dashboard", // "dashboard" | "card"
+    stretchCardIndex: 0,
+    cardScope: "strength", // "strength" | "stretch"
     mode: (saved && saved.mode) || "home", // "home" | "gym" | "all"
     preset: (saved && saved.preset) || "all_catalog",
     searchQuery: "",
@@ -46,6 +59,7 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
     customExercises: Array.isArray(saved && saved.customExercises) ? saved.customExercises : [],
     todayRoutine: (saved && saved.todayRoutine) || null,
     extraTodayIds: Array.isArray(saved && saved.extraTodayIds) ? saved.extraTodayIds : [],
+    extraStretchIds: Array.isArray(saved && saved.extraStretchIds) ? saved.extraStretchIds : [],
     workoutExtra: (saved && saved.workoutExtra) || null,
     wellness: (saved && saved.wellness) || null,
     metrics: (saved && saved.metrics) || null,
@@ -158,6 +172,7 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
           customExercises: state.customExercises,
           todayRoutine: state.todayRoutine,
           extraTodayIds: state.extraTodayIds,
+          extraStretchIds: state.extraStretchIds,
           workoutExtra: state.workoutExtra,
           wellness: state.wellness,
           metrics: state.metrics,
@@ -197,7 +212,9 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
       }
     });
     state.extraTodayIds = [];
+    state.extraStretchIds = [];
     state.todayCardIndex = 0;
+    state.stretchCardIndex = 0;
     state.sessionDate = newDate;
     state.bodyCondition = { status: "ok", painAreas: [], updatedAt: "" };
     persistState();
@@ -283,6 +300,7 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
       rec = {
         sets,
         isCompleted: false,
+        skipped: false,
         rpe: null,
         preference: (rec && rec.preference) || null,
         preferenceNote: (rec && rec.preferenceNote) || "",
@@ -337,88 +355,261 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
     return rec;
   }
 
-  function getTodayRoutineExercises() {
-    const all = getAllExercises(state.customExercises);
+  function resolveSpecToExercise(it, all) {
+    if (!it || !it.id) return null;
+    const resolvedId = resolveExerciseId(it.id);
+    const found = all.find(x => x.id === resolvedId);
+    const hasRoutineWeight = typeof it.weightKg === "number";
+    const isFoundStretch = found ? isWarmupOrStretch(found) : false;
+    if (found) {
+      return Object.assign({}, found, {
+        defaultSets: it.sets || found.defaultSets,
+        defaultReps: it.reps || found.defaultReps,
+        defaultWeightKg: isFoundStretch ? 0 : (hasRoutineWeight ? it.weightKg : found.defaultWeightKg),
+        routineWeightKg: isFoundStretch ? null : (hasRoutineWeight ? it.weightKg : null),
+        restSec: it.restSec || found.restSec || (isFoundStretch ? 15 : 60),
+        reason: it.reason || "",
+        isExtra: !!it.isExtra,
+        extraReason: it.extraReason || "",
+        swappedFrom: it.swappedFrom || null,
+        swapReason: it.swapReason || null,
+        undoItem: it.undoItem || null,
+        doneOffsetSets: it.doneOffsetSets || 0,
+        isProgression: Boolean(it.isProgression),
+        progressionBadge: typeof it.progressionBadge === "string" ? it.progressionBadge.trim() : "",
+        targetRpe: it.targetRpe != null ? String(it.targetRpe).trim() : "",
+        ...(it.isDefaultCare ? { isDefaultCare: true } : {})
+      });
+    }
+    const isUnknownStretch = isWarmupOrStretch({ id: resolvedId, category: it.category || "" });
+    return {
+      id: resolvedId,
+      name: it.label || it.name || resolvedId,
+      mode: (state.todayRoutine && state.todayRoutine.mode) || "home",
+      category: it.category || (isUnknownStretch ? "웜업·이완" : "근력"),
+      equipment: it.equipment || "맨몸/소도구",
+      targetMuscle: it.targetMuscle || "전신",
+      defaultSets: it.sets || (isUnknownStretch ? 2 : 3),
+      defaultReps: it.reps || (isUnknownStretch ? "30초" : "10회"),
+      defaultWeightKg: isUnknownStretch ? 0 : (hasRoutineWeight ? it.weightKg : 0),
+      routineWeightKg: isUnknownStretch ? null : (hasRoutineWeight ? it.weightKg : null),
+      restSec: it.restSec || (isUnknownStretch ? 15 : 60),
+      reason: it.reason || "",
+      isExtra: !!it.isExtra,
+      extraReason: it.extraReason || "",
+      swappedFrom: it.swappedFrom || null,
+      swapReason: it.swapReason || null,
+      undoItem: it.undoItem || null,
+      doneOffsetSets: it.doneOffsetSets || 0,
+      isProgression: Boolean(it.isProgression),
+      progressionBadge: typeof it.progressionBadge === "string" ? it.progressionBadge.trim() : "",
+      targetRpe: it.targetRpe != null ? String(it.targetRpe).trim() : "",
+      ...(it.isDefaultCare ? { isDefaultCare: true } : {})
+    };
+  }
+
+  function collectResolvedList(specs, extraIds = [], all = getAllExercises(state.customExercises)) {
     const list = [];
     const seen = new Set();
-
-    const addItemFromSpec = (it) => {
-      if (!it || !it.id) return;
-      const resolvedId = resolveExerciseId(it.id);
-      if (seen.has(resolvedId)) return;
-      seen.add(resolvedId);
-      const found = all.find(x => x.id === resolvedId);
-      const hasRoutineWeight = typeof it.weightKg === "number";
-      const isFoundStretch = found ? isWarmupOrStretch(found) : false;
-      if (found) {
-        list.push(
-          Object.assign({}, found, {
-            defaultSets: it.sets || found.defaultSets,
-            defaultReps: it.reps || found.defaultReps,
-            defaultWeightKg: isFoundStretch ? 0 : (hasRoutineWeight ? it.weightKg : found.defaultWeightKg),
-            routineWeightKg: isFoundStretch ? null : (hasRoutineWeight ? it.weightKg : null),
-            restSec: it.restSec || found.restSec || (isFoundStretch ? 15 : 60),
-            reason: it.reason || "",
-            isExtra: !!it.isExtra,
-            extraReason: it.extraReason || "",
-            swappedFrom: it.swappedFrom || null,
-            swapReason: it.swapReason || null,
-            undoItem: it.undoItem || null,
-            doneOffsetSets: it.doneOffsetSets || 0,
-            isProgression: Boolean(it.isProgression),
-            progressionBadge: typeof it.progressionBadge === "string" ? it.progressionBadge.trim() : "",
-            targetRpe: it.targetRpe != null ? String(it.targetRpe).trim() : ""
-          })
-        );
-      } else {
-        const isUnknownStretch = isWarmupOrStretch({ id: resolvedId, category: it.category || "" });
-        list.push({
-          id: resolvedId,
-          name: it.label || it.name || resolvedId,
-          mode: (state.todayRoutine && state.todayRoutine.mode) || "home",
-          category: it.category || "근력",
-          equipment: it.equipment || "맨몸/소도구",
-          targetMuscle: it.targetMuscle || "전신",
-          defaultSets: it.sets || (isUnknownStretch ? 2 : 3),
-          defaultReps: it.reps || (isUnknownStretch ? "30초" : "10회"),
-          defaultWeightKg: isUnknownStretch ? 0 : (hasRoutineWeight ? it.weightKg : 0),
-          routineWeightKg: isUnknownStretch ? null : (hasRoutineWeight ? it.weightKg : null),
-          restSec: it.restSec || (isUnknownStretch ? 15 : 60),
-          reason: it.reason || "",
-          isExtra: !!it.isExtra,
-          extraReason: it.extraReason || "",
-          swappedFrom: it.swappedFrom || null,
-          swapReason: it.swapReason || null,
-          undoItem: it.undoItem || null,
-          doneOffsetSets: it.doneOffsetSets || 0,
-          isProgression: Boolean(it.isProgression),
-          progressionBadge: typeof it.progressionBadge === "string" ? it.progressionBadge.trim() : "",
-          targetRpe: it.targetRpe != null ? String(it.targetRpe).trim() : ""
-        });
-      }
+    const pushSpec = it => {
+      const ex = resolveSpecToExercise(it, all);
+      if (!ex || seen.has(ex.id)) return;
+      seen.add(ex.id);
+      list.push(ex);
     };
+    if (Array.isArray(specs)) specs.forEach(pushSpec);
+    if (Array.isArray(extraIds)) extraIds.forEach(eid => pushSpec({ id: eid }));
+    return list;
+  }
 
-    if (state.todayRoutine && Array.isArray(state.todayRoutine.items) && state.todayRoutine.items.length > 0) {
-      state.todayRoutine.items.forEach(addItemFromSpec);
-    } else {
-      all.filter(x => x.mode === "home").slice(0, 7).forEach(ex => addItemFromSpec({ id: ex.id }));
+  function getTodayStrengthExercises() {
+    const all = getAllExercises(state.customExercises);
+    const hasItems = Boolean(state.todayRoutine && Array.isArray(state.todayRoutine.items) && state.todayRoutine.items.length > 0);
+    const baseSpecs = hasItems
+      ? state.todayRoutine.items
+      : all.filter(x => x.mode === "home" && !isWarmupOrStretch(x)).slice(0, 6).map(x => ({ id: x.id }));
+    return collectResolvedList(baseSpecs, state.extraTodayIds || [], all).filter(ex => !isWarmupOrStretch(ex));
+  }
+
+  function resolveStretchState() {
+    const all = getAllExercises(state.customExercises);
+    const seen = new Set();
+    const explicitList = [];
+    const pushIfStretch = it => {
+      const ex = resolveSpecToExercise(it, all);
+      if (!ex || !isWarmupOrStretch(ex) || seen.has(ex.id)) return;
+      seen.add(ex.id);
+      explicitList.push(ex);
+    };
+    if (state.todayRoutine && Array.isArray(state.todayRoutine.stretchItems)) {
+      state.todayRoutine.stretchItems.forEach(pushIfStretch);
+    }
+    if (state.todayRoutine && Array.isArray(state.todayRoutine.items)) {
+      state.todayRoutine.items.forEach(pushIfStretch);
+    }
+    (state.extraStretchIds || []).forEach(eid => pushIfStretch({ id: eid }));
+    (state.extraTodayIds || []).forEach(eid => pushIfStretch({ id: eid }));
+
+    if (explicitList.length > 0) {
+      return { items: explicitList, isDefaultFallback: false };
     }
 
-    // Also include extra exercises added today from Catalog tab
-    (state.extraTodayIds || []).forEach(extraId => {
-      addItemFromSpec({ id: extraId });
+    const routineDate = (state.todayRoutine && state.todayRoutine.date) || state.sessionDate || getWorkoutDateStr();
+    const rotIds = getDefaultStretchRotationIds(routineDate);
+    const fallbackList = [];
+    rotIds.forEach(rid => {
+      const ex = resolveSpecToExercise(
+        { id: rid, reason: "기본 허리·거북목 케어 로테이션", isDefaultCare: true },
+        all
+      );
+      if (ex && !seen.has(ex.id)) {
+        seen.add(ex.id);
+        fallbackList.push(ex);
+      }
     });
+    return { items: fallbackList, isDefaultFallback: true };
+  }
 
-    return list;
+  function getTodayStretchExercises() {
+    return resolveStretchState().items;
+  }
+
+  function isUsingDefaultStretchFallback() {
+    return resolveStretchState().isDefaultFallback;
+  }
+
+  function getTodayRoutineExercises(scope = "all") {
+    if (scope === "strength") return getTodayStrengthExercises();
+    if (scope === "stretch") return getTodayStretchExercises();
+    const all = getAllExercises(state.customExercises);
+    const hasItems = Boolean(state.todayRoutine && Array.isArray(state.todayRoutine.items) && state.todayRoutine.items.length > 0);
+    const baseSpecs = hasItems
+      ? state.todayRoutine.items
+      : all.filter(x => x.mode === "home").slice(0, 7).map(x => ({ id: x.id }));
+    return collectResolvedList(baseSpecs, state.extraTodayIds || [], all);
+  }
+
+  function getAllTodayCombinedExercises({ includeDefaultStretchIfInteracted = false } = {}) {
+    const hasExplicitItems = Boolean(state.todayRoutine && Array.isArray(state.todayRoutine.items) && state.todayRoutine.items.length > 0);
+    const baseList = hasExplicitItems ? getTodayRoutineExercises("all") : getTodayStrengthExercises();
+    const stretchRes = resolveStretchState();
+    const seen = new Set(baseList.map(x => x.id));
+    const combined = [...baseList];
+    const todayDate = getWorkoutDateStr();
+
+    stretchRes.items.forEach(ex => {
+      if (seen.has(ex.id)) return;
+      if (stretchRes.isDefaultFallback && includeDefaultStretchIfInteracted) {
+        const rawRec = state.records && state.records[ex.id];
+        const interacted = Boolean(
+          rawRec &&
+            rawRec.lastUpdatedDate === todayDate &&
+            (rawRec.isCompleted || rawRec.skipped || (Array.isArray(rawRec.sets) && rawRec.sets.some(s => s && s.done)))
+        );
+        if (!interacted) return;
+      }
+      seen.add(ex.id);
+      combined.push(ex);
+    });
+    return combined;
+  }
+
+  function getStrengthEstimatedMinutes() {
+    const strength = getTodayStrengthExercises();
+    const hero = state.todayRoutine;
+    if (hero && Number.isFinite(Number(hero.estimatedMinutes)) && Number(hero.estimatedMinutes) > 0 && !isQuickModeActive()) {
+      const rawCount = Array.isArray(hero.items) ? hero.items.length : strength.length;
+      const separatedStretchCount = Math.max(0, rawCount - strength.length);
+      if (separatedStretchCount > 0 && (!Array.isArray(hero.stretchItems) || hero.stretchItems.length === 0)) {
+        return Math.max(10, Math.round(Number(hero.estimatedMinutes) - separatedStretchCount * 3));
+      }
+      return Math.round(Number(hero.estimatedMinutes));
+    }
+    if (hero && isQuickModeActive() && Number(hero.estimatedMinutes) > 0) {
+      return Math.round(Number(hero.estimatedMinutes));
+    }
+    const activeSets = strength.reduce((acc, ex) => {
+      const r = getRecord(ex);
+      if (r.skipped) return acc;
+      return acc + (Array.isArray(r.sets) ? r.sets.length : (ex.defaultSets || 3));
+    }, 0);
+    return Math.max(10, Math.round(activeSets * 1.9));
+  }
+
+  function getActiveCardScope() {
+    if (state.activeTab === "stretch") return "stretch";
+    if (state.activeTab === "today") return "strength";
+    return state.cardScope === "stretch" ? "stretch" : "strength";
+  }
+
+  function getCardExercises(scope = getActiveCardScope()) {
+    return scope === "stretch" ? getTodayStretchExercises() : getTodayStrengthExercises();
+  }
+
+  function getActiveCardIndex(scope = getActiveCardScope()) {
+    const items = getCardExercises(scope);
+    const raw = scope === "stretch" ? (Number(state.stretchCardIndex) || 0) : (Number(state.todayCardIndex) || 0);
+    if (!items.length) return 0;
+    return Math.max(0, Math.min(items.length - 1, raw));
+  }
+
+  function setActiveCardIndex(idx, scope = getActiveCardScope()) {
+    const clean = Math.max(0, Number(idx) || 0);
+    if (scope === "stretch") state.stretchCardIndex = clean;
+    else state.todayCardIndex = clean;
+    return clean;
+  }
+
+  function toRoutineSpecItem(x, isStretchItem = isWarmupOrStretch(x)) {
+    return {
+      id: x.id,
+      label: x.name,
+      sets: x.defaultSets,
+      reps: x.defaultReps,
+      weightKg: isStretchItem ? undefined : (typeof x.defaultWeightKg === "number" ? x.defaultWeightKg : undefined),
+      restSec: x.restSec || (isStretchItem ? 15 : 60),
+      reason: x.reason || "",
+      ...(x.isProgression ? { isProgression: true, progressionBadge: x.progressionBadge || "" } : {}),
+      ...(x.targetRpe ? { targetRpe: x.targetRpe } : {}),
+      ...(x.isExtra ? { isExtra: true, extraReason: x.extraReason || "" } : {})
+    };
+  }
+
+  function ensureMaterializedStretchRoutine() {
+    if (!state.todayRoutine) {
+      ensureMaterializedRoutine();
+    }
+    if (!Array.isArray(state.todayRoutine.stretchItems) || state.todayRoutine.stretchItems.length === 0) {
+      const legacyInItems = Array.isArray(state.todayRoutine.items)
+        ? collectResolvedList(state.todayRoutine.items, []).filter(x => isWarmupOrStretch(x))
+        : [];
+      const curStretches = legacyInItems.length > 0 ? [] : getTodayStretchExercises();
+      state.todayRoutine.stretchItems = curStretches.map(x => toRoutineSpecItem(x, true));
+    }
+    if (Array.isArray(state.extraStretchIds) && state.extraStretchIds.length > 0) {
+      const existing = new Set(state.todayRoutine.stretchItems.map(it => resolveExerciseId(it && it.id)));
+      const all = getAllExercises(state.customExercises);
+      state.extraStretchIds.forEach(eid => {
+        const resId = resolveExerciseId(eid);
+        if (existing.has(resId)) return;
+        const found = all.find(x => x.id === resId);
+        if (found && isWarmupOrStretch(found)) {
+          existing.add(resId);
+          state.todayRoutine.stretchItems.push(toRoutineSpecItem(found, true));
+        }
+      });
+      state.extraStretchIds = [];
+    }
+    return state.todayRoutine.stretchItems;
   }
 
   function addExerciseToTodayRoutine(exId, overrides = null) {
     const all = getAllExercises(state.customExercises);
-    const ex = all.find(x => x.id === exId);
+    const resolvedExId = resolveExerciseId(exId);
+    const ex = all.find(x => x.id === resolvedExId || x.id === exId);
     if (!ex) return -1;
 
-    const existingItems = getTodayRoutineExercises();
-    const existingIdx = existingItems.findIndex(x => x.id === exId);
+    const isStretchTarget = (overrides && overrides.scope === "stretch") || (!overrides?.scope && isWarmupOrStretch(ex));
     const hasOverrides =
       overrides &&
       (overrides.sets != null ||
@@ -427,7 +618,75 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
         overrides.isExtra != null ||
         overrides.extraReason != null);
 
-    if (existingIdx !== -1 && !hasOverrides) return existingIdx;
+    if (isStretchTarget) {
+      const existingStretches = getTodayStretchExercises();
+      const existingIdx = existingStretches.findIndex(x => x.id === ex.id);
+      if (existingIdx !== -1 && !hasOverrides && !isUsingDefaultStretchFallback()) return existingIdx;
+
+      const stretchArr = ensureMaterializedStretchRoutine();
+      const nextSets = (overrides && Number(overrides.sets)) || ex.defaultSets || 2;
+      const nextReps = (overrides && overrides.reps) || ex.defaultReps || "30초";
+      const isExtra = overrides && overrides.isExtra !== undefined ? !!overrides.isExtra : true;
+      const extraReason = (overrides && overrides.extraReason) || "";
+      const newSpec = {
+        id: ex.id,
+        label: ex.name,
+        sets: nextSets,
+        reps: nextReps,
+        restSec: ex.restSec || 15,
+        reason: (overrides && overrides.reason) || (extraReason ? `${extraReason} 추가 이완` : "스트레칭 탭 추가 종목"),
+        ...(isExtra ? { isExtra: true, extraReason: extraReason || "스트레칭 추가" } : {})
+      };
+      const idxInItems = Array.isArray(state.todayRoutine.items)
+        ? state.todayRoutine.items.findIndex(it => resolveExerciseId(it && it.id) === ex.id)
+        : -1;
+      const idxInStretch = stretchArr.findIndex(it => resolveExerciseId(it && it.id) === ex.id);
+      if (idxInStretch !== -1) {
+        stretchArr[idxInStretch] = Object.assign({}, stretchArr[idxInStretch], newSpec);
+      } else if (idxInItems !== -1) {
+        state.todayRoutine.items[idxInItems] = Object.assign({}, state.todayRoutine.items[idxInItems], newSpec);
+      } else {
+        stretchArr.push(newSpec);
+      }
+
+      if (hasOverrides) {
+        const curRec = state.records[ex.id];
+        const shouldAppendBonus =
+          Boolean(overrides && overrides.appendBonus) ||
+          (curRec && (curRec.isCompleted || curRec.skipped) && Boolean(overrides && overrides.isExtra));
+        if (shouldAppendBonus && curRec && Array.isArray(curRec.sets)) {
+          const prevDone = curRec.sets.filter(s => s && s.done);
+          const bonus = Array.from({ length: nextSets }, () => ({ weightKg: 0, reps: nextReps, done: false }));
+          curRec.sets = [...prevDone, ...bonus];
+          curRec.isCompleted = false;
+          curRec.skipped = false;
+          curRec.rpe = null;
+          curRec.lastUpdatedDate = getWorkoutDateStr();
+        } else if (!curRec || (!curRec.isCompleted && (!curRec.sets || curRec.sets.every(s => !s.done)))) {
+          state.records[ex.id] = {
+            sets: Array.from({ length: nextSets }, () => ({ weightKg: 0, reps: nextReps, done: false })),
+            isCompleted: false,
+            skipped: false,
+            rpe: null,
+            preference: (curRec && curRec.preference) || null,
+            preferenceNote: (curRec && curRec.preferenceNote) || "",
+            lastUpdatedDate: getWorkoutDateStr()
+          };
+        }
+      }
+      markUserInteractedToday();
+      persistState();
+      return getTodayStretchExercises().findIndex(x => x.id === ex.id);
+    }
+
+    const existingItems = getTodayRoutineExercises();
+    const existingIdx = existingItems.findIndex(x => x.id === ex.id);
+
+    if (existingIdx !== -1 && !hasOverrides) {
+      return overrides && overrides.scope === "strength"
+        ? getTodayStrengthExercises().findIndex(x => x.id === ex.id)
+        : existingIdx;
+    }
 
     if (!state.todayRoutine) {
       state.todayRoutine = {
@@ -525,24 +784,65 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
 
     markUserInteractedToday();
     persistState();
-    return getTodayRoutineExercises().findIndex(x => x.id === ex.id);
+    return overrides && overrides.scope === "strength"
+      ? getTodayStrengthExercises().findIndex(x => x.id === ex.id)
+      : getTodayRoutineExercises().findIndex(x => x.id === ex.id);
   }
 
-  function removeExtraExercise(idx) {
-    ensureMaterializedRoutine();
+  function resolveScopedSlot(idx, scope = "all") {
+    if (scope === "stretch") {
+      const list = getTodayStretchExercises();
+      if (idx < 0 || idx >= list.length) return null;
+      const ex = list[idx];
+      ensureMaterializedRoutine();
+      const inStretchArr = Array.isArray(state.todayRoutine.stretchItems)
+        ? state.todayRoutine.stretchItems.findIndex(it => resolveExerciseId(it && it.id) === ex.id)
+        : -1;
+      if (inStretchArr !== -1) {
+        return { arr: state.todayRoutine.stretchItems, arrIdx: inStretchArr, ex, scope: "stretch" };
+      }
+      const inMainItems = Array.isArray(state.todayRoutine.items)
+        ? state.todayRoutine.items.findIndex(it => resolveExerciseId(it && it.id) === ex.id)
+        : -1;
+      if (inMainItems !== -1) {
+        return { arr: state.todayRoutine.items, arrIdx: inMainItems, ex, scope: "stretch" };
+      }
+      const sArr = ensureMaterializedStretchRoutine();
+      const sIdx = sArr.findIndex(it => resolveExerciseId(it && it.id) === ex.id);
+      if (sIdx !== -1) return { arr: sArr, arrIdx: sIdx, ex, scope: "stretch" };
+      return null;
+    }
+
+    if (scope === "strength") {
+      const list = getTodayStrengthExercises();
+      if (idx < 0 || idx >= list.length) return null;
+      const ex = list[idx];
+      ensureMaterializedRoutine();
+      const arrIdx = state.todayRoutine.items.findIndex(it => resolveExerciseId(it && it.id) === ex.id);
+      if (arrIdx === -1) return null;
+      return { arr: state.todayRoutine.items, arrIdx, ex, scope: "strength" };
+    }
+
     const current = getTodayRoutineExercises();
-    if (idx < 0 || idx >= current.length) return false;
-    const ex = current[idx];
-    if (!ex || !ex.isExtra) return false;
+    if (idx < 0 || idx >= current.length) return null;
+    const arr = ensureMaterializedRoutine();
+    if (idx < 0 || idx >= arr.length) return null;
+    return { arr, arrIdx: idx, ex: current[idx], scope: "all" };
+  }
+
+  function removeExtraExercise(idx, scope = "all") {
+    const slot = resolveScopedSlot(idx, scope);
+    if (!slot || !slot.ex || !slot.ex.isExtra) return false;
+    const ex = slot.ex;
     const rec = getRecord(ex);
     if (rec && rec.isCompleted) return false;
 
-    const itemIdx = state.todayRoutine.items.findIndex(it => resolveExerciseId(it && it.id) === ex.id);
-    if (itemIdx !== -1) {
-      state.todayRoutine.items.splice(itemIdx, 1);
-    }
+    slot.arr.splice(slot.arrIdx, 1);
     if (Array.isArray(state.extraTodayIds)) {
       state.extraTodayIds = state.extraTodayIds.filter(eid => resolveExerciseId(eid) !== ex.id);
+    }
+    if (Array.isArray(state.extraStretchIds)) {
+      state.extraStretchIds = state.extraStretchIds.filter(eid => resolveExerciseId(eid) !== ex.id);
     }
     if (state.records && state.records[ex.id] && !state.records[ex.id].isCompleted) {
       const prevRec = state.records[ex.id];
@@ -560,9 +860,12 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
       };
     }
 
-    const nextLen = getTodayRoutineExercises().length;
-    if (state.todayCardIndex >= nextLen) {
-      state.todayCardIndex = Math.max(0, nextLen - 1);
+    if (scope === "stretch") {
+      const nextLen = getTodayStretchExercises().length;
+      if (state.stretchCardIndex >= nextLen) state.stretchCardIndex = Math.max(0, nextLen - 1);
+    } else {
+      const nextLen = (scope === "strength" ? getTodayStrengthExercises() : getTodayRoutineExercises()).length;
+      if (state.todayCardIndex >= nextLen) state.todayCardIndex = Math.max(0, nextLen - 1);
     }
     markUserInteractedToday();
     refreshMetrics();
@@ -578,18 +881,10 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
         title: (state.todayRoutine && state.todayRoutine.title) || "오늘의 맞춤 운동 루틴",
         note: (state.todayRoutine && state.todayRoutine.note) || "",
         mode: (state.todayRoutine && state.todayRoutine.mode) || (cur[0] && cur[0].mode) || "home",
-        items: cur.map(x => ({
-          id: x.id,
-          label: x.name,
-          sets: x.defaultSets,
-          reps: x.defaultReps,
-          weightKg: isWarmupOrStretch(x) ? undefined : (typeof x.defaultWeightKg === "number" ? x.defaultWeightKg : undefined),
-          restSec: x.restSec || (isWarmupOrStretch(x) ? 15 : 60),
-          reason: x.reason || "",
-          ...(x.isProgression ? { isProgression: true, progressionBadge: x.progressionBadge || "" } : {}),
-          ...(x.targetRpe ? { targetRpe: x.targetRpe } : {}),
-          ...(x.isExtra ? { isExtra: true, extraReason: x.extraReason || "" } : {})
-        }))
+        items: cur.map(x => toRoutineSpecItem(x)),
+        ...(state.todayRoutine && Array.isArray(state.todayRoutine.stretchItems)
+          ? { stretchItems: state.todayRoutine.stretchItems.map(it => Object.assign({}, it)) }
+          : {})
       };
       state.extraTodayIds = [];
     } else if (Array.isArray(state.extraTodayIds) && state.extraTodayIds.length > 0) {
@@ -601,14 +896,7 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
         const found = all.find(x => x.id === resId);
         if (found) {
           existing.add(resId);
-          state.todayRoutine.items.push({
-            id: found.id,
-            label: found.name,
-            sets: found.defaultSets,
-            reps: found.defaultReps,
-            weightKg: isWarmupOrStretch(found) ? undefined : (typeof found.defaultWeightKg === "number" ? found.defaultWeightKg : undefined),
-            restSec: found.restSec || (isWarmupOrStretch(found) ? 15 : 60)
-          });
+          state.todayRoutine.items.push(toRoutineSpecItem(found));
         }
       });
       state.extraTodayIds = [];
@@ -616,19 +904,18 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
     return state.todayRoutine.items;
   }
 
-  function replaceTodayRoutineExercise(idx, altId, swapReason = "variation") {
+  function replaceTodayRoutineExercise(idx, altId, swapReason = "variation", scope = "all") {
     const all = getAllExercises(state.customExercises);
     const resolvedAlt = resolveExerciseId(altId);
     const altEx = all.find(x => x.id === resolvedAlt);
     if (!altEx) return false;
 
-    const current = getTodayRoutineExercises();
-    if (idx < 0 || idx >= current.length) return false;
-    const oldEx = current[idx];
+    const slot = resolveScopedSlot(idx, scope);
+    if (!slot) return false;
+    const oldEx = slot.ex;
     if (oldEx && oldEx.id === altEx.id) return false;
 
-    const itemsArr = ensureMaterializedRoutine();
-    const prevItem = itemsArr[idx] || { id: oldEx.id, label: oldEx.name };
+    const prevItem = slot.arr[slot.arrIdx] || { id: oldEx.id, label: oldEx.name };
 
     // 1. Check partial set completion on old exercise & preserve it in state.records
     const todayDate = getWorkoutDateStr();
@@ -652,7 +939,7 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
     const reasonTag =
       swapReason === "pain" ? "통증 안전 대체" : swapReason === "gym_switch" ? "장소·기구 전환" : "다른 자극 교체";
 
-    itemsArr[idx] = {
+    slot.arr[slot.arrIdx] = {
       id: altEx.id,
       label: altEx.name,
       sets: remainingSets,
@@ -690,16 +977,17 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
     return true;
   }
 
-  function undoRoutineSwap(idx) {
-    if (!state.todayRoutine || !Array.isArray(state.todayRoutine.items)) return false;
-    const item = state.todayRoutine.items[idx];
+  function undoRoutineSwap(idx, scope = "all") {
+    const slot = resolveScopedSlot(idx, scope);
+    if (!slot) return false;
+    const item = slot.arr[slot.arrIdx];
     if (!item || !item.undoItem) return false;
     const restored = Object.assign({}, item.undoItem);
     delete restored.swappedFrom;
     delete restored.swapReason;
     delete restored.undoItem;
     delete restored.doneOffsetSets;
-    state.todayRoutine.items[idx] = restored;
+    slot.arr[slot.arrIdx] = restored;
     markUserInteractedToday();
     persistState();
     return true;
@@ -780,10 +1068,10 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
     return { convertedCount, targetMode, reverted: false };
   }
 
-  function bulkReplacePainExercises(painAreas = []) {
+  function bulkReplacePainExercises(painAreas = [], scope = "strength") {
     if (!Array.isArray(painAreas) || painAreas.length === 0) return 0;
     ensureMaterializedRoutine();
-    const current = getTodayRoutineExercises();
+    const current = getTodayRoutineExercises(scope);
     const todayDate = getWorkoutDateStr();
     let count = 0;
     for (let i = 0; i < current.length; i++) {
@@ -791,7 +1079,7 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
       const rec = getRecord(ex, todayDate);
       if (rec.isCompleted || rec.skipped) continue;
       const alt = findPainAlertAlternative(ex, painAreas);
-      if (alt && replaceTodayRoutineExercise(i, alt.altId, "pain")) {
+      if (alt && replaceTodayRoutineExercise(i, alt.altId, "pain", scope)) {
         count++;
       }
     }
@@ -929,7 +1217,7 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
     // 2. Preset chip filter (actually wired!)
     const preset = state.preset || "all_catalog";
     if (preset === "today_ai") {
-      const todayIds = new Set(getTodayRoutineExercises().map(x => x.id));
+      const todayIds = new Set(getAllTodayCombinedExercises().map(x => x.id));
       list = list.filter(x => todayIds.has(x.id));
     } else if (preset === "warmup") {
       list = list.filter(x => isWarmupOrStretch(x) || (x.presets && x.presets.includes("warmup")));
@@ -1034,11 +1322,45 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
     return true;
   }
 
-  function reorderTodayRoutineExercise(idx, direction) {
-    ensureMaterializedRoutine();
-    const itemsArr = state.todayRoutine && state.todayRoutine.items;
-    if (!Array.isArray(itemsArr) || idx < 0 || idx >= itemsArr.length) return -1;
+  function reorderTodayRoutineExercise(idx, direction, scope = "all") {
+    const slot = resolveScopedSlot(idx, scope);
+    if (!slot) return -1;
+    const arr = slot.arr;
+    const scopedList = getTodayRoutineExercises(scope);
+    const arrIdx = slot.arrIdx;
 
+    if (scope === "strength" || scope === "stretch") {
+      if (idx < 0 || idx >= scopedList.length) return -1;
+      const activeIdx = getActiveCardIndex(scope);
+      const currentActiveId = scopedList[activeIdx] ? scopedList[activeIdx].id : null;
+      if (direction === "bottom") {
+        if (idx >= scopedList.length - 1) return idx;
+        const [moved] = arr.splice(arrIdx, 1);
+        const tailId = scopedList[scopedList.length - 1].id;
+        const tailArrIdx = arr.findIndex(it => resolveExerciseId(it && it.id) === tailId);
+        arr.splice(tailArrIdx >= 0 ? tailArrIdx + 1 : arr.length, 0, moved);
+      } else {
+        const step = Number(direction) || 0;
+        const targetScopedIdx = idx + step;
+        if (targetScopedIdx < 0 || targetScopedIdx >= scopedList.length) return idx;
+        const targetSlot = resolveScopedSlot(targetScopedIdx, scope);
+        if (!targetSlot || targetSlot.arr !== arr) return idx;
+        const tmp = arr[targetSlot.arrIdx];
+        arr[targetSlot.arrIdx] = arr[arrIdx];
+        arr[arrIdx] = tmp;
+      }
+      if (currentActiveId) {
+        const nextScoped = getTodayRoutineExercises(scope);
+        const nextActiveIdx = nextScoped.findIndex(x => x.id === currentActiveId);
+        if (nextActiveIdx !== -1) setActiveCardIndex(nextActiveIdx, scope);
+      }
+      markUserInteractedToday();
+      persistState();
+      return getTodayRoutineExercises(scope).findIndex(x => x.id === slot.ex.id);
+    }
+
+    const itemsArr = arr;
+    if (!Array.isArray(itemsArr) || idx < 0 || idx >= itemsArr.length) return -1;
     const currentActiveId = itemsArr[state.todayCardIndex] ? resolveExerciseId(itemsArr[state.todayCardIndex].id) : null;
     let targetIdx = idx;
     if (direction === "bottom") {
@@ -1066,9 +1388,12 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
     return targetIdx;
   }
 
-  function toggleSkipTodayExercise(idx) {
-    const items = getTodayRoutineExercises();
+  function toggleSkipTodayExercise(idx, scope = "all") {
+    const items = getTodayRoutineExercises(scope);
     if (idx < 0 || idx >= items.length) return null;
+    if (scope === "stretch" && isUsingDefaultStretchFallback()) {
+      ensureMaterializedStretchRoutine();
+    }
     const ex = items[idx];
     const rec = getRecord(ex);
     const nextSkipped = !rec.skipped;
@@ -1156,6 +1481,15 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
     toggleSkipTodayExercise,
     getRecord,
     getTodayRoutineExercises,
+    getTodayStrengthExercises,
+    getTodayStretchExercises,
+    getAllTodayCombinedExercises,
+    isUsingDefaultStretchFallback,
+    getStrengthEstimatedMinutes,
+    getActiveCardScope,
+    getCardExercises,
+    getActiveCardIndex,
+    setActiveCardIndex,
     addExerciseToTodayRoutine,
     removeExtraExercise,
     replaceTodayRoutineExercise,

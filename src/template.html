@@ -103,26 +103,30 @@
           </button>
         </div>
       </div>
+    </div>
 
-      <!-- SCREEN 2: 순차 카드 진행 화면 (Ultra Compact 1-Screen Layout) -->
-      <div id="viewCard" class="hidden" style="display:flex; flex-direction:column; gap:6px;">
-        <!-- Top Slim Bar -->
-        <div class="card-top-bar" style="display:flex; align-items:center; justify-content:space-between; gap:5px; min-height:38px; padding:0 2px;">
-          <button id="cardBackBtn" type="button" class="btn-tap btn-secondary card-top-action-btn">
-            ← 미션
-          </button>
-          <button id="cardPrevBtn" type="button" class="btn-tap card-nav-btn" aria-label="이전 종목">‹<span class="card-nav-label"> 이전</span></button>
-          <div id="cardStepBar" class="step-bar-scroll"></div>
-          <button id="cardNextBtn" type="button" class="btn-tap card-nav-btn" aria-label="다음 종목"><span class="card-nav-label">다음 </span>›</button>
-          <button id="cardDirectFinishBtn" type="button" class="btn-tap badge badge-lime card-top-finish-btn">
-            ✓ 완료
-          </button>
-        </div>
+    <!-- TAB 1B: 🧘 스트레칭·이완 전용 탭 -->
+    <div id="tabStretch" class="stack-3 hidden" style="padding-top: 8px;">
+      <div id="viewStretchDashboard" class="stack-3"></div>
+    </div>
 
-        <!-- Single Focused Exercise Card Content -->
-        <div id="cardMainContent" style="display:flex; flex-direction:column; gap:5px;"></div>
+    <!-- SHARED SCREEN 2: 순차 카드 진행 화면 (오늘/스트레칭 공통 1-Screen Layout) -->
+    <div id="viewCard" class="hidden" style="display:flex; flex-direction:column; gap:6px;">
+      <!-- Top Slim Bar -->
+      <div class="card-top-bar" style="display:flex; align-items:center; justify-content:space-between; gap:5px; min-height:38px; padding:0 2px;">
+        <button id="cardBackBtn" type="button" class="btn-tap btn-secondary card-top-action-btn">
+          ← 미션
+        </button>
+        <button id="cardPrevBtn" type="button" class="btn-tap card-nav-btn" aria-label="이전 종목">‹<span class="card-nav-label"> 이전</span></button>
+        <div id="cardStepBar" class="step-bar-scroll"></div>
+        <button id="cardNextBtn" type="button" class="btn-tap card-nav-btn" aria-label="다음 종목"><span class="card-nav-label">다음 </span>›</button>
+        <button id="cardDirectFinishBtn" type="button" class="btn-tap badge badge-lime card-top-finish-btn">
+          ✓ 완료
+        </button>
       </div>
 
+      <!-- Single Focused Exercise Card Content -->
+      <div id="cardMainContent" style="display:flex; flex-direction:column; gap:5px;"></div>
     </div>
 
     <!-- TAB 2: 📋 전체 종목 (Catalog, Presets & Detail Player) -->
@@ -266,11 +270,15 @@
     <button id="floatingRestSkipBtn" type="button" class="btn-tap floating-rest-skip" aria-label="휴식 스킵">⏭ 스킵</button>
   </div>
 
-  <!-- Floating 3-Tab Bottom Bar -->
+  <!-- Floating 4-Tab Bottom Bar -->
   <nav class="floating-nav">
     <button id="navTodayBtn" type="button" class="nav-item active" data-tab="today">
       <span class="nav-icon">🎯</span>
       <span class="nav-label">오늘 운동</span>
+    </button>
+    <button id="navStretchBtn" type="button" class="nav-item" data-tab="stretch">
+      <span class="nav-icon">🧘</span>
+      <span class="nav-label">스트레칭</span>
     </button>
     <button id="navCatalogBtn" type="button" class="nav-item" data-tab="catalog">
       <span class="nav-icon">📋</span>

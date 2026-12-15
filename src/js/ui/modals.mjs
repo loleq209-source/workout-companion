@@ -24,12 +24,14 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
   let guidePlaying = false;
   let activeGuideEx = null;
   let swapTargetIdx = 0;
+  let swapScope = "strength";
   let swapTabMode = "home";
   let swapReason = "variation";
   let swapReasonManual = false;
   let quickAddRecMode = "body_map";
   let quickAddSelectedRegion = "chest";
   let quickAddBodyTypeFilter = "all"; // "all" | "strength" | "stretch"
+  let quickAddTargetScope = null; // null | "strength" | "stretch"
   let quickAddSearchQuery = "";
   let quickAddSelectedId = null;
   let quickAddSelectedReason = "부위 그림 선택";
@@ -296,17 +298,26 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
           renderGuideModalBody();
           onRenderAll();
         } else if (act === "jump-today") {
-          const targetIdx = store.addExerciseToTodayRoutine(ex.id);
+          const isStretchEx = isWarmupOrStretch(ex);
+          const nextTab = isStretchEx ? "stretch" : "today";
+          const nextScope = isStretchEx ? "stretch" : "strength";
+          const targetIdx = store.addExerciseToTodayRoutine(ex.id, { scope: nextScope });
           closeGuideModal();
           if (targetIdx >= 0) {
             const prevTab = store.state.activeTab;
-            const prevScreen = store.state.todayScreen;
-            store.state.activeTab = "today";
-            store.state.todayScreen = "card";
-            store.state.todayCardIndex = targetIdx;
+            const prevScreen = isStretchEx ? store.state.stretchScreen : store.state.todayScreen;
+            store.state.activeTab = nextTab;
+            store.state.cardScope = nextScope;
+            if (isStretchEx) {
+              store.state.stretchScreen = "card";
+              store.state.stretchCardIndex = targetIdx;
+            } else {
+              store.state.todayScreen = "card";
+              store.state.todayCardIndex = targetIdx;
+            }
             if (uiHistory) {
-              if (prevTab !== "today") uiHistory.clearTag("tab");
-              if (prevScreen !== "card" || prevTab !== "today") uiHistory.push("card");
+              if (prevTab !== nextTab) uiHistory.clearTag("tab");
+              if (prevScreen !== "card" || prevTab !== nextTab) uiHistory.push("card");
             }
             store.persistState();
             sync.scheduleAutoPush(600);
@@ -365,20 +376,31 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
 
   function moveToNextIncompleteExercise() {
     const state = store.state;
-    const items = store.getTodayRoutineExercises();
+    const scope = typeof store.getActiveCardScope === "function" ? store.getActiveCardScope() : "strength";
+    const items = typeof store.getCardExercises === "function" ? store.getCardExercises(scope) : store.getTodayRoutineExercises();
+    const curIdx = typeof store.getActiveCardIndex === "function" ? store.getActiveCardIndex(scope) : state.todayCardIndex;
     const isPending = item => {
       const r = store.getRecord(item);
       return !r.isCompleted && !r.skipped;
     };
-    const nextIdx = items.findIndex((item, i) => i > state.todayCardIndex && isPending(item));
+    const nextIdx = items.findIndex((item, i) => i > curIdx && isPending(item));
     if (nextIdx !== -1) {
-      state.todayCardIndex = nextIdx;
+      if (typeof store.setActiveCardIndex === "function") store.setActiveCardIndex(nextIdx, scope);
+      else state.todayCardIndex = nextIdx;
       onRenderAll();
     } else {
       const firstIncomplete = items.findIndex(isPending);
       if (firstIncomplete !== -1) {
-        state.todayCardIndex = firstIncomplete;
+        if (typeof store.setActiveCardIndex === "function") store.setActiveCardIndex(firstIncomplete, scope);
+        else state.todayCardIndex = firstIncomplete;
         onRenderAll();
+      } else if (scope === "stretch") {
+        if (uiHistory && state.stretchScreen === "card") {
+          uiHistory.pop("card");
+        }
+        state.stretchScreen = "dashboard";
+        onRenderAll();
+        showToast("🎉 오늘 스트레칭·이완을 모두 완료했습니다! 고생하셨습니다!");
       } else {
         if (uiHistory && state.todayScreen === "card") {
           uiHistory.replace("card", "reportModal");
@@ -504,9 +526,9 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
     const dislikedSet = new Set(getAllDislikedIds());
     const q = (quickAddSearchQuery || "").trim().toLowerCase();
 
-    let filtered = allEx;
+    let filtered = quickAddTargetScope === "stretch" ? allEx.filter(x => isWarmupOrStretch(x)) : allEx;
     if (q) {
-      filtered = allEx.filter(
+      filtered = filtered.filter(
         ex =>
           (ex.name || "").toLowerCase().includes(q) ||
           (ex.targetMuscle || "").toLowerCase().includes(q) ||
@@ -517,7 +539,7 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
 
     const sortedEx = filtered.slice().sort((a, b) => Number(dislikedSet.has(a.id)) - Number(dislikedSet.has(b.id)));
     if (countEl) {
-      countEl.textContent = q ? `검색 ${sortedEx.length}/${allEx.length}종` : `전체 ${allEx.length}종`;
+      countEl.textContent = q ? `검색 ${sortedEx.length}/${filtered.length}종` : `전체 ${sortedEx.length}종`;
     }
 
     if (!sortedEx.length) {
@@ -525,9 +547,12 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
       return [];
     }
 
+    const todayCombined =
+      typeof store.getAllTodayCombinedExercises === "function"
+        ? store.getAllTodayCombinedExercises()
+        : store.getTodayRoutineExercises();
     const doneTodayIds = new Set(
-      store
-        .getTodayRoutineExercises()
+      todayCombined
         .filter(x => store.getRecord(x).isCompleted)
         .map(x => x.id)
     );
@@ -610,7 +635,12 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
         ? store.state.bodyCondition.painAreas
         : [];
     const disliked = getAllDislikedIds();
-    const routineItems = store.getTodayRoutineExercises();
+    const routineItems =
+      quickAddTargetScope === "stretch" && typeof store.getTodayStretchExercises === "function"
+        ? store.getTodayStretchExercises()
+        : typeof store.getTodayStrengthExercises === "function"
+          ? store.getTodayStrengthExercises()
+          : store.getTodayRoutineExercises();
     const metrics = store.refreshMetrics();
     const routineMode = store.getRoutineEffectiveMode ? store.getRoutineEffectiveMode() : "home";
     const isBodyMapMode = quickAddRecMode === "body_map";
@@ -772,9 +802,10 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
   }
 
   function openQuickAddModal(preselectExId = null, options = {}) {
+    quickAddTargetScope = (options && options.targetScope) || null;
     quickAddRecMode = (options && options.initialMode) || "body_map";
-    quickAddBodyTypeFilter = "all";
-    quickAddSelectedRegion = pickSmartDefaultRegion(store.refreshMetrics());
+    quickAddBodyTypeFilter = (options && options.initialBodyTypeFilter) || (quickAddTargetScope === "stretch" ? "stretch" : "all");
+    quickAddSelectedRegion = quickAddTargetScope === "stretch" ? "lats" : pickSmartDefaultRegion(store.refreshMetrics());
     quickAddSearchQuery = "";
     const searchInput = document.getElementById("quickAddSearchInput");
     if (searchInput) searchInput.value = "";
@@ -827,7 +858,7 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
   }
 
   function renderSwapModalBody() {
-    const items = store.getTodayRoutineExercises();
+    const items = typeof store.getCardExercises === "function" ? store.getCardExercises(swapScope) : store.getTodayRoutineExercises();
     const ex = items[swapTargetIdx];
     if (!ex) return;
 
@@ -894,21 +925,23 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
     listWrap.querySelectorAll("[data-swap-pick]").forEach(btn => {
       btn.addEventListener("click", () => {
         const altId = btn.dataset.swapPick;
-        const ok = store.replaceTodayRoutineExercise(swapTargetIdx, altId, swapReason);
+        const ok = store.replaceTodayRoutineExercise(swapTargetIdx, altId, swapReason, swapScope);
         closeSwapModal();
         if (ok) {
           if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
           sync.scheduleAutoPush(300);
           onRenderAll();
-          const updated = store.getTodayRoutineExercises()[swapTargetIdx];
+          const curItems = typeof store.getCardExercises === "function" ? store.getCardExercises(swapScope) : store.getTodayRoutineExercises();
+          const updated = curItems[swapTargetIdx];
           showToast(`🔄 [${(updated && updated.name) || altId}](으)로 교체되었습니다.`);
         }
       });
     });
   }
 
-  function openSwapModal(cardIdx) {
-    const items = store.getTodayRoutineExercises();
+  function openSwapModal(cardIdx, scope = null) {
+    swapScope = scope || (typeof store.getActiveCardScope === "function" ? store.getActiveCardScope() : "strength");
+    const items = typeof store.getCardExercises === "function" ? store.getCardExercises(swapScope) : store.getTodayRoutineExercises();
     const ex = items[cardIdx];
     if (!ex) return;
     swapTargetIdx = cardIdx;
@@ -1246,16 +1279,28 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
       const weightVal = Number(document.getElementById("quickAddWeight")?.value);
       const weightKg = Number.isNaN(weightVal) || weightVal <= 0 ? 0 : weightVal;
       const reasonName = quickAddSelectedReason || "맞춤 추천";
-      const wasCompletedToday = store.getTodayRoutineExercises().some(x => x.id === exId && store.getRecord(x).isCompleted);
+      const addedExMeta = getAllExercises(store.state.customExercises).find(x => x.id === exId);
+      const isStretchTarget = quickAddTargetScope === "stretch" || (!quickAddTargetScope && addedExMeta && isWarmupOrStretch(addedExMeta));
+      const targetScope = isStretchTarget ? "stretch" : "strength";
+      const targetTab = isStretchTarget ? "stretch" : "today";
+      const targetList =
+        targetScope === "stretch" && typeof store.getTodayStretchExercises === "function"
+          ? store.getTodayStretchExercises()
+          : typeof store.getTodayStrengthExercises === "function"
+            ? store.getTodayStrengthExercises()
+            : store.getTodayRoutineExercises();
+      const wasCompletedToday = targetList.some(x => x.id === exId && store.getRecord(x).isCompleted);
       const idx = store.addExerciseToTodayRoutine(exId, {
         sets,
         reps,
         weightKg,
         isExtra: true,
         extraReason: reasonName,
-        appendBonus: wasCompletedToday
+        appendBonus: wasCompletedToday,
+        scope: targetScope
       });
-      const wasCard = store.state.todayScreen === "card" && store.state.activeTab === "today";
+      const activeScreen = isStretchTarget ? store.state.stretchScreen : store.state.todayScreen;
+      const wasCard = activeScreen === "card" && store.state.activeTab === targetTab;
       if (wasCard) {
         closeQuickAddModal();
       } else {
@@ -1263,11 +1308,21 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
         if (uiHistory && idx >= 0) uiHistory.replace("quickAddModal", "card");
       }
       if (idx >= 0) {
-        const added = store.getTodayRoutineExercises()[idx];
+        const nextList =
+          typeof store.getCardExercises === "function"
+            ? store.getCardExercises(targetScope)
+            : store.getTodayRoutineExercises();
+        const added = nextList[idx];
         const unit = added && isWarmupOrStretch(added) ? "라운드" : "세트";
-        store.state.activeTab = "today";
-        store.state.todayScreen = "card";
-        store.state.todayCardIndex = idx;
+        store.state.activeTab = targetTab;
+        store.state.cardScope = targetScope;
+        if (isStretchTarget) {
+          store.state.stretchScreen = "card";
+          store.state.stretchCardIndex = idx;
+        } else {
+          store.state.todayScreen = "card";
+          store.state.todayCardIndex = idx;
+        }
         if (sync && typeof sync.commitTodayHistory === "function") {
           sync.commitTodayHistory();
         } else {
@@ -1324,7 +1379,8 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
     document.querySelectorAll("#swapModal [data-swap-mode]").forEach(btn => {
       btn.addEventListener("click", () => {
         swapTabMode = btn.dataset.swapMode;
-        const ex = store.getTodayRoutineExercises()[swapTargetIdx];
+        const curItems = typeof store.getCardExercises === "function" ? store.getCardExercises(swapScope) : store.getTodayRoutineExercises();
+        const ex = curItems[swapTargetIdx];
         if (!swapReasonManual && ex && ex.mode !== swapTabMode && swapReason !== "pain") {
           swapReason = "gym_switch";
         }

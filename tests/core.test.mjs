@@ -12,7 +12,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const enrichedJson = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../data/exercises_enriched_34.json"), "utf8"));
 Object.assign(ENRICHED_DB, enrichedJson.exercises || {});
 import { calculateWorkoutMetrics, computeSessionStss, computeHistoryAnalytics } from "../src/js/metrics.mjs";
-import { createStore } from "../src/js/store.mjs";
+import { createStore, getDefaultStretchRotationIds } from "../src/js/store.mjs";
 import { createSyncService, buildWorkoutLogPayload, upsertTodayHistory, applyLoadedDriveData } from "../src/js/sync.mjs";
 import {
   ISSUE_REPORTS_STORAGE_KEY,
@@ -2684,4 +2684,143 @@ test("v13.7 Optional light/hard intensity buttons & default moderate (적당함)
   assert.ok(modalCode.includes("resolveStrengthCompletionRpe(rec.rpe)"));
   assert.equal(mainCode.includes("openRpeBottomSheet"), false);
   assert.ok(mainCode.includes("modals.directFinishExercise(ex, store.getRecord(ex))"));
+});
+
+test("v14.0 Dedicated Stretch tab separation, care fallback rotation, scoped mutators & 15 audited guides", () => {
+  const today = getWorkoutDateStr();
+
+  // 1. Explicit stretchItems separates cleanly from strength items
+  const store1 = createStore(makeMemoryStorage({
+    sessionDate: today,
+    todayRoutine: {
+      date: today,
+      mode: "home",
+      title: "상체 + 스트레칭 분리 테스트",
+      estimatedMinutes: 28,
+      items: [
+        { id: "home_deep_pushup", sets: 3, reps: "12회" },
+        { id: "home_kb_row", sets: 3, reps: "10회", weightKg: 14 }
+      ],
+      stretchItems: [
+        { id: "home_smr_chest_open", sets: 2, reps: "45초" },
+        { id: "home_smr_suboccipital", sets: 2, reps: "30초" }
+      ]
+    }
+  }));
+  const str1 = store1.getTodayStrengthExercises();
+  const stc1 = store1.getTodayStretchExercises();
+  assert.deepEqual(str1.map(x => x.id), ["home_deep_pushup", "home_kb_row"]);
+  assert.deepEqual(stc1.map(x => x.id), ["home_smr_chest_open", "home_smr_suboccipital"]);
+  assert.equal(store1.isUsingDefaultStretchFallback(), false);
+  assert.equal(store1.getStrengthEstimatedMinutes(), 28);
+
+  // Completing stretch items logs into workout_log/history without polluting strength sTSS
+  const chestRec = store1.getRecord(stc1[0], today);
+  chestRec.sets.forEach(s => { s.done = true; });
+  chestRec.isCompleted = true;
+  chestRec.lastUpdatedDate = today;
+  store1.markUserInteractedToday(today);
+  const logPayload = upsertTodayHistory(store1, today);
+  assert.equal(logPayload.exercises.length, 4);
+  assert.equal(logPayload.exercises.find(x => x.id === "home_smr_chest_open").isCompleted, true);
+  const metrics = calculateWorkoutMetrics(store1.state.history, null, { today });
+  assert.equal(metrics.todayStss, 0); // only stretch completed -> strength sTSS remains 0
+
+  // 2. Legacy mixed `items` JSON without stretchItems auto-separates strength vs stretch
+  const storeMixed = createStore(makeMemoryStorage({
+    sessionDate: today,
+    todayRoutine: {
+      date: today,
+      mode: "home",
+      estimatedMinutes: 35,
+      items: [
+        { id: "home_smr_glute", sets: 2, reps: "45초" },
+        { id: "home_deep_pushup", sets: 3, reps: "10회" },
+        { id: "home_hip_flexor_stretch", sets: 2, reps: "30초" },
+        { id: "home_goblet_squat", sets: 3, reps: "10회", weightKg: 14 }
+      ]
+    }
+  }));
+  assert.deepEqual(storeMixed.getTodayStrengthExercises().map(x => x.id), ["home_deep_pushup", "home_goblet_squat"]);
+  assert.deepEqual(storeMixed.getTodayStretchExercises().map(x => x.id), ["home_smr_glute", "home_hip_flexor_stretch"]);
+  // Scoped index 0 on strength targets home_deep_pushup (NOT home_smr_glute at raw index 0!)
+  const skipStr0 = storeMixed.toggleSkipTodayExercise(0, "strength");
+  assert.equal(skipStr0.ex.id, "home_deep_pushup");
+  assert.equal(storeMixed.getRecord(storeMixed.getTodayStretchExercises()[0], today).skipped, false);
+
+  // 3. Empty stretchItems triggers deterministic 2-item lumbar/neck care rotation
+  const storeFallback = createStore(makeMemoryStorage({
+    sessionDate: today,
+    todayRoutine: {
+      date: today,
+      mode: "home",
+      items: [{ id: "home_deep_pushup", sets: 3, reps: "10회" }],
+      stretchItems: []
+    }
+  }));
+  assert.equal(storeFallback.isUsingDefaultStretchFallback(), true);
+  const fallbackStretches = storeFallback.getTodayStretchExercises();
+  assert.equal(fallbackStretches.length, 2);
+  assert.deepEqual(fallbackStretches.map(x => x.id), getDefaultStretchRotationIds(today));
+  assert.ok(
+    (fallbackStretches[0].id === "home_smr_glute" && fallbackStretches[1].id === "home_smr_thoracic") ||
+      (fallbackStretches[0].id === "home_smr_suboccipital" && fallbackStretches[1].id === "home_smr_chest_open")
+  );
+  // Adding a stretch from Stretch tab materializes fallback + appends stretch cleanly without touching strength list
+  const addedStretchIdx = storeFallback.addExerciseToTodayRoutine("home_downdog_calf", {
+    sets: 2,
+    reps: "좌우 각 30초",
+    isExtra: true,
+    scope: "stretch"
+  });
+  assert.equal(addedStretchIdx, 2);
+  assert.equal(storeFallback.getTodayStrengthExercises().length, 1);
+  assert.equal(storeFallback.getTodayStretchExercises().length, 3);
+  assert.equal(storeFallback.isUsingDefaultStretchFallback(), false);
+
+  // 4. applyLoadedDriveData preserves local customized/completed stretchItems on same date
+  const pulledOk = applyLoadedDriveData(
+    store1,
+    {
+      ok: true,
+      todayRoutine: {
+        date: today,
+        mode: "home",
+        items: [
+          { id: "home_deep_pushup", sets: 3, reps: "12회" },
+          { id: "home_kb_row", sets: 3, reps: "10회", weightKg: 14 }
+        ],
+        stretchItems: [
+          { id: "home_smr_chest_open", sets: 2, reps: "45초" },
+          { id: "home_smr_thoracic", sets: 2, reps: "45초" }
+        ]
+      }
+    },
+    { today, silent: true }
+  );
+  assert.equal(pulledOk, true);
+  assert.equal(store1.getRecord(store1.getTodayStretchExercises()[0], today).isCompleted, true);
+
+  // 5. Template, sw.js v14.0 & 15 audited guide assets check
+  const tpl = fs.readFileSync(path.resolve(__dirname, "../src/template.html"), "utf8");
+  const swSrc = fs.readFileSync(path.resolve(__dirname, "../sw.js"), "utf8");
+  assert.ok(tpl.includes('id="navStretchBtn"'));
+  assert.ok(tpl.includes('data-tab="stretch"'));
+  assert.ok(tpl.includes('id="tabStretch"'));
+  assert.ok(tpl.indexOf("navTodayBtn") < tpl.indexOf("navStretchBtn"));
+  assert.ok(tpl.indexOf("navStretchBtn") < tpl.indexOf("navCatalogBtn"));
+  assert.ok(swSrc.includes("workout-companion-v14.0"));
+
+  const audited15 = [
+    "home_pike_pushup", "home_kb_press", "home_core_twist", "home_dips",
+    "home_decline_pushup", "home_pushup_scapula", "home_wall_sit", "home_kb_single_calf_raise",
+    "home_kb_rack_reverse_lunge", "home_shrimp_squat", "gym_leg_curl", "home_smr_quad_itb",
+    "home_kb_curtsy_lunge", "home_dip_l_sit", "home_kb_b_stance_squat"
+  ];
+  for (const id of audited15) {
+    for (const suf of ["_1.webp", "_2.webp", "_3.webp", "_4.webp", "_full.webp", "_anim.webp"]) {
+      const p = path.resolve(__dirname, `../assets/guides/${id}${suf}`);
+      assert.ok(fs.existsSync(p), `Missing audited asset ${id}${suf}`);
+    }
+  }
 });

@@ -27,6 +27,7 @@ const MODULE_ORDER = [
   "js/ui/report.mjs",
   "js/ui/modals.mjs",
   "js/ui/dashboard.mjs",
+  "js/ui/stretchTab.mjs",
   "js/ui/card.mjs",
   "js/ui/catalog.mjs",
   "js/ui/syncTab.mjs",

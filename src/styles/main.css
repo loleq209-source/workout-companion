@@ -293,14 +293,14 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
   padding-top: max(38px, calc(env(safe-area-inset-top, 0px) + 34px));
 }
 
-/* Floating 3-Tab Bottom Navigation */
+/* Floating 4-Tab Bottom Navigation */
 .floating-nav {
   position: fixed;
   bottom: calc(10px + env(safe-area-inset-bottom, 0px));
   left: 50%;
   transform: translateX(-50%);
-  width: calc(100% - 24px);
-  max-width: 480px;
+  width: calc(100% - 20px);
+  max-width: 500px;
   height: var(--nav-height);
   background: rgba(20, 20, 22, 0.88);
   backdrop-filter: blur(20px);
@@ -310,18 +310,20 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
   display: flex;
   align-items: center;
   justify-content: space-around;
-  padding: 0 8px;
+  padding: 0 6px;
   z-index: 100;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
 }
 .nav-item {
   flex: 1;
+  min-width: 0;
   height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 3px;
+  padding: 0 2px;
   background: transparent;
   border: none;
   color: var(--text-muted);
@@ -330,8 +332,15 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
   transition: color 0.15s ease;
 }
 .nav-item.active { color: var(--accent); }
-.nav-icon { font-size: 19px; line-height: 1; }
-.nav-label { font-size: 10.5px; font-weight: 800; }
+.nav-icon { font-size: 18px; line-height: 1; }
+.nav-label { font-size: 10px; font-weight: 800; white-space: nowrap; }
+.stretch-hero-card {
+  background: linear-gradient(145deg, rgba(14, 165, 233, 0.12), rgba(20, 20, 24, 0.94));
+  border-color: rgba(56, 189, 248, 0.28);
+}
+.stretch-card-item.done {
+  border-color: rgba(56, 189, 248, 0.35);
+}
 
 /* Toast */
 #toast {

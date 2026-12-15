@@ -250,7 +250,10 @@ export function mapExerciseToMuscleRegions(ex) {
  * Builds complete today report data from current routine & records.
  */
 export function buildTodayReportData(store) {
-  const items = store.getTodayRoutineExercises();
+  const items =
+    typeof store.getAllTodayCombinedExercises === "function"
+      ? store.getAllTodayCombinedExercises({ includeDefaultStretchIfInteracted: true })
+      : store.getTodayRoutineExercises();
   const regionStats = {};
   for (const key of Object.keys(MUSCLE_REGIONS)) {
     regionStats[key] = {
