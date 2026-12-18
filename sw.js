@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v14.1"; // Larger exercise illustrations & thumbnails
+const CACHE_NAME = "workout-companion-v14.2"; // Seamless dark illustration backgrounds matching Option B artwork
 const STATIC_ASSETS = [
   "./",
   "./index.html",

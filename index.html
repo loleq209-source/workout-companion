@@ -112,13 +112,13 @@ body {
 .ex-thumb-box {
   flex-shrink: 0;
   border-radius: 10px;
-  background: #ffffff;
+  background: #15181c;
   border: 1px solid rgba(255, 255, 255, 0.14);
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 2px;
+  padding: 0;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
 }
 .ex-thumb-box.is-fallback {
@@ -552,7 +552,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
   aspect-ratio: 16 / 9;
   height: auto;
   overflow: hidden;
-  background: #111318;
+  background: #15181c;
   cursor: zoom-in;
   border-bottom: 1px solid var(--border);
 }
@@ -562,21 +562,21 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
   height: 100%;
   display: block;
   object-fit: contain;
-  background: #ffffff;
+  background: #15181c;
 }
 .hero-anim-split {
   width: 100%;
   height: 100%;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  background: #ffffff;
+  background: #15181c;
 }
 .hero-anim-stage {
   position: relative;
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: #ffffff;
+  background: #15181c;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -587,7 +587,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
   height: 100%;
   object-fit: contain;
   display: block;
-  background: #ffffff;
+  background: #15181c;
 }
 .unified-hero-media img.img-cover,
 .unified-hero-media img.img-contain {
@@ -1586,7 +1586,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
   .unified-hero-media {
     aspect-ratio: auto;
     height: 268px;
-    background: #111318;
+    background: #15181c;
   }
   .unified-hero-media img,
   .unified-hero-media video,
@@ -1983,7 +1983,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     aspect-ratio: auto;
     height: 224px;
     max-height: 224px;
-    background: #0d0d0f;
+    background: #15181c;
   }
   .card-viewport-shell .unified-hero-media img {
     width: 100%;
@@ -2422,7 +2422,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
   position: relative;
   width: 100%;
   height: 100%;
-  background: #ffffff;
+  background: #15181c;
   overflow: hidden;
 }
 .hero-2up-cell img,
@@ -2430,7 +2430,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  background: #ffffff;
+  background: #15181c;
   display: block;
 }
 .hero-step-badge {
@@ -12332,11 +12332,11 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     
         const zoomMediaInner = isAnimMode
           ? media.video
-            ? `<video data-guide-video="1" data-fallback-anim="${media.anim || media.full}" data-fallback-full="${media.full}" src="${media.video}" poster="${media.frames[0] || media.full}" autoplay loop muted playsinline preload="metadata" style="width:100%; height:100%; object-fit:contain; display:block; background:#ffffff;"></video>
+            ? `<video data-guide-video="1" data-fallback-anim="${media.anim || media.full}" data-fallback-full="${media.full}" src="${media.video}" poster="${media.frames[0] || media.full}" autoplay loop muted playsinline preload="metadata" style="width:100%; height:100%; object-fit:contain; display:block; background:#15181c;"></video>
                <span style="position:absolute; top:8px; left:8px; background:rgba(0,0,0,0.78); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:8px; padding:2px 8px; font-size:10.5px; font-weight:800;">🎬 AI 영상</span>`
-            : `<img data-ex-media-img="1" data-guide-anim="1" data-fallback-full="${media.full}" src="${media.anim}" alt="${ex.name} 애니메이션 가이드" loading="lazy" style="width:100%; height:100%; object-fit:contain; display:block; background:#ffffff;">
+            : `<img data-ex-media-img="1" data-guide-anim="1" data-fallback-full="${media.full}" src="${media.anim}" alt="${ex.name} 애니메이션 가이드" loading="lazy" style="width:100%; height:100%; object-fit:contain; display:block; background:#15181c;">
                <span style="position:absolute; top:8px; left:8px; background:rgba(0,0,0,0.78); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:8px; padding:2px 8px; font-size:10.5px; font-weight:800;">🎞️ 애니메이션</span>`
-          : `<img data-ex-media-img="1" src="${currentMediaSrc}" alt="${ex.name}" style="width:100%; height:100%; object-fit:contain; display:block; background:#ffffff;">
+          : `<img data-ex-media-img="1" src="${currentMediaSrc}" alt="${ex.name}" style="width:100%; height:100%; object-fit:contain; display:block; background:#15181c;">
              <span style="position:absolute; top:8px; left:8px; background:rgba(0,0,0,0.78); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:8px; padding:2px 8px; font-size:10.5px; font-weight:800;">
                ${frameCount <= 1 ? (activePhase ? `1단계 · ${activePhase.title}` : "핵심 자세") : guideViewMode === "full" ? `전체 ${frameCount}컷 보기` : `${guideFrameIdx + 1}/${frameCount}단계${activePhase ? ` · ${activePhase.title}` : ""}`}
              </span>`;
@@ -12347,8 +12347,8 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           ${
             currentMediaSrc
               ? `
-            <div style="background:#ffffff; border:1px solid var(--border); border-radius:14px; overflow:hidden;">
-              <div id="zoomGuideMediaBox" style="position:relative; width:100%; height:min(420px, 52vh); min-height:240px; background:#ffffff; display:flex; align-items:center; justify-content:center;">
+            <div style="background:#15181c; border:1px solid var(--border); border-radius:14px; overflow:hidden;">
+              <div id="zoomGuideMediaBox" style="position:relative; width:100%; height:min(420px, 52vh); min-height:240px; background:#15181c; display:flex; align-items:center; justify-content:center;">
                 ${zoomMediaInner}
               </div>
               ${
