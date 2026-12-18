@@ -114,21 +114,21 @@ body {
   border-color: var(--border);
 }
 .ex-thumb-dash {
-  width: 48px;
-  height: 48px;
-}
-.ex-thumb-cat {
   width: 56px;
   height: 56px;
 }
+.ex-thumb-cat {
+  width: 64px;
+  height: 64px;
+}
 @media (min-width: 560px) {
   .ex-thumb-dash {
-    width: 54px;
-    height: 54px;
+    width: 64px;
+    height: 64px;
   }
   .ex-thumb-cat {
-    width: 60px;
-    height: 60px;
+    width: 72px;
+    height: 72px;
   }
 }
 .ex-thumb-img {
@@ -1573,7 +1573,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
   }
   .unified-hero-media {
     aspect-ratio: auto;
-    height: 196px;
+    height: 268px;
     background: #111318;
   }
   .unified-hero-media img,
@@ -1585,7 +1585,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     object-fit: contain;
   }
   .card-viewport-shell.is-compact-viewport .unified-hero-media {
-    height: 184px;
+    height: 246px;
   }
   .unified-coach-body {
     padding: 9px 14px 10px;
@@ -1969,8 +1969,8 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
 @media (max-width: 559px) {
   .card-viewport-shell .unified-hero-media {
     aspect-ratio: auto;
-    height: 184px;
-    max-height: 184px;
+    height: 224px;
+    max-height: 224px;
     background: #0d0d0f;
   }
   .card-viewport-shell .unified-hero-media img {
@@ -1986,8 +1986,8 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     gap: 4px;
   }
   .card-viewport-shell.is-compact-viewport .unified-hero-media {
-    height: 152px;
-    max-height: 152px;
+    height: 214px;
+    max-height: 214px;
   }
   .card-viewport-shell.is-compact-viewport .unified-coach-body {
     padding: 6px 10px;
@@ -2065,8 +2065,8 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     padding-bottom: 4px;
   }
   .card-viewport-shell.is-compact-viewport .unified-hero-media {
-    height: 146px;
-    max-height: 146px;
+    height: 214px;
+    max-height: 214px;
   }
 }
 @media (min-width: 560px) {
@@ -2080,7 +2080,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     gap: 4px;
   }
   .card-viewport-shell.is-compact-viewport .unified-hero-media {
-    height: 168px;
+    height: 244px;
   }
   .card-viewport-shell.is-compact-viewport .unified-coach-body {
     padding: 6px 12px 6px;
@@ -2102,10 +2102,10 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
 }
 @media (min-width: 740px) and (min-height: 1020px) {
   .card-viewport-shell .unified-hero-media {
-    height: 262px;
+    height: 340px;
   }
   .card-viewport-shell.is-compact-viewport .unified-hero-media {
-    height: 230px;
+    height: 300px;
   }
   .card-viewport-shell .card-main-cta {
     height: 52px;
@@ -2125,8 +2125,8 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
   }
   .card-viewport-shell .unified-hero-media,
   .card-viewport-shell.is-compact-viewport .unified-hero-media {
-    height: 102px;
-    max-height: 102px;
+    height: 260px;
+    max-height: 300px;
   }
   .card-viewport-shell .unified-coach-body,
   .card-viewport-shell.is-compact-viewport .unified-coach-body {

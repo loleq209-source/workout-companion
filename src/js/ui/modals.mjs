@@ -133,7 +133,7 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
         currentMediaSrc
           ? `
         <div style="background:#ffffff; border:1px solid var(--border); border-radius:14px; overflow:hidden;">
-          <div id="zoomGuideMediaBox" style="position:relative; width:100%; height:min(340px, 44vh); min-height:200px; background:#ffffff; display:flex; align-items:center; justify-content:center;">
+          <div id="zoomGuideMediaBox" style="position:relative; width:100%; height:min(420px, 52vh); min-height:240px; background:#ffffff; display:flex; align-items:center; justify-content:center;">
             ${zoomMediaInner}
           </div>
           ${

@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v14.0"; // 93 exercises + dedicated Stretch tab & 15 audited guides fixed
+const CACHE_NAME = "workout-companion-v14.1"; // Larger exercise illustrations & thumbnails
 const STATIC_ASSETS = [
   "./",
   "./index.html",
