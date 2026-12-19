@@ -50,13 +50,13 @@ export function calculateWorkoutMetrics(history = [], wellness = null, options =
     if (!session || !session.date) continue;
     const sDate = session.date;
 
-    const sessionTimeMs =
-      session.timestamp || session.savedAt
-        ? new Date(session.timestamp || session.savedAt).getTime()
-        : parseLocalDateNoon(sDate).getTime();
-    const safeSessionMs = Number.isNaN(sessionTimeMs)
-      ? parseLocalDateNoon(sDate).getTime()
-      : sessionTimeMs;
+    // Use logical workout date for historical sessions so re-saving an older log never resets fatigue age to 0
+    const rawTs = session.timestamp || session.savedAt;
+    const rawTsDate = rawTs ? new Date(rawTs) : null;
+    const rawTsMs = rawTsDate && !Number.isNaN(rawTsDate.getTime()) ? rawTsDate.getTime() : NaN;
+    const dateNoonMs = parseLocalDateNoon(sDate).getTime();
+    const safeSessionMs =
+      sDate === today && !Number.isNaN(rawTsMs) ? rawTsMs : dateNoonMs;
     const hoursElapsed = Math.max(0, (nowMs - safeSessionMs) / (1000 * 3600));
 
     if (!dailyLoads[sDate]) dailyLoads[sDate] = 0;
@@ -163,8 +163,9 @@ export function computeHistoryAnalytics(history = [], allExercises = [], today =
 
       // Aggregate per-exercise PRs across sessions (strength/core exercises only)
       const setsLogs = Array.isArray(ex.setLogs) ? ex.setLogs.filter(s => !ex.setLogs.some(x => x.done) || s.done) : [];
-      let sessMaxW = Number(ex.actualWeightKg ?? ex.plannedWeightKg) || 0;
+      let sessMaxW = setsLogs.length > 0 ? 0 : (Number(ex.actualWeightKg ?? ex.plannedWeightKg) || 0);
       let sessBestReps = 0;
+      let sessEst1Rm = 0;
       const parseRepsNum = str => {
         const m = String(str || "").match(/(\d+)/);
         return m ? parseInt(m[1], 10) : 0;
@@ -172,16 +173,18 @@ export function computeHistoryAnalytics(history = [], allExercises = [], today =
       if (setsLogs.length > 0) {
         for (const s of setsLogs) {
           const sw = Number(s.weightKg) || 0;
-          const sr = String(s.reps || "").includes("초") ? 0 : parseRepsNum(s.reps);
+          const sr = String(s.reps || "").includes("초") || String(s.reps || "").includes("분") ? 0 : parseRepsNum(s.reps);
           if (sw > sessMaxW) sessMaxW = sw;
           if (sr > sessBestReps) sessBestReps = sr;
+          const set1Rm = sw > 0 && sr > 1 ? Math.round(sw * (1 + sr / 30) * 10) / 10 : sw;
+          if (set1Rm > sessEst1Rm) sessEst1Rm = set1Rm;
         }
       } else {
         const prStr = String(ex.plannedReps || "");
-        if (!prStr.includes("초")) sessBestReps = parseRepsNum(prStr);
+        if (!prStr.includes("초") && !prStr.includes("분")) sessBestReps = parseRepsNum(prStr);
+        sessEst1Rm =
+          sessMaxW > 0 && sessBestReps > 1 ? Math.round(sessMaxW * (1 + sessBestReps / 30) * 10) / 10 : sessMaxW;
       }
-      const sessEst1Rm =
-        sessMaxW > 0 && sessBestReps > 1 ? Math.round(sessMaxW * (1 + sessBestReps / 30) * 10) / 10 : sessMaxW;
 
       const entry = prMap.get(ex.id) || {
         id: ex.id,

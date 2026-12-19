@@ -2,7 +2,7 @@
  * Tab 2: Interactive Exercise Catalog, Working Presets, Preference Toggles,
  * Custom Delete, Last Record Hints, and +Add to Today Mission.
  */
-import { PRESETS, getAllExercises, getExerciseTags, getExerciseEffect, renderTagBadgesHtml, getTrainingProfile, renderExerciseThumbHtml } from "../data.mjs";
+import { PRESETS, getAllExercises, getExerciseTags, getExerciseEffect, renderTagBadgesHtml, getTrainingProfile, renderExerciseThumbHtml, escHtml } from "../data.mjs";
 import { renderFlagButtonHtml, bindFlagGestureButtons } from "./flagButton.mjs";
 import { showActionToast } from "./toast.mjs";
 
@@ -39,7 +39,7 @@ export function renderCatalog({ store, sync, modals, uiHistory = null, onRenderA
       btn.addEventListener("click", () => {
         state.preset = btn.dataset.presetId;
         store.persistState();
-        renderCatalog({ store, sync, modals, onRenderAll, showToast });
+        renderCatalog({ store, sync, modals, uiHistory, onRenderAll, showToast });
       });
     });
   }
@@ -73,18 +73,18 @@ export function renderCatalog({ store, sync, modals, uiHistory = null, onRenderA
       const profile = getTrainingProfile(effectiveEx);
 
       return `
-        <div class="card-surface stack-2 cat-card" data-ex-id="${ex.id}" style="padding:12px 14px; cursor:pointer;">
+        <div class="card-surface stack-2 cat-card" data-ex-id="${escHtml(ex.id)}" style="padding:12px 14px; cursor:pointer;">
           <div class="row-between" style="gap:6px;">
             <div class="row-gap" style="gap:5px; min-width:0; flex:1; flex-wrap:wrap;">
               <span class="badge ${ex.mode === "home" ? "badge-lime" : "badge-purple"}">${ex.mode === "home" ? "🏠 홈트" : "🏋️ 기구"}</span>
               <span class="badge ${profile.isStretch ? "badge-cyan" : "badge-muted"}">${profile.badgeIcon} ${profile.badgeLabel}</span>
-              <span class="badge badge-muted" style="max-width:120px; overflow:hidden; text-overflow:ellipsis;">${ex.equipment}</span>
-              ${last ? `<span class="badge badge-muted" style="font-size:10px;">최근 ${last.date.slice(5)}</span>` : ""}
+              <span class="badge badge-muted" style="max-width:120px; overflow:hidden; text-overflow:ellipsis;">${escHtml(ex.equipment)}</span>
+              ${last ? `<span class="badge badge-muted" style="font-size:10px;">최근 ${escHtml(last.date.slice(5))}</span>` : ""}
             </div>
             <div class="row-gap" style="gap:5px; flex-shrink:0; align-items:center;">
-              <button type="button" class="btn-tap badge ${pref === "like" ? "badge-lime" : "badge-muted"}" data-cat-act="pref-like" data-ex-id="${ex.id}" style="padding:3px 7px;" title="선호">⭐</button>
-              <button type="button" class="btn-tap badge ${pref === "dislike" ? "badge-rose" : "badge-muted"}" data-cat-act="pref-dislike" data-ex-id="${ex.id}" style="padding:3px 7px;" title="비선호">👎</button>
-              ${isCustom ? `<button type="button" class="btn-tap badge badge-rose" data-cat-act="delete-custom" data-ex-id="${ex.id}" style="padding:3px 7px;" title="삭제">🗑️</button>` : ""}
+              <button type="button" class="btn-tap badge ${pref === "like" ? "badge-lime" : "badge-muted"}" data-cat-act="pref-like" data-ex-id="${escHtml(ex.id)}" style="padding:3px 7px;" title="선호">⭐</button>
+              <button type="button" class="btn-tap badge ${pref === "dislike" ? "badge-rose" : "badge-muted"}" data-cat-act="pref-dislike" data-ex-id="${escHtml(ex.id)}" style="padding:3px 7px;" title="비선호">👎</button>
+              ${isCustom ? `<button type="button" class="btn-tap badge badge-rose" data-cat-act="delete-custom" data-ex-id="${escHtml(ex.id)}" style="padding:3px 7px;" title="삭제">🗑️</button>` : ""}
               ${renderFlagButtonHtml(ex, store.issueReports, { screen: "catalog", extraClass: "flag-cat-corner" })}
             </div>
           </div>
@@ -92,15 +92,15 @@ export function renderCatalog({ store, sync, modals, uiHistory = null, onRenderA
           <div class="cat-card-body-row">
             ${renderExerciseThumbHtml(ex, "cat")}
             <div style="min-width:0; flex:1;">
-              <div style="font-size:15px; font-weight:800; color:#fff; word-break:keep-all; line-height:1.25;">${ex.name}</div>
-              <div style="font-size:11.5px; color:var(--text-muted); margin-top:2px; word-break:keep-all;">${ex.targetMuscle} · ${ex.defaultSets}${profile.unitLabel} × ${ex.defaultReps} · ${profile.isStretch ? "RPE 제외" : `휴식 ${profile.defaultRestSec}초`}</div>
+              <div style="font-size:15px; font-weight:800; color:#fff; word-break:keep-all; line-height:1.25;">${escHtml(ex.name)}</div>
+              <div style="font-size:11.5px; color:var(--text-muted); margin-top:2px; word-break:keep-all;">${escHtml(ex.targetMuscle)} · ${escHtml(ex.defaultSets)}${profile.unitLabel} × ${escHtml(ex.defaultReps)} · ${profile.isStretch ? "RPE 제외" : `휴식 ${profile.defaultRestSec}초`}</div>
               <div class="cat-tag-row">${renderTagBadgesHtml(getExerciseTags(ex), "card-tag-pill")}</div>
             </div>
           </div>
 
           <div class="cat-card-footer-row">
-            <div class="cat-effect-line" style="margin-top:0; flex:1; min-width:0;">💡 ${getExerciseEffect(ex)}</div>
-            <button type="button" class="btn-tap badge ${isInToday ? (isDone ? "badge-lime" : "badge-amber") : "badge-lime"}" data-cat-act="add-jump" data-ex-id="${ex.id}" style="padding:5px 10px; flex-shrink:0;">
+            <div class="cat-effect-line" style="margin-top:0; flex:1; min-width:0;">💡 ${escHtml(getExerciseEffect(ex))}</div>
+            <button type="button" class="btn-tap badge ${isInToday ? (isDone ? "badge-lime" : "badge-amber") : "badge-lime"}" data-cat-act="add-jump" data-ex-id="${escHtml(ex.id)}" style="padding:5px 10px; flex-shrink:0;">
               ${isInToday ? (isDone ? "✓ 완료·이동" : "미션 이동 ➔") : "+ 오늘 루틴에 추가"}
             </button>
           </div>
@@ -139,12 +139,12 @@ export function renderCatalog({ store, sync, modals, uiHistory = null, onRenderA
       if (act === "pref-like") {
         store.setExercisePreference(ex.id, rec.preference === "like" ? null : "like");
         sync.pushToGoogleDrive(true);
-        renderCatalog({ store, sync, modals, onRenderAll, showToast });
+        renderCatalog({ store, sync, modals, uiHistory, onRenderAll, showToast });
       } else if (act === "pref-dislike") {
         const isNowDisliked = store.setExercisePreference(ex.id, rec.preference === "dislike" ? null : "dislike");
         sync.pushToGoogleDrive(true);
         showToast(isNowDisliked ? `👎 [${ex.name}] 비선호로 설정됨` : `↺ [${ex.name}] 비선호 해제됨`);
-        renderCatalog({ store, sync, modals, onRenderAll, showToast });
+        renderCatalog({ store, sync, modals, uiHistory, onRenderAll, showToast });
       } else if (act === "add-jump") {
         const strengthItems = typeof store.getTodayStrengthExercises === "function" ? store.getTodayStrengthExercises() : store.getTodayRoutineExercises();
         const stretchItems = typeof store.getTodayStretchExercises === "function" ? store.getTodayStretchExercises() : [];
@@ -204,7 +204,7 @@ export function renderCatalog({ store, sync, modals, uiHistory = null, onRenderA
         store.persistState();
         sync.scheduleAutoPush(600);
         showToast(`🗑️ [${ex.name}] 삭제되었습니다.`);
-        renderCatalog({ store, sync, modals, onRenderAll, showToast });
+        renderCatalog({ store, sync, modals, uiHistory, onRenderAll, showToast });
       }
     });
   });

@@ -1,7 +1,7 @@
 /**
  * Modals controller: RPE Bottom Sheet, Rich 3-Step Guide & Frame Player Modal, and Custom Exercise Modal.
  */
-import { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, getAllExercises, findPainAlertAlternative, getExerciseEffect, getTrainingProfile, resolveAssetBase, summarizeBreathFlow, hasDistinctTipText, resolveStrengthCompletionRpe, getIntensityMeta } from "../data.mjs";
+import { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, parseTimedSeconds, isBilateralTimedExercise, getAllExercises, findPainAlertAlternative, getExerciseEffect, getTrainingProfile, resolveAssetBase, summarizeBreathFlow, hasDistinctTipText, resolveStrengthCompletionRpe, getIntensityMeta, escHtml } from "../data.mjs";
 import { getTodayStr, getWorkoutDateStr } from "../date.mjs";
 import { getSwapCandidates } from "../swapEngine.mjs";
 import { EXTRA_MODES, getVolumePresetsForExercise, recommendExtraExercises, recommendExercisesByMuscleRegion } from "../recommendEngine.mjs";
@@ -16,7 +16,7 @@ import {
 } from "./flagButton.mjs";
 import { showActionToast } from "./toast.mjs";
 
-export function createModalController({ store, sync, uiHistory = null, onRenderAll, showToast }) {
+export function createModalController({ store, sync, timerCtrl = null, workTimerCtrl = null, uiHistory = null, onRenderAll, showToast }) {
   let pendingRpeExerciseId = null;
   let guidePlayTimer = null;
   let guideViewMode = "anim"; // "anim" | "full" | "frame"
@@ -45,7 +45,7 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
     guidePlaying = false;
   }
 
-  function closeGuideModal(fromPopState = false) {
+  function closeGuideModal(fromPopState = false, syncHistory = true) {
     stopGuideAutoPlay();
     activeGuideEx = null;
     const modal = document.getElementById("zoomModal");
@@ -56,7 +56,7 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
     }
     const wasOpen = modal && !modal.classList.contains("hidden");
     if (modal) modal.classList.add("hidden");
-    if (wasOpen && uiHistory) {
+    if (syncHistory && wasOpen && uiHistory) {
       if (fromPopState) uiHistory.clearTag("zoomModal");
       else uiHistory.pop("zoomModal");
     }
@@ -117,13 +117,13 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
 
     const zoomMediaInner = isAnimMode
       ? media.video
-        ? `<video data-guide-video="1" data-fallback-anim="${media.anim || media.full}" data-fallback-full="${media.full}" src="${media.video}" poster="${media.frames[0] || media.full}" autoplay loop muted playsinline preload="metadata" style="width:100%; height:100%; object-fit:contain; display:block; background:#15181c;"></video>
+        ? `<video data-guide-video="1" data-fallback-anim="${escHtml(media.anim || media.full)}" data-fallback-full="${escHtml(media.full)}" src="${escHtml(media.video)}" poster="${escHtml(media.frames[0] || media.full)}" autoplay loop muted playsinline preload="metadata" style="width:100%; height:100%; object-fit:contain; display:block; background:#15181c;"></video>
            <span style="position:absolute; top:8px; left:8px; background:rgba(0,0,0,0.78); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:8px; padding:2px 8px; font-size:10.5px; font-weight:800;">🎬 AI 영상</span>`
-        : `<img data-ex-media-img="1" data-guide-anim="1" data-fallback-full="${media.full}" src="${media.anim}" alt="${ex.name} 애니메이션 가이드" loading="lazy" style="width:100%; height:100%; object-fit:contain; display:block; background:#15181c;">
+        : `<img data-ex-media-img="1" data-guide-anim="1" data-fallback-full="${escHtml(media.full)}" src="${escHtml(media.anim)}" alt="${escHtml(ex.name)} 애니메이션 가이드" loading="eager" style="width:100%; height:100%; object-fit:contain; display:block; background:#15181c;">
            <span style="position:absolute; top:8px; left:8px; background:rgba(0,0,0,0.78); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:8px; padding:2px 8px; font-size:10.5px; font-weight:800;">🎞️ 애니메이션</span>`
-      : `<img data-ex-media-img="1" src="${currentMediaSrc}" alt="${ex.name}" style="width:100%; height:100%; object-fit:contain; display:block; background:#15181c;">
+      : `<img data-ex-media-img="1" src="${escHtml(currentMediaSrc)}" alt="${escHtml(ex.name)}" style="width:100%; height:100%; object-fit:contain; display:block; background:#15181c;">
          <span style="position:absolute; top:8px; left:8px; background:rgba(0,0,0,0.78); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:8px; padding:2px 8px; font-size:10.5px; font-weight:800;">
-           ${frameCount <= 1 ? (activePhase ? `1단계 · ${activePhase.title}` : "핵심 자세") : guideViewMode === "full" ? `전체 ${frameCount}컷 보기` : `${guideFrameIdx + 1}/${frameCount}단계${activePhase ? ` · ${activePhase.title}` : ""}`}
+           ${frameCount <= 1 ? (activePhase ? `1단계 · ${escHtml(activePhase.title)}` : "핵심 자세") : guideViewMode === "full" ? `전체 ${frameCount}컷 보기` : `${guideFrameIdx + 1}/${frameCount}단계${activePhase ? ` · ${escHtml(activePhase.title)}` : ""}`}
          </span>`;
 
     const zoomBarCols = (hasHybridAnim ? 1 : 0) + (frameCount > 1 ? 1 + frameCount : (hasHybridAnim && frameCount === 1 ? 1 : 0));
@@ -166,16 +166,16 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
       <div class="modal-tag-summary">
         <div class="row-between" style="flex-wrap:wrap; gap:6px;">
           <div class="row-gap" style="flex-wrap:wrap; gap:5px; min-width:0; flex:1;">
-            <span class="badge badge-muted">${ex.equipment || "맨몸/소도구"}</span>
-            <span class="badge badge-lime">${ex.targetMuscle || "전신"}</span>
-            ${lastRec ? `<span class="badge badge-purple">최근 ${lastRec.date.slice(5)}${profile.usesRpe ? ` · RPE ${lastRec.data.rpe ?? "-"}` : " · 이완 완료"}</span>` : ""}
+            <span class="badge badge-muted">${escHtml(ex.equipment || "맨몸/소도구")}</span>
+            <span class="badge badge-lime">${escHtml(ex.targetMuscle || "전신")}</span>
+            ${lastRec ? `<span class="badge badge-purple">최근 ${escHtml(lastRec.date.slice(5))}${profile.usesRpe ? ` · RPE ${escHtml(lastRec.data.rpe ?? "-")}` : " · 이완 완료"}</span>` : ""}
           </div>
           <div class="row-gap" style="gap:4px; flex-shrink:0;">
             <button type="button" data-gm-action="set-pref" data-pref="like" class="btn-tap badge ${pref === "like" ? "badge-lime" : "badge-muted"}" style="padding:3px 7px;">⭐ 선호</button>
             <button type="button" data-gm-action="set-pref" data-pref="dislike" class="btn-tap badge ${pref === "dislike" ? "badge-rose" : "badge-muted"}" style="padding:3px 7px;">⚠️ 비선호</button>
           </div>
         </div>
-        <div class="card-effect-pill" style="margin-top:0;">💡 <span>${getExerciseEffect(ex)}</span></div>
+        <div class="card-effect-pill" style="margin-top:0;">💡 <span>${escHtml(getExerciseEffect(ex))}</span></div>
       </div>
 
       ${
@@ -187,8 +187,8 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
               .map(
                 (p, i) => `
               <div class="modal-briefing-step ${guideViewMode === "frame" && guideFrameIdx === i ? "active" : ""}">
-                <strong>${p.step || i + 1}. [${p.title}]</strong>
-                <span>${p.cue}</span>
+                <strong>${p.step || i + 1}. [${escHtml(p.title)}]</strong>
+                <span>${escHtml(p.cue)}</span>
               </div>
             `
               )
@@ -196,15 +196,15 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
           </div>
           ${
             modalBreath || modalTempo
-              ? `<div class="card-briefing-meta">${modalBreath ? `<span>💨 호흡: ${modalBreath}</span>` : ""}${modalBreath && modalTempo ? " · " : ""}${modalTempo ? `<span style="white-space:nowrap;">${profile.isStretch ? "🌬️" : "⏱"} ${modalTempo}</span>` : ""}</div>`
+              ? `<div class="card-briefing-meta">${modalBreath ? `<span>💨 호흡: ${escHtml(modalBreath)}</span>` : ""}${modalBreath && modalTempo ? " · " : ""}${modalTempo ? `<span style="white-space:nowrap;">${profile.isStretch ? "🌬️" : "⏱"} ${escHtml(modalTempo)}</span>` : ""}</div>`
               : ""
           }
         </div>
       `
           : `
         <div style="background:var(--card-2); border:1px solid var(--border); border-radius:12px; padding:10px; font-size:12px; color:var(--text-soft); line-height:1.45;" class="stack-1">
-          <div><strong style="color:#fff;">준비:</strong> ${ex.prep || "올바른 자세를 잡습니다."}</div>
-          ${(ex.steps || []).map((st, i) => `<div><strong>${i + 1}.</strong> ${st}</div>`).join("")}
+          <div><strong style="color:#fff;">준비:</strong> ${escHtml(ex.prep || "올바른 자세를 잡습니다.")}</div>
+          ${(ex.steps || []).map((st, i) => `<div><strong>${i + 1}.</strong> ${escHtml(st)}</div>`).join("")}
         </div>
       `
       }
@@ -213,9 +213,9 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
         dontCue || showExtraTip || (phases.length === 0 && doCue)
           ? `
         <div style="background:var(--card-2); border:1px solid var(--border); border-radius:12px; padding:9px 11px; font-size:13px; line-height:1.45;" class="stack-1">
-          ${phases.length === 0 && doCue ? `<div><strong style="color:var(--accent);">⭕ 핵심:</strong> <span style="color:var(--text-soft);">${doCue}</span></div>` : ""}
-          ${dontCue ? `<div><strong style="color:var(--rose);">❌ 주의:</strong> <span style="color:var(--text-soft);">${dontCue}</span></div>` : ""}
-          ${showExtraTip ? `<div style="color:var(--text-muted); margin-top:2px;">💡 ${ex.tips}</div>` : ""}
+          ${phases.length === 0 && doCue ? `<div><strong style="color:var(--accent);">⭕ 핵심:</strong> <span style="color:var(--text-soft);">${escHtml(doCue)}</span></div>` : ""}
+          ${dontCue ? `<div><strong style="color:var(--rose);">❌ 주의:</strong> <span style="color:var(--text-soft);">${escHtml(dontCue)}</span></div>` : ""}
+          ${showExtraTip ? `<div style="color:var(--text-muted); margin-top:2px;">💡 ${escHtml(ex.tips)}</div>` : ""}
         </div>
       `
           : ""
@@ -302,10 +302,17 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
           const nextTab = isStretchEx ? "stretch" : "today";
           const nextScope = isStretchEx ? "stretch" : "strength";
           const targetIdx = store.addExerciseToTodayRoutine(ex.id, { scope: nextScope });
-          closeGuideModal();
           if (targetIdx >= 0) {
             const prevTab = store.state.activeTab;
             const prevScreen = isStretchEx ? store.state.stretchScreen : store.state.todayScreen;
+            const needPushCard = prevScreen !== "card" || prevTab !== nextTab;
+            if (needPushCard && uiHistory) {
+              closeGuideModal(false, false);
+              if (prevTab !== nextTab) uiHistory.clearTag("tab");
+              uiHistory.replace("zoomModal", "card");
+            } else {
+              closeGuideModal();
+            }
             store.state.activeTab = nextTab;
             store.state.cardScope = nextScope;
             if (isStretchEx) {
@@ -315,14 +322,13 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
               store.state.todayScreen = "card";
               store.state.todayCardIndex = targetIdx;
             }
-            if (uiHistory) {
-              if (prevTab !== nextTab) uiHistory.clearTag("tab");
-              if (prevScreen !== "card" || prevTab !== nextTab) uiHistory.push("card");
-            }
             store.persistState();
             sync.scheduleAutoPush(600);
             onRenderAll();
             showToast(`🎯 [${ex.name}] 카드로 이동합니다.`);
+          } else {
+            closeGuideModal();
+            showToast("해당 종목을 오늘 루틴에 추가하지 못했습니다.");
           }
         }
       });
@@ -348,6 +354,13 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
 
   function directFinishExercise(ex, rec) {
     const stretch = isWarmupOrStretch(ex);
+    if (timerCtrl && typeof timerCtrl.cancelIfExercise === "function") {
+      timerCtrl.cancelIfExercise(ex.id);
+    }
+    if (workTimerCtrl && workTimerCtrl.workTimer && workTimerCtrl.workTimer.exerciseId === ex.id) {
+      const targetSec = workTimerCtrl.workTimer.duration || parseTimedSeconds(ex.defaultReps) || 30;
+      workTimerCtrl.reset(targetSec, ex.id, workTimerCtrl.workTimer.totalSides === 2);
+    }
     store.markUserInteractedToday();
     rec.skipped = false;
     rec.isCompleted = true;
@@ -527,6 +540,7 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
     const q = (quickAddSearchQuery || "").trim().toLowerCase();
 
     let filtered = quickAddTargetScope === "stretch" ? allEx.filter(x => isWarmupOrStretch(x)) : allEx;
+    const poolCount = filtered.length;
     if (q) {
       filtered = filtered.filter(
         ex =>
@@ -539,7 +553,7 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
 
     const sortedEx = filtered.slice().sort((a, b) => Number(dislikedSet.has(a.id)) - Number(dislikedSet.has(b.id)));
     if (countEl) {
-      countEl.textContent = q ? `검색 ${sortedEx.length}/${filtered.length}종` : `전체 ${sortedEx.length}종`;
+      countEl.textContent = q ? `검색 ${sortedEx.length}/${poolCount}종` : `전체 ${sortedEx.length}종`;
     }
 
     if (!sortedEx.length) {
@@ -561,7 +575,7 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
         const tag = ex.mode === "gym" ? "기구" : String(ex.id).startsWith("custom_") ? "내종목" : "홈트";
         const dislikeTag = dislikedSet.has(ex.id) ? " · 👎 비선호" : "";
         const doneTag = doneTodayIds.has(ex.id) ? " · ✓ 완료(+보너스)" : "";
-        return `<option value="${ex.id}">[${tag}] ${ex.name} (${ex.targetMuscle})${doneTag}${dislikeTag}</option>`;
+        return `<option value="${escHtml(ex.id)}">[${tag}] ${escHtml(ex.name)} (${escHtml(ex.targetMuscle)})${doneTag}${dislikeTag}</option>`;
       })
       .join("");
 
@@ -681,7 +695,7 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
         bodyMapBox.innerHTML = `
           <div class="row-between" style="gap:6px; flex-wrap:wrap;">
             <span style="font-size:12px; font-weight:900; color:#fff;">
-              🧍 <span style="color:${isStretchFilter ? "#7dd3fc" : "var(--accent)"};">${regionMeta.label}</span>
+              🧍 <span style="color:${isStretchFilter ? "#7dd3fc" : "var(--accent)"};">${escHtml(regionMeta.label)}</span>
               <span style="font-size:10.5px; color:var(--text-muted); font-weight:700;">· ${recs.length}종</span>
             </span>
             <div class="row-gap" style="gap:4px;">
@@ -762,17 +776,17 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
               ? `<span class="badge ${profile.isStretch ? "badge-cyan" : r.matchRole === "primary" ? "badge-lime" : "badge-muted"}" style="font-size:9px; padding:1px 5px;">${profile.isStretch ? "🧘 이완" : r.matchRole === "primary" ? "주 자극" : "보조"}</span>`
               : "";
             return `
-              <button type="button" class="btn-tap quick-rec-card ${isSel ? "is-selected" : ""}" data-rec-pick="${ex.id}" data-rec-mode-name="${r.modeName}">
+              <button type="button" class="btn-tap quick-rec-card ${isSel ? "is-selected" : ""}" data-rec-pick="${escHtml(ex.id)}" data-rec-mode-name="${escHtml(r.modeName)}">
                 <div class="row-between" style="width:100%; gap:6px;">
                   <div class="row-gap" style="gap:4px; min-width:0;">
                     <span class="badge ${ex.mode === "gym" ? "badge-purple" : "badge-lime"}" style="font-size:9.5px; padding:1px 6px;">${ex.mode === "gym" ? "🏋️ 기구" : "🏠 홈트"}</span>
                     ${roleBadge}
-                    <span style="font-size:10.5px; color:var(--text-muted); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${ex.category}</span>
+                    <span style="font-size:10.5px; color:var(--text-muted); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escHtml(ex.category)}</span>
                   </div>
-                  <span class="tabular-nums" style="font-size:10.5px; color:var(--text-soft); font-weight:700; flex-shrink:0;">${wText}${ex.defaultSets}${profile.unitLabel} × ${ex.defaultReps}</span>
+                  <span class="tabular-nums" style="font-size:10.5px; color:var(--text-soft); font-weight:700; flex-shrink:0;">${wText}${ex.defaultSets}${profile.unitLabel} × ${escHtml(ex.defaultReps)}</span>
                 </div>
-                <div style="font-size:14px; font-weight:900; color:#ffffff;">${ex.name}</div>
-                <div class="quick-rec-reason" style="${profile.isStretch ? "color:#7dd3fc;" : ""}">✨ ${r.reason}</div>
+                <div style="font-size:14px; font-weight:900; color:#ffffff;">${escHtml(ex.name)}</div>
+                <div class="quick-rec-reason" style="${profile.isStretch ? "color:#7dd3fc;" : ""}">✨ ${escHtml(r.reason)}</div>
               </button>
             `;
           })
@@ -906,17 +920,17 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
             ? `${cand.defaultWeightKg}kg`
             : "맨몸/소도구";
         return `
-          <button type="button" class="btn-tap swap-cand-card ${c.badgeType === "pain_active" ? "is-pain-safe" : ""}" data-swap-pick="${cand.id}">
+          <button type="button" class="btn-tap swap-cand-card ${c.badgeType === "pain_active" ? "is-pain-safe" : ""}" data-swap-pick="${escHtml(cand.id)}">
             <div class="row-between" style="width:100%; gap:6px;">
               <div class="row-gap" style="gap:4px; flex-wrap:wrap;">
-                <span class="badge ${badgeCls}" style="font-size:10px;">${c.tagText}</span>
+                <span class="badge ${badgeCls}" style="font-size:10px;">${escHtml(c.tagText)}</span>
                 ${c.isDisliked ? `<span class="badge badge-rose" style="font-size:9.5px;">👎 비선호</span>` : ""}
               </div>
-              <span style="font-size:10.5px; color:var(--text-muted); font-weight:700;">${cand.defaultSets}세트 × ${cand.defaultReps} · ${w}</span>
+              <span style="font-size:10.5px; color:var(--text-muted); font-weight:700;">${cand.defaultSets}세트 × ${escHtml(cand.defaultReps)} · ${escHtml(w)}</span>
             </div>
-            <div style="font-size:14.5px; font-weight:900; color:#ffffff;">${cand.name}</div>
-            <div style="font-size:11px; color:var(--accent); font-weight:700;">${cand.targetMuscle}</div>
-            ${c.reasonText ? `<div style="font-size:10.5px; color:var(--text-soft); line-height:1.35;">💡 ${c.reasonText}</div>` : ""}
+            <div style="font-size:14.5px; font-weight:900; color:#ffffff;">${escHtml(cand.name)}</div>
+            <div style="font-size:11px; color:var(--accent); font-weight:700;">${escHtml(cand.targetMuscle)}</div>
+            ${c.reasonText ? `<div style="font-size:10.5px; color:var(--text-soft); line-height:1.35;">💡 ${escHtml(c.reasonText)}</div>` : ""}
           </button>
         `;
       })
@@ -1175,9 +1189,20 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
     const wasOpen = sheet && !sheet.classList.contains("hidden");
     if (sheet) sheet.classList.add("hidden");
 
-    const allEx = store.getTodayRoutineExercises().concat(store.state.customExercises || []);
+    const allToday = typeof store.getAllTodayCombinedExercises === "function"
+      ? store.getAllTodayCombinedExercises()
+      : store.getTodayRoutineExercises();
+    const allEx = allToday.concat(store.state.customExercises || []);
     const ex = allEx.find(x => x.id === exId) || { id: exId, name: "운동" };
     const rec = store.getRecord(ex);
+
+    if (timerCtrl && typeof timerCtrl.cancelIfExercise === "function") {
+      timerCtrl.cancelIfExercise(ex.id);
+    }
+    if (workTimerCtrl && workTimerCtrl.workTimer && workTimerCtrl.workTimer.exerciseId === ex.id) {
+      const targetSec = workTimerCtrl.workTimer.duration || parseTimedSeconds(ex.defaultReps) || 30;
+      workTimerCtrl.reset(targetSec, ex.id, workTimerCtrl.workTimer.totalSides === 2);
+    }
 
     store.markUserInteractedToday();
     rec.skipped = false;
@@ -1196,15 +1221,19 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
     }
     sync.scheduleAutoPush(300);
 
-    const hasRemaining = store.getTodayRoutineExercises().some(item => !store.getRecord(item).isCompleted);
-    if (!hasRemaining && uiHistory) {
-      uiHistory.clearTag("card");
-      if (wasOpen) {
+    const scope = typeof store.getActiveCardScope === "function" ? store.getActiveCardScope() : "strength";
+    const scopedItems = typeof store.getCardExercises === "function" ? store.getCardExercises(scope) : store.getTodayRoutineExercises();
+    const hasRemaining = scopedItems.some(item => {
+      const r = store.getRecord(item);
+      return !r.isCompleted && !r.skipped;
+    });
+    if (wasOpen && uiHistory) {
+      if (!hasRemaining && scope !== "stretch") {
+        uiHistory.clearTag("card");
         uiHistory.replace("rpeBottomSheet", "reportModal");
-        // Clear flag so openCompletionReportModal knows layer is set cleanly
+      } else {
+        uiHistory.pop("rpeBottomSheet");
       }
-    } else if (wasOpen && uiHistory) {
-      uiHistory.pop("rpeBottomSheet");
     }
 
     moveToNextIncompleteExercise();
@@ -1274,13 +1303,13 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
         showToast("추가할 운동 종목을 선택해 주세요.");
         return;
       }
-      const sets = Math.max(1, Number(document.getElementById("quickAddSets")?.value) || 3);
+      const sets = Math.min(20, Math.max(1, Math.round(Number(document.getElementById("quickAddSets")?.value) || 3)));
       const reps = (document.getElementById("quickAddReps")?.value || "").trim() || "10회";
       const weightVal = Number(document.getElementById("quickAddWeight")?.value);
       const weightKg = Number.isNaN(weightVal) || weightVal <= 0 ? 0 : weightVal;
       const reasonName = quickAddSelectedReason || "맞춤 추천";
       const addedExMeta = getAllExercises(store.state.customExercises).find(x => x.id === exId);
-      const isStretchTarget = quickAddTargetScope === "stretch" || (!quickAddTargetScope && addedExMeta && isWarmupOrStretch(addedExMeta));
+      const isStretchTarget = Boolean(addedExMeta && isWarmupOrStretch(addedExMeta));
       const targetScope = isStretchTarget ? "stretch" : "strength";
       const targetTab = isStretchTarget ? "stretch" : "today";
       const targetList =
@@ -1301,13 +1330,18 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
       });
       const activeScreen = isStretchTarget ? store.state.stretchScreen : store.state.todayScreen;
       const wasCard = activeScreen === "card" && store.state.activeTab === targetTab;
+      if (idx < 0) {
+        closeQuickAddModal();
+        showToast("해당 종목을 추가하지 못했습니다.");
+        return;
+      }
       if (wasCard) {
         closeQuickAddModal();
       } else {
         closeQuickAddModal(false, false);
-        if (uiHistory && idx >= 0) uiHistory.replace("quickAddModal", "card");
+        if (uiHistory) uiHistory.replace("quickAddModal", "card");
       }
-      if (idx >= 0) {
+      {
         const nextList =
           typeof store.getCardExercises === "function"
             ? store.getCardExercises(targetScope)
@@ -1389,6 +1423,7 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
     });
 
     document.getElementById("addCustomExBtn")?.addEventListener("click", () => {
+      syncNewExRuleUi();
       const modal = document.getElementById("addExModal");
       if (modal) {
         const alreadyOpen = !modal.classList.contains("hidden");
@@ -1416,9 +1451,9 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
         category: newCat,
         equipment: (document.getElementById("newExEquip")?.value || "").trim() || "맨몸/소도구",
         targetMuscle: (document.getElementById("newExTarget")?.value || "").trim() || "전신",
-        defaultSets: Number(document.getElementById("newExSets").value) || (isStretchNew ? 2 : 3),
+        defaultSets: Math.min(20, Math.max(1, Math.round(Number(document.getElementById("newExSets").value) || (isStretchNew ? 2 : 3)))),
         defaultReps: (document.getElementById("newExReps").value || "").trim() || (isStretchNew ? "30초" : "10회"),
-        defaultWeightKg: isStretchNew ? 0 : (Number(document.getElementById("newExWeight")?.value) || 0),
+        defaultWeightKg: isStretchNew ? 0 : Math.max(0, Number(document.getElementById("newExWeight")?.value) || 0),
         restSec: isStretchNew ? 15 : 60,
         presets: isStretchNew ? ["all", "warmup", "custom"] : ["all", "custom"]
       };
@@ -1426,7 +1461,18 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
       store.persistState();
       sync.scheduleAutoPush(300);
       closeAddExModal();
-      document.getElementById("newExName").value = "";
+      const nameEl = document.getElementById("newExName");
+      const equipEl = document.getElementById("newExEquip");
+      const targetEl = document.getElementById("newExTarget");
+      const wEl = document.getElementById("newExWeight");
+      const sEl = document.getElementById("newExSets");
+      const rEl = document.getElementById("newExReps");
+      if (nameEl) nameEl.value = "";
+      if (equipEl) equipEl.value = "맨몸/소도구";
+      if (targetEl) targetEl.value = "전신";
+      if (wEl) wEl.value = "0";
+      if (sEl) sEl.value = isStretchNew ? "2" : "3";
+      if (rEl) rEl.value = isStretchNew ? "30초" : "10회";
       showToast(`✅ [${newEx.name}] 추가 완료!`);
       onRenderAll();
     });
@@ -1453,6 +1499,11 @@ export function createModalController({ store, sync, uiHistory = null, onRenderA
           return;
         }
         store.updateSetsTarget(ex, { reps: raw, targetSetIdx });
+        if (workTimerCtrl) {
+          const nextSec = parseTimedSeconds(raw);
+          const useBi = isBilateralTimedExercise(ex, raw) && store.state.bilateralWorkTimer !== false;
+          if (nextSec) workTimerCtrl.reset(nextSec, ex.id, useBi);
+        }
         showToast(`🔢 목표가 [${raw}]로 적용되었습니다.`);
       }
       if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();

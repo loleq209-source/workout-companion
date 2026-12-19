@@ -60,7 +60,13 @@ export function updateSyncBadge(text) {
   const badge = document.getElementById("headerSyncBadge");
   if (!badge) return;
   badge.textContent = text;
-  if (text.includes("동기화 ") && !text.includes("중") && !text.includes("실패") && !text.includes("오류")) {
+  if (
+    text.includes("자동 동기화 ") &&
+    !text.includes("중") &&
+    !text.includes("대기") &&
+    !text.includes("실패") &&
+    !text.includes("오류")
+  ) {
     badge.className = "badge badge-lime";
   } else {
     badge.className = "badge badge-muted";

@@ -2,7 +2,7 @@
  * Tab 1 — Screen 2: Ultra-Compact 1-Screen Sequential Workout Card,
  * Interactive Set Undo Dots, Swipe Navigation, and Step Bar.
  */
-import { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, parseTimedSeconds, isBilateralTimedExercise, findPainAlertAlternative, getExerciseEffect, getTrainingProfile, resolveAssetBase, summarizeBreathFlow, LIGHT_RPE, DEFAULT_MODERATE_RPE, HARD_RPE, resolveStrengthCompletionRpe, getIntensityMeta } from "../data.mjs";
+import { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, parseTimedSeconds, isBilateralTimedExercise, findPainAlertAlternative, getExerciseEffect, getTrainingProfile, resolveAssetBase, summarizeBreathFlow, LIGHT_RPE, DEFAULT_MODERATE_RPE, HARD_RPE, resolveStrengthCompletionRpe, getIntensityMeta, escHtml } from "../data.mjs";
 import { resolveWarmupAutoFlowTransition } from "../timer.mjs";
 import { getTodayStr, getWorkoutDateStr } from "../date.mjs";
 import { playTapSound } from "../bridge.mjs";
@@ -13,14 +13,6 @@ import {
   attachMediaErrorDetector,
   activateMissingImagePlaceholder
 } from "./flagButton.mjs";
-
-function escHtml(str) {
-  return String(str || "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
 
 function stepRepsText(repsStr, delta) {
   const s = String(repsStr || "10회").trim();
@@ -210,6 +202,12 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
   let timerOptsOpen = false;
   let warmupAutoFlow = false;
   let autoFlowWaitNext = null; // { exerciseId, sec, bilateral }
+  let swipeTimerId = null;
+  let swipeInTimerId = null;
+
+  function cancelAutoFlowWait() {
+    autoFlowWaitNext = null;
+  }
 
   function getScope() {
     return typeof store.getActiveCardScope === "function" ? store.getActiveCardScope() : "strength";
@@ -351,6 +349,7 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
 
     stepBar.querySelectorAll(".step-chip").forEach(chip => {
       chip.addEventListener("click", () => {
+        autoFlowWaitNext = null;
         setScopedIndex(Number(chip.dataset.stepIdx), scope);
         onRenderAll();
       });
@@ -365,7 +364,11 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
   function renderFocusedCard() {
     const scope = getScope();
     const items = getScopedItems(scope);
-    if (!items.length) return;
+    if (!items.length) {
+      const cardContainer = document.getElementById("cardMainContent");
+      if (cardContainer) cardContainer.innerHTML = "";
+      return;
+    }
     const activeIdx = getScopedIndex(scope);
 
     const ex = items[activeIdx] || items[0];
@@ -423,7 +426,7 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
             ? ` <strong style="color:var(--accent);">(${`+${diff}kg ↑`})</strong>`
             : ` <strong style="color:var(--amber);">(${`${diff}kg ↓`})</strong>`;
       }
-      prevRecordHtml = `<div id="cardPrevRecordLine" class="card-prev-record-line">🕒 직전(${mmdd}): ${lw > 0 ? `${lw}kg × ` : ""}${lr}${ls > 0 ? ` × ${ls}${unitLbl}` : ""}${lrpe}${deltaHtml}</div>`;
+      prevRecordHtml = `<div id="cardPrevRecordLine" class="card-prev-record-line">🕒 직전(${escHtml(mmdd)}): ${lw > 0 ? `${lw}kg × ` : ""}${escHtml(lr)}${ls > 0 ? ` × ${ls}${unitLbl}` : ""}${lrpe}${deltaHtml}</div>`;
     }
 
     const { snap: hubSnap, innerHtml: hubInnerHtml } = renderUnifiedDockInner(ex, timedSec, isStretch, isBilateral, useBilateralTimer);
@@ -444,7 +447,7 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
     const hasMixedSets = rec.sets.some(s => (isStretch ? false : (s.weightKg ?? 0) !== currentWeight) || (s.reps || "") !== currentReps);
     const setUnitLbl = isStretch ? "라운드" : "세트";
     const setStripHtml = hasMixedSets
-      ? `<div class="card-set-strip">${rec.sets.map((s, idx) => `${idx + 1}${setUnitLbl} ${!isStretch && s.weightKg > 0 ? `${s.weightKg}kg×` : ""}${s.reps}${s.done ? "✓" : ""}`).join(" · ")}</div>`
+      ? `<div class="card-set-strip">${rec.sets.map((s, idx) => `${idx + 1}${setUnitLbl} ${!isStretch && s.weightKg > 0 ? `${s.weightKg}kg×` : ""}${escHtml(s.reps)}${s.done ? "✓" : ""}`).join(" · ")}</div>`
       : "";
 
     // Interactive set dots: tap any dot to toggle/undo that set
@@ -486,7 +489,7 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
           ${unifiedHubHtml}
           <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
             <span style="font-size:11.5px; font-weight:800; color:#7dd3fc; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-              🧘 ${curSetNum}/${rec.sets.length}라운드 · <button type="button" id="batchRepsDisplay" data-card-action="edit-reps-direct" class="tabular-nums card-tap-val-btn stretch-reps-val">${currentReps}</button>${ex.targetRpe ? `<span class="card-target-rpe-chip">목표 RPE ${escHtml(ex.targetRpe)}</span>` : ""}
+              🧘 ${curSetNum}/${rec.sets.length}라운드 · <button type="button" id="batchRepsDisplay" data-card-action="edit-reps-direct" class="tabular-nums card-tap-val-btn stretch-reps-val">${escHtml(currentReps)}</button>${ex.targetRpe ? `<span class="card-target-rpe-chip">목표 RPE ${escHtml(ex.targetRpe)}</span>` : ""}
             </span>
             <div class="row-gap" style="gap:3px; flex-shrink:0;">
               <button type="button" class="btn-tap stretch-step-btn" data-card-action="step-reps" data-delta="-1" aria-label="유지 시간 또는 횟수 줄이기">${isTimedStretch ? "-5초" : "-1"}</button>
@@ -522,7 +525,7 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
               <div class="card-stepper-top">
                 <span class="card-stepper-label">횟수/시간${ex.targetRpe ? `<span class="card-target-rpe-chip">목표 RPE ${escHtml(ex.targetRpe)}</span>` : ""}</span>
                 <button type="button" id="batchRepsDisplay" data-card-action="edit-reps-direct" class="tabular-nums card-stepper-val card-tap-val-btn" title="탭하여 직접 입력">
-                  ${currentReps}
+                  ${escHtml(currentReps)}
                 </button>
               </div>
               <div class="card-stepper-btns">
@@ -604,9 +607,9 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
     if (media) {
       if (hasHybridAnim && cardGuideMode === "anim") {
         const animStageMedia = media.video
-          ? `<video class="guide-hero-video" data-guide-video="1" data-fallback-anim="${media.anim || media.full}" data-fallback-full="${media.full}" src="${media.video}" poster="${media.frames[0] || media.full}" autoplay loop muted playsinline preload="metadata"></video>
+          ? `<video class="guide-hero-video" data-guide-video="1" data-fallback-anim="${escHtml(media.anim || media.full)}" data-fallback-full="${escHtml(media.full)}" src="${escHtml(media.video)}" poster="${escHtml(media.frames[0] || media.full)}" autoplay loop muted playsinline preload="metadata"></video>
              <span class="hero-step-badge">🎬 AI 영상</span>`
-          : `<img data-ex-media-img="1" data-guide-anim="1" data-fallback-full="${media.full}" src="${media.anim}" alt="${ex.name} 애니메이션 가이드" loading="lazy" class="img-contain">
+          : `<img data-ex-media-img="1" data-guide-anim="1" data-fallback-full="${escHtml(media.full)}" src="${escHtml(media.anim)}" alt="${escHtml(ex.name)} 애니메이션 가이드" loading="eager" class="img-contain">
              <span class="hero-step-badge">🎞️ 애니메이션</span>`;
         cardMediaUrl = media.video || media.anim;
 
@@ -623,7 +626,7 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
       } else if (frameCount === 1) {
         cardMediaUrl = media.frames[0] || media.full;
         heroInnerHtml = `
-          <img data-ex-media-img="1" src="${cardMediaUrl}" alt="${ex.name}" loading="eager" class="img-contain">
+          <img data-ex-media-img="1" src="${escHtml(cardMediaUrl)}" alt="${escHtml(ex.name)}" loading="eager" class="img-contain">
           <span class="hero-step-badge">1컷 핵심 자세</span>
           ${renderFlagButtonHtml(ex, store.issueReports, { screen: "card", imageUrlOrPath: cardMediaUrl, extraClass: "flag-overlay-corner" })}
           ${hasHybridAnim ? `<button type="button" data-card-hero-mode="anim" class="btn-tap hero-mode-toggle-btn is-anim">▶ 애니메이션</button>` : ""}
@@ -641,7 +644,7 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
                   .map(
                     (fUrl, i) => `
                   <div class="hero-multi-cell">
-                    <img data-ex-media-img="1" src="${fUrl}" alt="${ex.name} ${i + 1}단계" loading="eager">
+                    <img data-ex-media-img="1" src="${escHtml(fUrl)}" alt="${escHtml(ex.name)} ${i + 1}단계" loading="eager">
                     <span class="hero-step-badge">${i + 1}</span>
                   </div>
                 `
@@ -650,8 +653,8 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
               </div>
             `
             : `
-              <img data-ex-media-img="1" src="${cardMediaUrl}" alt="${ex.name} ${isStepFocus ? `${cardStepIdx + 1}단계` : `전체 ${frameCount}컷 동작`}" loading="eager" class="img-contain">
-              <span class="hero-step-badge">${isStepFocus ? `${cardStepIdx + 1}/${frameCount}${activeStepPhase ? ` · ${activeStepPhase.title}` : ""}` : `전체 ${frameCount}컷`}</span>
+              <img data-ex-media-img="1" src="${escHtml(cardMediaUrl)}" alt="${escHtml(ex.name)} ${isStepFocus ? `${cardStepIdx + 1}단계` : `전체 ${frameCount}컷 동작`}" loading="eager" class="img-contain">
+              <span class="hero-step-badge">${isStepFocus ? `${cardStepIdx + 1}/${frameCount}${activeStepPhase ? ` · ${escHtml(activeStepPhase.title)}` : ""}` : `전체 ${frameCount}컷`}</span>
             `;
 
         heroInnerHtml = `
@@ -688,7 +691,7 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
           <!-- 2. Exercise Title Row (No Truncation) + Extra Badge + Unilateral Badge + Undo Swap -->
           <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:6px;">
             <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; min-width:0; flex:1;">
-              <span class="card-coach-title">${ex.name}</span>
+              <span class="card-coach-title">${escHtml(ex.name)}</span>
               ${ex.isExtra ? `<span class="badge-extra-mini">⚡ 추가</span>` : ""}
             </div>
             <div style="display:flex; align-items:center; gap:6px; flex-shrink:0; margin-top:1px;">
@@ -700,14 +703,14 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
 
           <!-- 3. Meta Row: Equipment Capsule + Neon Lime Target Muscle -->
           <div class="card-meta-row">
-            <span class="badge badge-muted card-meta-equip">${ex.equipment}</span>
-            <span class="card-meta-target">${ex.targetMuscle}</span>
+            <span class="badge badge-muted card-meta-equip">${escHtml(ex.equipment)}</span>
+            <span class="card-meta-target">${escHtml(ex.targetMuscle)}</span>
           </div>
           <!-- 3.5 Focus Point or Effect Summary (Mutually Exclusive 1-Line) -->
           ${
             ex.reason
               ? `<div class="card-reason-pill">🎯 오늘 포인트: ${escHtml(ex.reason)}</div>`
-              : `<div class="card-effect-pill">💡 <span>${cardEffect}</span></div>`
+              : `<div class="card-effect-pill">💡 <span>${escHtml(cardEffect)}</span></div>`
           }
 
           <!-- 4. Unified Briefing Coaching Box (.card-briefing-box) -->
@@ -768,7 +771,7 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
                 alertAlt
                   ? `
                 <button type="button" data-card-action="open-swap-sheet" class="btn-tap" style="font-size:10px; font-weight:800; color:#fde047; background:rgba(250,204,21,0.18); border:1px solid rgba(250,204,21,0.55); border-radius:7px; height:24px; padding:0 7px; display:flex; align-items:center; gap:2px; white-space:nowrap;">
-                  🩹 ${alertAlt.matchedArea} 교체
+                  🩹 ${escHtml(alertAlt.matchedArea)} 교체
                 </button>
               `
                   : `
@@ -1386,9 +1389,20 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
       "card-bounce-start",
       "card-bounce-end"
     );
+    if (swipeTimerId) {
+      clearTimeout(swipeTimerId);
+      swipeTimerId = null;
+    }
+    if (swipeInTimerId) {
+      clearTimeout(swipeInTimerId);
+      swipeInTimerId = null;
+    }
+    if (autoFlowWaitNext) autoFlowWaitNext = null;
+
     cardContent.classList.add(outClass);
 
-    setTimeout(() => {
+    swipeTimerId = setTimeout(() => {
+      swipeTimerId = null;
       setScopedIndex(nextIdx, scope);
       renderCardStepBar();
       renderFocusedCard();
@@ -1403,7 +1417,10 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
       if (newContent) {
         newContent.classList.remove(outClass);
         newContent.classList.add(inClass);
-        setTimeout(() => newContent.classList.remove(inClass), 150);
+        swipeInTimerId = setTimeout(() => {
+          swipeInTimerId = null;
+          newContent.classList.remove(inClass);
+        }, 150);
       }
     }, 80);
   }
@@ -1493,6 +1510,7 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
     completeActiveTimedSet,
     onRestTimerComplete,
     onWorkTimerComplete,
+    cancelAutoFlowWait,
     isWarmupAutoFlowActive: () => warmupAutoFlow
   };
 }

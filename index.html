@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="theme-color" content="#000000">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>홈트 & 기구운동 컴패니언</title>
   <style>
 :root {
@@ -364,7 +364,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
   color: #ffffff;
   border: 1px solid var(--accent);
   padding: 8px 16px;
-  border-radius: 9999px;
+  border-radius: 16px;
   font-size: 12.5px;
   font-weight: 800;
   pointer-events: none;
@@ -373,9 +373,10 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
   z-index: 2000;
   max-width: 92vw;
   text-align: center;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.35;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  white-space: normal;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
   display: inline-flex;
   align-items: center;
@@ -389,9 +390,8 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
   pointer-events: auto;
 }
 #toast .toast-msg {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.35;
+  white-space: normal;
   min-width: 0;
 }
 #toast .toast-action-btn {
@@ -1402,10 +1402,11 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
   font-size: 8.5px;
   color: var(--text-muted);
   font-weight: 700;
-  white-space: nowrap;
   display: flex;
   align-items: center;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+  line-height: 1.2;
 }
 .card-stepper-val {
   font-size: 12.5px;
@@ -1595,9 +1596,6 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     width: 100%;
     height: 100%;
     object-fit: contain;
-  }
-  .card-viewport-shell.is-compact-viewport .unified-hero-media {
-    height: 246px;
   }
   .unified-coach-body {
     padding: 9px 14px 10px;
@@ -1874,7 +1872,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
   color: #ffffff;
 }
 .cal-day-cell.lvl-3 {
-  background: rgba(163, 230, 53, 0.48);
+  background: rgba(163, 230, 53, 0.78);
   border-color: #a3e635;
   color: #050507;
 }
@@ -1998,8 +1996,8 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     gap: 4px;
   }
   .card-viewport-shell.is-compact-viewport .unified-hero-media {
-    height: 214px;
-    max-height: 214px;
+    height: 188px;
+    max-height: 188px;
   }
   .card-viewport-shell.is-compact-viewport .unified-coach-body {
     padding: 6px 10px;
@@ -2076,10 +2074,6 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
   body:has(#viewCard:not(.hidden)) .app-container {
     padding-bottom: 4px;
   }
-  .card-viewport-shell.is-compact-viewport .unified-hero-media {
-    height: 214px;
-    max-height: 214px;
-  }
 }
 @media (min-width: 560px) {
   body:has(#viewCard:not(.hidden)) {
@@ -2092,7 +2086,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     gap: 4px;
   }
   .card-viewport-shell.is-compact-viewport .unified-hero-media {
-    height: 244px;
+    height: 218px;
   }
   .card-viewport-shell.is-compact-viewport .unified-coach-body {
     padding: 6px 12px 6px;
@@ -2137,8 +2131,15 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
   }
   .card-viewport-shell .unified-hero-media,
   .card-viewport-shell.is-compact-viewport .unified-hero-media {
-    height: 260px;
-    max-height: 300px;
+    height: 186px;
+    max-height: 205px;
+  }
+  .card-viewport-shell .card-stepper-grid-2 {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+  .card-viewport-shell .card-stepper-box {
+    padding: 5px 10px;
   }
   .card-viewport-shell .unified-coach-body,
   .card-viewport-shell.is-compact-viewport .unified-coach-body {
@@ -2346,7 +2347,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
 }
 .img-missing-key {
   font-size: 10px;
-  color: #64748b;
+  color: #94a3b8;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 .img-missing-save-btn {
@@ -2791,7 +2792,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
   background: rgba(56, 189, 248, 0.14);
   border: 1px solid rgba(56, 189, 248, 0.4);
   color: #7dd3fc;
-  margin-left: 4px;
+  margin-left: 0;
   white-space: nowrap;
 }
 .sync-plan-grid {
@@ -2819,6 +2820,51 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
+}
+
+/* Landscape compact briefing override (must follow min-width:560px block) */
+@media (min-width: 820px) and (max-height: 700px) {
+  .card-viewport-shell .card-briefing-box,
+  .card-viewport-shell.is-compact-viewport .card-briefing-box {
+    padding: 4px 7px;
+    gap: 2px;
+  }
+  .card-viewport-shell .card-briefing-step,
+  .card-viewport-shell.is-compact-viewport .card-briefing-step {
+    font-size: 10.5px;
+    line-height: 1.24;
+    padding: 1.5px 4px;
+    gap: 5px;
+  }
+  .card-viewport-shell .card-briefing-num {
+    width: 15px;
+    height: 15px;
+    font-size: 9.5px;
+    margin-top: 0;
+  }
+  .card-viewport-shell .card-briefing-meta,
+  .card-viewport-shell.is-compact-viewport .card-briefing-meta {
+    font-size: 10px;
+    line-height: 1.22;
+    padding-top: 2px;
+  }
+  .card-viewport-shell .card-briefing-dont,
+  .card-viewport-shell.is-compact-viewport .card-briefing-dont {
+    font-size: 10px;
+    line-height: 1.22;
+    padding-top: 2px;
+  }
+  .card-viewport-shell .card-utility-bar {
+    padding-top: 2px;
+  }
+  .card-viewport-shell .card-utility-meta span {
+    font-size: 10.5px;
+  }
+  .card-viewport-shell .card-rpe-pill {
+    font-size: 10px;
+    height: 22px;
+    padding: 0 6px;
+  }
 }
 
   </style>
@@ -2948,9 +2994,9 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
 
       <!-- Mode Filters -->
       <div class="grid-3" style="gap: 6px;">
-        <button type="button" class="btn-tap mode-btn active" data-mode="home">🏠 홈트 (55)</button>
-        <button type="button" class="btn-tap mode-btn" data-mode="gym">🏋️ 헬스장 (12)</button>
-        <button type="button" class="btn-tap mode-btn" data-mode="all">🌟 전체 (67)</button>
+        <button type="button" class="btn-tap mode-btn active" data-mode="home">🏠 홈트 (80)</button>
+        <button type="button" class="btn-tap mode-btn" data-mode="gym">🏋️ 헬스장 (13)</button>
+        <button type="button" class="btn-tap mode-btn" data-mode="all">🌟 전체 (93)</button>
       </div>
 
       <!-- Presets + Search + Preference Filter -->
@@ -3101,7 +3147,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
   </nav>
 
   <!-- 1-Second RPE Auto-Proceed Bottom Sheet -->
-  <div id="rpeBottomSheet" class="modal-backdrop hidden" style="align-items: flex-end; padding: 0;">
+  <div id="rpeBottomSheet" class="modal-backdrop hidden" role="dialog" aria-modal="true" style="align-items: flex-end; padding: 0;">
     <div style="width: 100%; max-width: 540px; background: #141416; border-top: 1px solid var(--border); border-radius: 24px 24px 0 0; padding: 18px 18px calc(24px + env(safe-area-inset-bottom, 0px));" class="stack-3">
       <div class="row-between">
         <div>
@@ -3127,7 +3173,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
   </div>
 
   <!-- Rich Exercise Detail & 3-Step Frame Player Modal -->
-  <div id="zoomModal" class="modal-backdrop hidden">
+  <div id="zoomModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div style="width: 100%; max-width: 500px; max-height: 90vh; overflow-y: auto; background: #141416; border: 1px solid var(--border); border-radius: 20px;" class="stack-2">
       <div class="row-between" style="padding: 10px 14px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: #141416; z-index: 2; gap: 8px;">
         <strong id="zoomModalTitle" style="color: #fff; font-size: 14px; min-width: 0; flex: 1;">동작 가이드</strong>
@@ -3141,7 +3187,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
   </div>
 
   <!-- Add Custom Exercise Modal -->
-  <div id="addExModal" class="modal-backdrop hidden">
+  <div id="addExModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div style="width: 100%; max-width: 440px; background: #141416; border: 1px solid var(--border); border-radius: 20px; padding: 18px;" class="stack-3">
       <div class="row-between">
         <strong style="color: #fff; font-size: 16px;">새 운동 종목 추가</strong>
@@ -3203,7 +3249,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
   </div>
 
   <!-- Today Workout Completion Report Modal (Front/Back Muscle Heatmap + Breakdown) -->
-  <div id="reportModal" class="modal-backdrop hidden">
+  <div id="reportModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-panel stack-3" style="max-width: 460px;">
       <div class="row-between">
         <div style="display:flex; align-items:center; gap:6px;">
@@ -3217,7 +3263,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
   </div>
 
   <!-- Quick-Add Smart Recommendation & Search Bottom Sheet -->
-  <div id="quickAddModal" class="modal-backdrop hidden" style="align-items: flex-end; padding: 0;">
+  <div id="quickAddModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" style="align-items: flex-end; padding: 0;">
     <div class="modal-panel stack-2" style="max-width: 540px; max-height: 88dvh; overflow-y: auto; border-radius: 24px 24px 0 0; padding: 16px 16px calc(22px + env(safe-area-inset-bottom, 0px)); gap: 10px;">
       <div class="row-between">
         <div>
@@ -3274,11 +3320,11 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         </div>
       </div>
 
-      <!-- Direct Search & Selection Across All 58+ Exercises -->
+      <!-- Direct Search & Selection Across All 93 Exercises -->
       <div id="quickAddSearchSection" class="stack-1" style="border-top: 1px solid var(--border); padding-top: 8px; gap: 5px;">
         <div class="row-between">
           <label for="quickAddSearchInput" style="font-size: 11px; color: var(--text-muted); font-weight: 700;">전체 종목 검색 · 직접 선택</label>
-          <span id="quickAddSearchCount" style="font-size: 10px; color: var(--text-muted); font-weight: 700;">67종</span>
+          <span id="quickAddSearchCount" style="font-size: 10px; color: var(--text-muted); font-weight: 700;">93종</span>
         </div>
         <input id="quickAddSearchInput" type="search" class="input-dark" placeholder="🔍 종목명·타깃 부위·도구 검색..." style="height: 34px; font-size: 12.5px;">
         <select id="quickAddExSelect" class="input-dark" style="height: 36px; font-size: 12.5px;"></select>
@@ -3289,7 +3335,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
   </div>
 
   <!-- Smart Exercise Swap Bottom Sheet (2 Tabs: Home / Gym + Pain & Reason Chips) -->
-  <div id="swapModal" class="modal-backdrop hidden" style="align-items: flex-end; padding: 0;">
+  <div id="swapModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" style="align-items: flex-end; padding: 0;">
     <div class="modal-panel stack-3" style="max-width: 540px; border-radius: 24px 24px 0 0; padding: 18px 18px calc(24px + env(safe-area-inset-bottom, 0px));">
       <div class="row-between">
         <div>
@@ -3321,7 +3367,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
   </div>
 
   <!-- Quick Direct Number / Reps Edit Modal -->
-  <div id="quickNumEditModal" class="modal-backdrop hidden">
+  <div id="quickNumEditModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div style="width: 100%; max-width: 360px; background: #141416; border: 1px solid var(--border); border-radius: 20px; padding: 16px;" class="stack-3">
       <div class="row-between">
         <div>
@@ -3338,7 +3384,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
   </div>
 
   <!-- 4-Tag Quick Issue Report Bottom Sheet -->
-  <div id="issueReportModal" class="modal-backdrop hidden" style="align-items: flex-end; padding: 0; z-index: 1120;">
+  <div id="issueReportModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" style="align-items: flex-end; padding: 0; z-index: 1120;">
     <div class="modal-panel stack-3" style="max-width: 540px; border-radius: 24px 24px 0 0; padding: 18px 18px calc(24px + env(safe-area-inset-bottom, 0px));">
       <div class="row-between" style="gap: 8px;">
         <div style="min-width: 0; flex: 1;">
@@ -6085,9 +6131,18 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
       return "type";
     }
     
+    function escHtml(str) {
+      return String(str == null ? "" : str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+    
     function renderTagBadgesHtml(tags, className = "card-tag-pill") {
       return (tags || [])
-        .map(tag => `<span class="${className} tone-${getTagTone(tag)}">${tag}</span>`)
+        .map(tag => `<span class="${escHtml(className)} tone-${getTagTone(tag)}">${escHtml(tag)}</span>`)
         .join("");
     }
     
@@ -6265,6 +6320,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     __exp.getExerciseTags = getExerciseTags;
     __exp.getExerciseEffect = getExerciseEffect;
     __exp.getTagTone = getTagTone;
+    __exp.escHtml = escHtml;
     __exp.renderTagBadgesHtml = renderTagBadgesHtml;
     __exp.matchesTagFilter = matchesTagFilter;
     __exp.getTrainingProfile = getTrainingProfile;
@@ -6464,7 +6520,8 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           appVersion: opts.appVersion || getAppVersion(),
           reportedAt: nowIso,
           resolved: false,
-          resolvedAt: null
+          resolvedAt: null,
+          ...(opts.replaceTags ? { replaceTags: true } : {})
         };
     
         state.pendingRemoveIds = state.pendingRemoveIds.filter(id => id !== exId);
@@ -6545,13 +6602,13 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         if (!exId) return false;
         const prevLen = state.items.length;
         state.items = state.items.filter(it => it && canonicalIdFor(it.exerciseId || it.id) !== exId);
-        if (!state.pendingRemoveIds.includes(exId)) {
+        if (prevLen !== state.items.length && !state.pendingRemoveIds.includes(exId)) {
           state.pendingRemoveIds.push(exId);
         }
         state.dirty = true;
         revision += 1;
         persist();
-        return state.items.length !== prevLen || state.pendingRemoveIds.includes(exId);
+        return state.items.length !== prevLen;
       }
     
       function getSyncPayload() {
@@ -6777,19 +6834,14 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
       if (Array.isArray(directList) && directList.length > 0) {
         const unused = directList.find(id => !usedIds.has(id) && allEx.some(x => x.id === id));
         if (unused) return allEx.find(x => x.id === unused) || null;
-        const firstValid = directList.find(id => allEx.some(x => x.id === id));
-        if (firstValid) return allEx.find(x => x.id === firstValid) || null;
       }
     
-      // Fallback by muscle group
+      // Fallback by muscle group (strictly avoid duplicate IDs already in routine)
       const grp = getMuscleGroup(ex);
       const sameGrp = allEx.filter(
         x => x.mode === targetMode && !isWarmupOrStretch(x) && getMuscleGroup(x) === grp && !usedIds.has(x.id)
       );
-      if (sameGrp.length > 0) return sameGrp[0];
-    
-      const anySameGrp = allEx.filter(x => x.mode === targetMode && !isWarmupOrStretch(x) && getMuscleGroup(x) === grp);
-      return anySameGrp[0] || null;
+      return sameGrp[0] || null;
     }
     
     /**
@@ -7634,14 +7686,16 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     function triggerNativeTimer(seconds, label, kind = "rest") {
       if (!hasAndroidBridge()) return;
       const b = window.AndroidBridge;
+      const safeSec = Math.max(0, Math.round(Number(seconds) || 0));
+      if (safeSec <= 0) return;
       const safeLabel = label || (kind === "work" ? "수행" : "휴식");
       try {
         if (typeof b.startTimerWithKind === "function") {
-          b.startTimerWithKind(seconds, safeLabel, kind);
+          b.startTimerWithKind(safeSec, safeLabel, kind);
         } else if (typeof b.startRestTimer === "function") {
-          b.startRestTimer(seconds, safeLabel);
+          b.startRestTimer(safeSec, safeLabel);
         } else if (typeof b.startRestTimerNotification === "function") {
-          b.startRestTimerNotification(seconds, safeLabel);
+          b.startRestTimerNotification(safeSec, safeLabel);
         }
       } catch (e) {}
     }
@@ -8002,7 +8056,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     
       function sync({ reason = "sync" } = {}) {
         clearIdleTimer();
-        const snap = computeSnapshot();
+        let snap = computeSnapshot();
         const wasKeeping = currentKeepScreenOn;
         const prevTimerProtected = currentTimerProtected;
     
@@ -8013,6 +8067,11 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     
         if (snap.zombieTriggered && typeof onZombieTimerPause === "function") {
           onZombieTimerPause(snap);
+          snap = computeSnapshot();
+          currentKeepScreenOn = snap.shouldKeep;
+          currentWakeLockActive = snap.wakeLockActive;
+          currentTimerProtected = snap.timerProtected;
+          currentStage = snap.stage;
         }
     
         if (reason === "init" || snap.timerProtected !== prevTimerProtected) {
@@ -8181,13 +8240,13 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         if (!session || !session.date) continue;
         const sDate = session.date;
     
-        const sessionTimeMs =
-          session.timestamp || session.savedAt
-            ? new Date(session.timestamp || session.savedAt).getTime()
-            : parseLocalDateNoon(sDate).getTime();
-        const safeSessionMs = Number.isNaN(sessionTimeMs)
-          ? parseLocalDateNoon(sDate).getTime()
-          : sessionTimeMs;
+        // Use logical workout date for historical sessions so re-saving an older log never resets fatigue age to 0
+        const rawTs = session.timestamp || session.savedAt;
+        const rawTsDate = rawTs ? new Date(rawTs) : null;
+        const rawTsMs = rawTsDate && !Number.isNaN(rawTsDate.getTime()) ? rawTsDate.getTime() : NaN;
+        const dateNoonMs = parseLocalDateNoon(sDate).getTime();
+        const safeSessionMs =
+          sDate === today && !Number.isNaN(rawTsMs) ? rawTsMs : dateNoonMs;
         const hoursElapsed = Math.max(0, (nowMs - safeSessionMs) / (1000 * 3600));
     
         if (!dailyLoads[sDate]) dailyLoads[sDate] = 0;
@@ -8294,8 +8353,9 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     
           // Aggregate per-exercise PRs across sessions (strength/core exercises only)
           const setsLogs = Array.isArray(ex.setLogs) ? ex.setLogs.filter(s => !ex.setLogs.some(x => x.done) || s.done) : [];
-          let sessMaxW = Number(ex.actualWeightKg ?? ex.plannedWeightKg) || 0;
+          let sessMaxW = setsLogs.length > 0 ? 0 : (Number(ex.actualWeightKg ?? ex.plannedWeightKg) || 0);
           let sessBestReps = 0;
+          let sessEst1Rm = 0;
           const parseRepsNum = str => {
             const m = String(str || "").match(/(\d+)/);
             return m ? parseInt(m[1], 10) : 0;
@@ -8303,16 +8363,18 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           if (setsLogs.length > 0) {
             for (const s of setsLogs) {
               const sw = Number(s.weightKg) || 0;
-              const sr = String(s.reps || "").includes("초") ? 0 : parseRepsNum(s.reps);
+              const sr = String(s.reps || "").includes("초") || String(s.reps || "").includes("분") ? 0 : parseRepsNum(s.reps);
               if (sw > sessMaxW) sessMaxW = sw;
               if (sr > sessBestReps) sessBestReps = sr;
+              const set1Rm = sw > 0 && sr > 1 ? Math.round(sw * (1 + sr / 30) * 10) / 10 : sw;
+              if (set1Rm > sessEst1Rm) sessEst1Rm = set1Rm;
             }
           } else {
             const prStr = String(ex.plannedReps || "");
-            if (!prStr.includes("초")) sessBestReps = parseRepsNum(prStr);
+            if (!prStr.includes("초") && !prStr.includes("분")) sessBestReps = parseRepsNum(prStr);
+            sessEst1Rm =
+              sessMaxW > 0 && sessBestReps > 1 ? Math.round(sessMaxW * (1 + sessBestReps / 30) * 10) / 10 : sessMaxW;
           }
-          const sessEst1Rm =
-            sessMaxW > 0 && sessBestReps > 1 ? Math.round(sessMaxW * (1 + sessBestReps / 30) * 10) / 10 : sessMaxW;
     
           const entry = prMap.get(ex.id) || {
             id: ex.id,
@@ -8940,7 +9002,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         gasUrl: (saved && saved.gasUrl) || DEFAULT_GAS_URL,
         lastSyncAt: (saved && saved.lastSyncAt) || "",
         pendingSync: Boolean(saved && saved.pendingSync),
-        records: (saved && saved.records && typeof saved.records === "object") ? saved.records : {},
+        records: (saved && saved.records && typeof saved.records === "object" && !Array.isArray(saved.records)) ? saved.records : {},
         sessionDate: (saved && saved.sessionDate) || today,
         interactedDate: (saved && saved.interactedDate) || ""
       };
@@ -9060,6 +9122,10 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         state.stretchCardIndex = 0;
         state.sessionDate = newDate;
         state.bodyCondition = { status: "ok", painAreas: [], updatedAt: "" };
+        if (state.todayRoutine && typeof state.todayRoutine === "object") {
+          delete state.todayRoutine.quickBackup;
+          delete state.todayRoutine.modeBackup;
+        }
         persistState();
       }
     
@@ -9147,7 +9213,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
             rpe: null,
             preference: (rec && rec.preference) || null,
             preferenceNote: (rec && rec.preferenceNote) || "",
-            lastUpdatedDate: currentToday
+            lastUpdatedDate: ""
           };
           state.records[ex.id] = rec;
           return rec;
@@ -9452,7 +9518,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         const ex = all.find(x => x.id === resolvedExId || x.id === exId);
         if (!ex) return -1;
     
-        const isStretchTarget = (overrides && overrides.scope === "stretch") || (!overrides?.scope && isWarmupOrStretch(ex));
+        const isStretchTarget = isWarmupOrStretch(ex);
         const hasOverrides =
           overrides &&
           (overrides.sets != null ||
@@ -9505,6 +9571,18 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
               curRec.skipped = false;
               curRec.rpe = null;
               curRec.lastUpdatedDate = getWorkoutDateStr();
+              const targetSlot =
+                idxInStretch !== -1
+                  ? stretchArr[idxInStretch]
+                  : idxInItems !== -1
+                    ? state.todayRoutine.items[idxInItems]
+                    : stretchArr.find(it => resolveExerciseId(it && it.id) === ex.id);
+              if (targetSlot) {
+                targetSlot.sets = curRec.sets.length;
+                targetSlot.reps = nextReps;
+                targetSlot.isExtra = true;
+                targetSlot.extraReason = extraReason ? `${extraReason} (+${nextSets}라운드 보너스)` : "보너스 라운드 추가";
+              }
             } else if (!curRec || (!curRec.isCompleted && (!curRec.sets || curRec.sets.every(s => !s.done)))) {
               state.records[ex.id] = {
                 sets: Array.from({ length: nextSets }, () => ({ weightKg: 0, reps: nextReps, done: false })),
@@ -9857,16 +9935,20 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         const targetMode = curMode === "gym" ? "home" : "gym";
         const todayDate = getWorkoutDateStr();
     
+        const findItemSlotIdx = id => state.todayRoutine.items.findIndex(it => resolveExerciseId(it && it.id) === id);
+    
         // Check if we can cleanly revert a prior mode conversion
         const backup = state.todayRoutine && state.todayRoutine.modeBackup;
         if (backup && backup.targetMode === curMode && backup.fromMode === targetMode && Array.isArray(backup.items)) {
           let revertedCount = 0;
           for (let i = 0; i < current.length; i++) {
-            const rec = getRecord(current[i], todayDate);
+            const ex = current[i];
+            const rec = getRecord(ex, todayDate);
             if (rec.isCompleted || rec.skipped) continue;
-            const spec = state.todayRoutine.items[i];
+            const slotIdx = findItemSlotIdx(ex.id);
+            const spec = slotIdx >= 0 ? state.todayRoutine.items[slotIdx] : null;
             if (spec && spec.swapReason === "gym_switch" && spec.undoItem) {
-              undoRoutineSwap(i);
+              undoRoutineSwap(slotIdx);
               revertedCount++;
             }
           }
@@ -9877,12 +9959,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           return { convertedCount: revertedCount, targetMode, reverted: true };
         }
     
-        state.todayRoutine.modeBackup = {
-          fromMode: curMode,
-          targetMode,
-          items: state.todayRoutine.items.map(it => Object.assign({}, it))
-        };
-    
+        const prevItemsSnapshot = state.todayRoutine.items.map(it => Object.assign({}, it));
         const usedIds = new Set();
         current.forEach(ex => {
           const rec = getRecord(ex, todayDate);
@@ -9897,14 +9974,24 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           const rec = getRecord(ex, todayDate);
           if (rec.isCompleted || rec.skipped || isWarmupOrStretch(ex) || ex.mode === targetMode) continue;
           const targetEx = pickModeConversionTarget(ex, targetMode, usedIds, state.customExercises);
-          if (targetEx) {
-            usedIds.add(targetEx.id);
-            if (replaceTodayRoutineExercise(i, targetEx.id, "gym_switch")) {
+          if (targetEx && !usedIds.has(targetEx.id)) {
+            const slotIdx = findItemSlotIdx(ex.id);
+            if (slotIdx >= 0 && replaceTodayRoutineExercise(slotIdx, targetEx.id, "gym_switch")) {
+              usedIds.add(targetEx.id);
               convertedCount++;
             }
           }
         }
     
+        if (convertedCount === 0) {
+          return { convertedCount: 0, targetMode: curMode, reverted: false };
+        }
+    
+        state.todayRoutine.modeBackup = {
+          fromMode: curMode,
+          targetMode,
+          items: prevItemsSnapshot
+        };
         state.todayRoutine.mode = targetMode;
         markUserInteractedToday();
         persistState();
@@ -9916,13 +10003,19 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         ensureMaterializedRoutine();
         const current = getTodayRoutineExercises(scope);
         const todayDate = getWorkoutDateStr();
+        const effMode = getRoutineEffectiveMode();
+        const usedIds = new Set(current.map(x => x.id));
         let count = 0;
         for (let i = 0; i < current.length; i++) {
           const ex = current[i];
           const rec = getRecord(ex, todayDate);
           if (rec.isCompleted || rec.skipped) continue;
           const alt = findPainAlertAlternative(ex, painAreas);
-          if (alt && replaceTodayRoutineExercise(i, alt.altId, "pain", scope)) {
+          if (!alt || usedIds.has(alt.altId)) continue;
+          const altMeta = getAllExercises(state.customExercises).find(x => x.id === resolveExerciseId(alt.altId));
+          if (!altMeta || (!isWarmupOrStretch(altMeta) && altMeta.mode !== effMode)) continue;
+          if (replaceTodayRoutineExercise(i, alt.altId, "pain", scope)) {
+            usedIds.add(altMeta.id);
             count++;
           }
         }
@@ -9938,6 +10031,8 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         const todayDate = getWorkoutDateStr();
         const current = getTodayRoutineExercises();
         const itemsArr = state.todayRoutine.items;
+    
+        const findItemSlotIdx = id => itemsArr.findIndex(it => resolveExerciseId(it && it.id) === id);
     
         if (isQuickModeActive()) {
           const backup = state.todayRoutine.quickBackup;
@@ -9956,7 +10051,8 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     
             const doneCount = Array.isArray(rec.sets) ? rec.sets.filter(s => s && s.done).length : 0;
             const targetSets = Math.max(doneCount, Number(origSpec.sets) || 3);
-            const it = itemsArr[i];
+            const slotIdx = findItemSlotIdx(ex.id);
+            const it = slotIdx >= 0 ? itemsArr[slotIdx] : null;
             if (it && Number(it.sets) !== targetSets) {
               it.sets = targetSets;
               restoredCount++;
@@ -10012,13 +10108,19 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           const doneCount = Array.isArray(rec.sets) ? rec.sets.filter(s => s && s.done).length : 0;
           if (rec.isCompleted || rec.skipped || isWarmupOrStretch(ex) || doneCount >= 2) continue;
     
-          const curSets = Number(itemsArr[i].sets) || Number(ex.defaultSets) || 3;
+          const slotIdx = findItemSlotIdx(ex.id);
+          if (slotIdx < 0) continue;
+          const curSets = Number(itemsArr[slotIdx].sets) || Number(ex.defaultSets) || 3;
           if (curSets <= 2) continue;
     
-          itemsArr[i].sets = 2;
+          itemsArr[slotIdx].sets = 2;
           compressedCount++;
+          // Drop trailing unchecked sets first; if a non-trailing set is checked, keep set array consistent
           while (rec.sets.length > 2 && !rec.sets[rec.sets.length - 1].done) {
             rec.sets.pop();
+          }
+          if (rec.sets.length > 2) {
+            itemsArr[slotIdx].sets = rec.sets.length;
           }
         }
     
@@ -10032,7 +10134,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         }, 0);
     
         state.todayRoutine.quickBackup = {
-          estimatedMinutes: state.todayRoutine.estimatedMinutes != null ? state.todayRoutine.estimatedMinutes : 30,
+          estimatedMinutes: state.todayRoutine.estimatedMinutes != null ? state.todayRoutine.estimatedMinutes : null,
           items: backupItems
         };
         state.todayRoutine.estimatedMinutes =
@@ -10443,7 +10545,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         const parsed = Number(delta);
         const d = Number.isFinite(parsed) && parsed !== 0 ? parsed : 15;
         if (timer.running) {
-          syncWithClock();
+          if (syncWithClock()) return;
           const curRem = Math.max(0, Math.ceil((timer.endTimestamp - Date.now()) / 1000));
           const nextRem = Math.max(1, curRem + d);
           timer.endTimestamp = Date.now() + nextRem * 1000;
@@ -10477,6 +10579,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         timer.intervalId = null;
         timer.running = false;
         timer.endTimestamp = 0;
+        timer.exerciseId = null;
         timer.lastCountdownAnnounced = 0;
         const s = Math.max(1, Number(defaultSec || timer.duration) || 60);
         timer.duration = s;
@@ -10498,6 +10601,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           timer.duration = sec;
           timer.remaining = sec;
           timer.label = "휴식";
+          emitTick();
         }
       }
     
@@ -10617,14 +10721,44 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         // phase === "running"
         workTimer.remaining = rem;
         if (rem <= 0) {
-          // If bilateral Side 1 just finished -> automatically begin 5s transition to Side 2
+          // If bilateral Side 1 just finished -> handle background sleep overflow cleanly
           if (workTimer.totalSides === 2 && workTimer.sideIndex === 1) {
+            const overflowMs = Math.max(0, Date.now() - workTimer.endTimestamp);
+            const switchMs = workTimer.switchDuration * 1000;
+            const side2Ms = workTimer.duration * 1000;
+            if (overflowMs >= switchMs + side2Ms) {
+              clearTicker();
+              workTimer.phase = "done";
+              workTimer.sideIndex = 2;
+              workTimer.endTimestamp = 0;
+              workTimer.remaining = 0;
+              cancelNativeTimer();
+              const doneLabel = workTimer.label;
+              emitTick();
+              triggerCompletionFeedback(store.state.soundEnabled);
+              emitComplete(doneLabel);
+              return true;
+            }
+            if (overflowMs >= switchMs) {
+              const remSide2 = Math.max(1, Math.ceil((side2Ms - (overflowMs - switchMs)) / 1000));
+              playCountdownBeep(store.state.soundEnabled, true);
+              workTimer.phase = "running";
+              workTimer.sideIndex = 2;
+              workTimer.prepRemaining = 0;
+              workTimer.remaining = remSide2;
+              workTimer.endTimestamp = Date.now() + remSide2 * 1000;
+              armNativeWorkTimer(remSide2);
+              emitTick();
+              return false;
+            }
+            const remSwitch = Math.max(1, Math.ceil((switchMs - overflowMs) / 1000));
             playCountdownBeep(store.state.soundEnabled, true);
             workTimer.phase = "switch_prep";
-            workTimer.prepRemaining = workTimer.switchDuration;
+            workTimer.prepRemaining = remSwitch;
             workTimer.lastPrepAnnounced = 0;
             workTimer.remaining = workTimer.duration;
-            workTimer.endTimestamp = Date.now() + workTimer.switchDuration * 1000;
+            workTimer.endTimestamp = Date.now() + remSwitch * 1000;
+            armNativeWorkTimer(remSwitch + workTimer.duration);
             emitTick();
             return false;
           }
@@ -10663,6 +10797,9 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         workTimer.prepRemaining = 3;
         workTimer.lastPrepAnnounced = 3;
         workTimer.endTimestamp = Date.now() + 3000;
+        unlockWebAudio();
+        const totalNativeSec = bilateral ? 3 + sec + switchSec + sec : 3 + sec;
+        armNativeWorkTimer(totalNativeSec);
     
         playCountdownBeep(store.state.soundEnabled, false);
         emitTick();
@@ -10704,6 +10841,8 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
                 ? rem + workTimer.switchDuration + workTimer.duration
                 : rem;
             armNativeWorkTimer(totalRem);
+          } else if (targetPhase === "switch_prep") {
+            armNativeWorkTimer(rem + workTimer.duration);
           }
           emitTick();
           workTimer.intervalId = setInterval(() => {
@@ -10735,6 +10874,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         workTimer.lastPrepAnnounced = 0;
         workTimer.duration = s;
         workTimer.remaining = s;
+        workTimer.label = "수행";
         workTimer.endTimestamp = 0;
         cancelNativeTimer();
         emitTick();
@@ -10852,7 +10992,19 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     const { getTodayStr, getWorkoutDateStr, addDaysLocal, formatLocalTimeHHMM } = __req("js/date.mjs");
     const { hasGasBridge, syncNativeSyncInProgress } = __req("js/bridge.mjs");
     const { calculateWorkoutMetrics } = __req("js/metrics.mjs");
-    const { ENRICHED_DB } = __req("js/data.mjs");
+    const { ENRICHED_DB, resolveExerciseId } = __req("js/data.mjs");
+    
+    const FETCH_TIMEOUT_MS = 12000;
+    async function fetchWithTimeout(url, options = {}, timeoutMs = FETCH_TIMEOUT_MS) {
+      if (typeof AbortController === "undefined") return fetch(url, options);
+      const ctrl = new AbortController();
+      const id = setTimeout(() => ctrl.abort(), timeoutMs);
+      try {
+        return await fetch(url, Object.assign({}, options, { signal: ctrl.signal }));
+      } finally {
+        clearTimeout(id);
+      }
+    }
     
     function buildWorkoutLogPayload(store, targetDate = getWorkoutDateStr()) {
       const state = store.state;
@@ -11023,35 +11175,63 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
       // First ensure local session date reflects today before merging
       store.ensureCurrentSessionDate(today);
     
-      // Merge history cleanly (preserve richer/newer local today if Drive hasn't caught up)
+      // Merge history cleanly by date (never drop local-only dates, preserve richer remote today when local has 0 sets)
       if (Array.isArray(data.history)) {
-        const localToday = state.history.find(h => h && h.date === today);
-        const incomingToday = data.history.find(h => h && h.date === today);
-        const merged = data.history.slice();
+        const byDate = new Map();
+        (Array.isArray(state.history) ? state.history : []).forEach(h => {
+          if (h && h.date) byDate.set(h.date, h);
+        });
+        const localToday = byDate.get(today) || null;
+        const incomingToday = data.history.find(h => h && h.date === today) || null;
     
-        if (localToday && state.interactedDate === today) {
-          const localSets = (localToday.summary && localToday.summary.completedSets) || 0;
-          const incSets = (incomingToday && incomingToday.summary && incomingToday.summary.completedSets) || 0;
-          const localTime = localToday.savedAt ? new Date(localToday.savedAt).getTime() : 0;
-          const incTime = incomingToday && incomingToday.savedAt ? new Date(incomingToday.savedAt).getTime() : 0;
-          const preferLocal =
-            !incomingToday ||
-            (localTime && incTime && localTime >= incTime) ||
-            (!localTime && !incTime && localSets > incSets) ||
-            (localSets > incSets && (!incTime || localTime >= incTime));
-          if (preferLocal) {
-            const repIdx = merged.findIndex(h => h && h.date === today);
-            if (repIdx >= 0) merged[repIdx] = localToday;
-            else merged.push(localToday);
+        data.history.forEach(inc => {
+          if (!inc || !inc.date) return;
+          if (inc.date === today) return;
+          const cur = byDate.get(inc.date);
+          if (!cur) {
+            byDate.set(inc.date, inc);
+          } else {
+            const cTs = cur.savedAt ? new Date(cur.savedAt).getTime() : 0;
+            const iTs = inc.savedAt ? new Date(inc.savedAt).getTime() : 0;
+            if (!cTs || (iTs && iTs >= cTs)) {
+              byDate.set(inc.date, inc);
+            }
           }
+        });
+    
+        if (incomingToday && localToday && state.interactedDate === today) {
+          const localSets = (localToday.summary && localToday.summary.completedSets) || 0;
+          const incSets = (incomingToday.summary && incomingToday.summary.completedSets) || 0;
+          const localTime = localToday.savedAt ? new Date(localToday.savedAt).getTime() : 0;
+          const incTime = incomingToday.savedAt ? new Date(incomingToday.savedAt).getTime() : 0;
+          const localHasMore = localSets > incSets;
+          const incHasMore = incSets > localSets;
+          const preferLocal =
+            localHasMore ||
+            (!incHasMore && ((localTime && incTime && localTime >= incTime) || (!incTime && localTime)));
+          byDate.set(today, preferLocal ? localToday : incomingToday);
+        } else if (incomingToday) {
+          byDate.set(today, incomingToday);
+        } else if (localToday && state.interactedDate === today) {
+          byDate.set(today, localToday);
         }
-        state.history = merged;
+    
+        state.history = [...byDate.keys()].sort().map(d => byDate.get(d));
       }
     
-      if (Array.isArray(data.customExercises) && !state.pendingSync) {
-        state.customExercises = data.customExercises;
-      } else if (Array.isArray(data.customExercises) && data.customExercises.length > 0 && state.customExercises.length === 0) {
-        state.customExercises = data.customExercises;
+      // Reconcile customExercises: Drive is authoritative when !pendingSync (propagates deletions);
+      // union-merge by ID when pendingSync so offline-created custom exercises are never lost.
+      if (Array.isArray(data.customExercises)) {
+        if (!state.pendingSync) {
+          state.customExercises = data.customExercises.filter(x => x && x.id).slice();
+        } else {
+          const customMap = new Map();
+          data.customExercises.forEach(x => { if (x && x.id) customMap.set(x.id, x); });
+          (Array.isArray(state.customExercises) ? state.customExercises : []).forEach(x => {
+            if (x && x.id) customMap.set(x.id, x);
+          });
+          state.customExercises = [...customMap.values()];
+        }
       }
     
       // Apply todayRoutine before checking records so we know today's routine date & items
@@ -11060,7 +11240,8 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         const seenOriginIds = new Set();
         const merged = (Array.isArray(localList) ? localList : []).map((localIt, idx) => {
           if (!localIt) return localIt;
-          const localId = localIt.id;
+          const localId = resolveExerciseId(localIt.id);
+          const localOrigin = resolveExerciseId(localIt.swappedFrom || localId);
           const localRec = localId && state.records ? state.records[localId] : null;
           const hasLocalProgress = Boolean(
             localRec &&
@@ -11073,29 +11254,32 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     
           let chosen = Object.assign({}, localIt);
           const incByIdx = incList[idx];
+          const incByIdxId = incByIdx && resolveExerciseId(incByIdx.id);
+          const incByIdxOrigin = incByIdx && resolveExerciseId(incByIdx.swappedFrom || incByIdxId);
           const incMatch =
-            incByIdx && ((incByIdx.swappedFrom || incByIdx.id) === (localIt.swappedFrom || localId) || incByIdx.id === localId)
+            (incByIdx && (incByIdxOrigin === localOrigin || incByIdxId === localId))
               ? incByIdx
-              : incList.find(x => x && ((x.swappedFrom || x.id) === (localIt.swappedFrom || localId) || x.id === localId));
+              : incList.find(x => x && (resolveExerciseId(x.swappedFrom || x.id) === localOrigin || resolveExerciseId(x.id) === localId));
     
           if (!hasLocalCustomization && !hasLocalProgress && incMatch) {
             chosen = Object.assign({}, incMatch);
-          } else if (incMatch && incMatch.id === chosen.id) {
+          } else if (incMatch && resolveExerciseId(incMatch.id) === resolveExerciseId(chosen.id)) {
             if (!chosen.progressionBadge && incMatch.progressionBadge) chosen.progressionBadge = incMatch.progressionBadge;
             if (chosen.isProgression == null && incMatch.isProgression != null) chosen.isProgression = incMatch.isProgression;
             if (!chosen.targetRpe && incMatch.targetRpe) chosen.targetRpe = incMatch.targetRpe;
           }
     
-          if (chosen && chosen.id) seenActiveIds.add(chosen.id);
-          if (chosen && (chosen.swappedFrom || chosen.id)) seenOriginIds.add(chosen.swappedFrom || chosen.id);
+          if (chosen && chosen.id) seenActiveIds.add(resolveExerciseId(chosen.id));
+          if (chosen && (chosen.swappedFrom || chosen.id)) seenOriginIds.add(resolveExerciseId(chosen.swappedFrom || chosen.id));
           return chosen;
         });
     
         (Array.isArray(incList) ? incList : []).forEach(incIt => {
           if (!incIt || !incIt.id) return;
-          const origId = incIt.swappedFrom || incIt.id;
-          if (incIt.isExtra && !seenActiveIds.has(incIt.id) && !seenOriginIds.has(origId)) {
-            seenActiveIds.add(incIt.id);
+          const incId = resolveExerciseId(incIt.id);
+          const origId = resolveExerciseId(incIt.swappedFrom || incId);
+          if (incIt.isExtra && !seenActiveIds.has(incId) && !seenOriginIds.has(origId)) {
+            seenActiveIds.add(incId);
             seenOriginIds.add(origId);
             merged.push(Object.assign({}, incIt));
           }
@@ -11152,8 +11336,9 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           });
         }
     
-        Object.keys(data.records).forEach(exId => {
-          const inc = data.records[exId];
+        Object.keys(data.records).forEach(rawExId => {
+          const exId = resolveExerciseId(rawExId);
+          const inc = data.records[rawExId];
           if (!inc || typeof inc !== "object") return;
           const cur = state.records[exId];
     
@@ -11203,15 +11388,31 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
       }
     
       if (routineChangedToNewerDate) {
-        store.resetExerciseCompletion(today);
+        // Preserve any sets/pain condition the user already logged today before the new routine arrived!
+        const hasTodayInteraction = state.interactedDate === today;
+        if (!hasTodayInteraction) {
+          store.resetExerciseCompletion(today);
+        } else {
+          Object.keys(state.records || {}).forEach(k => {
+            const r = state.records[k];
+            if (r && r.lastUpdatedDate !== today) {
+              r.isCompleted = false;
+              r.skipped = false;
+              r.rpe = null;
+              if (Array.isArray(r.sets)) r.sets.forEach(s => { s.done = false; });
+            }
+          });
+        }
       }
     
       if (data.workoutExtra !== undefined) state.workoutExtra = data.workoutExtra;
       if (data.wellness) state.wellness = data.wellness;
-      if (data.bodyCondition && typeof data.bodyCondition === "object" && !routineChangedToNewerDate) {
+      if (data.bodyCondition && typeof data.bodyCondition === "object") {
         const localTs = (state.bodyCondition && state.bodyCondition.updatedAt) || "";
         const incTs = data.bodyCondition.updatedAt || "";
-        if (!localTs || incTs >= localTs) {
+        const incDate = incTs ? getWorkoutDateStr(new Date(incTs)) : "";
+        const incIsToday = incDate === today;
+        if (incIsToday && (!localTs || incTs >= localTs)) {
           state.bodyCondition = {
             status: data.bodyCondition.status === "pain" && Array.isArray(data.bodyCondition.painAreas) && data.bodyCondition.painAreas.length > 0 ? "pain" : "ok",
             painAreas: Array.isArray(data.bodyCondition.painAreas) ? data.bodyCondition.painAreas.slice() : [],
@@ -11233,7 +11434,9 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           };
         }
       }
-      if (data.manualRidingLog && typeof data.manualRidingLog === "object" && data.manualRidingLog.date) {
+      if (data.manualRidingLog === null) {
+        if (!state.pendingSync) state.manualRidingLog = null;
+      } else if (data.manualRidingLog && typeof data.manualRidingLog === "object" && data.manualRidingLog.date) {
         const localTs = (state.manualRidingLog && state.manualRidingLog.updatedAt) || "";
         const incTs = data.manualRidingLog.updatedAt || "";
         if (!localTs || incTs >= localTs) {
@@ -11247,7 +11450,9 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         }
       }
       if (Array.isArray(data.dislikedExercises)) {
-        data.dislikedExercises.forEach(eid => {
+        data.dislikedExercises.forEach(rawEid => {
+          const eid = resolveExerciseId(rawEid);
+          if (!eid) return;
           if (!state.records[eid]) state.records[eid] = { sets: [], isCompleted: false, rpe: null, preference: "dislike", preferenceNote: "", lastUpdatedDate: "" };
           else if (!state.records[eid].preference) state.records[eid].preference = "dislike";
         });
@@ -11385,19 +11590,29 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
       }
     
       async function pushToGoogleDrive(silent = true) {
+        const preRolloverSessionDate = (store.state && store.state.sessionDate) || "";
         store.ensureCurrentSessionDate();
         const state = store.state;
-        const payloadLog = upsertTodayHistory(store);
+        const today = getWorkoutDateStr();
+        const routineDate = state.todayRoutine && state.todayRoutine.date ? state.todayRoutine.date : "";
+        const staleBeforeToday = Boolean(
+          ((routineDate && routineDate < today) || (preRolloverSessionDate && preRolloverSessionDate < today)) &&
+          state.interactedDate !== today
+        );
+    
+        // P0-1 guard: Never synthesize/overwrite yesterday's Drive log & records from post-rollover reset state!
+        const payloadLog = staleBeforeToday ? null : upsertTodayHistory(store, today);
         const metrics = store.refreshMetrics();
         store.persistState();
     
         if (uiHooks.onMetricsUpdated) uiHooks.onMetricsUpdated(metrics);
     
-        if ((!payloadLog.exercises || payloadLog.exercises.length === 0) && Array.isArray(state.history)) {
-          const hToday = state.history.find(h => h && h.date === getTodayStr());
+        if (payloadLog && (!payloadLog.exercises || payloadLog.exercises.length === 0) && Array.isArray(state.history)) {
+          const hToday = state.history.find(h => h && h.date === today);
           if (hToday && Array.isArray(hToday.exercises) && hToday.exercises.length > 0) {
             payloadLog.exercises = hToday.exercises;
             payloadLog.items = hToday.exercises;
+            if (hToday.summary) payloadLog.summary = hToday.summary;
           }
         }
     
@@ -11406,22 +11621,46 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
             ? store.issueReports.getSyncPayload()
             : null;
     
-        const bodyObj = {
-          updatedAt: new Date().toISOString(),
-          history: state.history,
-          records: state.records,
-          customExercises: state.customExercises,
-          todayRoutine: state.todayRoutine,
-          metrics: state.metrics,
-          bodyCondition: state.bodyCondition || { status: "ok", painAreas: [], updatedAt: "" },
-          nextDayPlan: payloadLog.nextDayPlan,
-          ...(payloadLog.manualRidingLog ? { manualRidingLog: payloadLog.manualRidingLog } : {}),
-          dislikedExercises: Array.isArray(state.dislikedExercises) ? state.dislikedExercises.slice() : [],
-          log: payloadLog,
-          ...(issueSnap && (issueSnap.dirty || issueSnap.removeIds.length > 0)
-            ? { issueReports: { items: issueSnap.items, removeIds: issueSnap.removeIds } }
-            : {})
-        };
+        const tomorrowStr = addDaysLocal(today, 1);
+        const nextDayPlan =
+          state.nextDayPlan && typeof state.nextDayPlan === "object"
+            ? {
+                mode: ["home_30", "home_15", "gym", "riding_focus"].includes(state.nextDayPlan.mode)
+                  ? state.nextDayPlan.mode
+                  : null,
+                targetDate: state.nextDayPlan.targetDate || tomorrowStr,
+                note: typeof state.nextDayPlan.note === "string" ? state.nextDayPlan.note : "",
+                updatedAt: state.nextDayPlan.updatedAt || ""
+              }
+            : { mode: null, targetDate: tomorrowStr, note: "", updatedAt: "" };
+        const manualRidingLogVal = state.manualRidingLog && state.manualRidingLog.date ? state.manualRidingLog : null;
+    
+        const bodyObj = staleBeforeToday
+          ? {
+              updatedAt: new Date().toISOString(),
+              nextDayPlan,
+              manualRidingLog: manualRidingLogVal,
+              dislikedExercises: Array.isArray(state.dislikedExercises) ? state.dislikedExercises.slice() : [],
+              ...(issueSnap && (issueSnap.dirty || issueSnap.removeIds.length > 0)
+                ? { issueReports: { items: issueSnap.items, removeIds: issueSnap.removeIds } }
+                : {})
+            }
+          : {
+              updatedAt: new Date().toISOString(),
+              history: state.history,
+              records: state.records,
+              customExercises: state.customExercises,
+              todayRoutine: state.todayRoutine,
+              metrics: state.metrics,
+              bodyCondition: state.bodyCondition || { status: "ok", painAreas: [], updatedAt: "" },
+              nextDayPlan: payloadLog.nextDayPlan,
+              manualRidingLog: manualRidingLogVal,
+              dislikedExercises: Array.isArray(state.dislikedExercises) ? state.dislikedExercises.slice() : [],
+              log: payloadLog,
+              ...(issueSnap && (issueSnap.dirty || issueSnap.removeIds.length > 0)
+                ? { issueReports: { items: issueSnap.items, removeIds: issueSnap.removeIds } }
+                : {})
+            };
     
         if (uiHooks.onBadge) uiHooks.onBadge("동기화 중...");
     
@@ -11463,7 +11702,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     
         return await withSyncTracking(async () => {
           try {
-            const res = await fetch(state.gasUrl, {
+            const res = await fetchWithTimeout(state.gasUrl, {
               method: "POST",
               headers: { "Content-Type": "text/plain;charset=utf-8" },
               body: JSON.stringify(bodyObj)
@@ -11506,7 +11745,8 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
             if (store.state.pendingSync) {
               await pushToGoogleDrive(true);
             }
-            if (store.issueReports && store.issueReports.getSyncPayload().dirty) {
+            const issueSnap = store.issueReports && store.issueReports.getSyncPayload();
+            if (issueSnap && (issueSnap.dirty || issueSnap.removeIds.length > 0)) {
               await pushIssueReportsNow();
             }
             return await pullFromGoogleDrive(true);
@@ -11551,7 +11791,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     
         return await withSyncTracking(async () => {
           try {
-            const res = await fetch(`${state.gasUrl}?action=load`);
+            const res = await fetchWithTimeout(`${state.gasUrl}?action=load`);
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             const data = await res.json();
             return applyLoadedDriveData(store, data, {
@@ -11689,7 +11929,13 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
       const badge = document.getElementById("headerSyncBadge");
       if (!badge) return;
       badge.textContent = text;
-      if (text.includes("동기화 ") && !text.includes("중") && !text.includes("실패") && !text.includes("오류")) {
+      if (
+        text.includes("자동 동기화 ") &&
+        !text.includes("중") &&
+        !text.includes("대기") &&
+        !text.includes("실패") &&
+        !text.includes("오류")
+      ) {
         badge.className = "badge badge-lime";
       } else {
         badge.className = "badge badge-muted";
@@ -11718,6 +11964,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
      * DOM flag-state updater, and broken/missing-image placeholder helper.
      */
     const { extractImageKeyFromUrl } = __req("js/issueReports.mjs");
+    const { escHtml } = __req("js/data.mjs");
     const { showActionToast: defaultShowActionToast, showToast: defaultShowToast } = __req("js/ui/toast.mjs");
     
     function renderFlagIconSvg(isReported = false) {
@@ -11730,12 +11977,12 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     function renderFlagButtonHtml(ex, issueStore, options = {}) {
       if (!ex || !ex.id) return "";
       const reported = Boolean(issueStore && typeof issueStore.isReported === "function" && issueStore.isReported(ex.id));
-      const extraClass = options.extraClass ? ` ${options.extraClass}` : "";
-      const idAttr = options.id ? `id="${options.id}"` : "";
-      const screen = options.screen || "card";
-      const imageUrlAttr = options.imageUrlOrPath ? `data-flag-img-url="${String(options.imageUrlOrPath).replace(/"/g, "&quot;")}"` : "";
-      const label = reported ? `${ex.name} 오류 신고 수정` : `${ex.name} 오류·이미지 누락 신고`;
-      return `<button ${idAttr} type="button" class="btn-tap flag-report-btn ${reported ? "is-reported" : ""}${extraClass}" data-flag-btn="1" data-flag-ex-id="${ex.id}" data-flag-screen="${screen}" ${imageUrlAttr} aria-pressed="${reported ? "true" : "false"}" aria-label="${label}" title="짧은 탭: 빠른 저장 · 길게 누르기: 유형 선택">${renderFlagIconSvg(reported)}</button>`;
+      const extraClass = options.extraClass ? ` ${escHtml(options.extraClass)}` : "";
+      const idAttr = options.id ? `id="${escHtml(options.id)}"` : "";
+      const screen = escHtml(options.screen || "card");
+      const imageUrlAttr = options.imageUrlOrPath ? `data-flag-img-url="${escHtml(options.imageUrlOrPath)}"` : "";
+      const label = escHtml(reported ? `${ex.name} 오류 신고 수정` : `${ex.name} 오류·이미지 누락 신고`);
+      return `<button ${idAttr} type="button" class="btn-tap flag-report-btn ${reported ? "is-reported" : ""}${extraClass}" data-flag-btn="1" data-flag-ex-id="${escHtml(ex.id)}" data-flag-screen="${screen}" ${imageUrlAttr} aria-pressed="${reported ? "true" : "false"}" aria-label="${label}" title="짧은 탭: 빠른 저장 · 길게 누르기: 유형 선택">${renderFlagIconSvg(reported)}</button>`;
     }
     
     function syncFlagButtonsInDom(issueStore, exId = null) {
@@ -11875,14 +12122,14 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     }
     
     function renderMissingImagePlaceholderHtml(ex, issueStore, opts = {}) {
-      const exId = (ex && ex.id) || "";
-      const screen = opts.screen || "card";
+      const exId = escHtml((ex && ex.id) || "");
+      const screen = escHtml(opts.screen || "card");
       const imageUrlOrPath = opts.imageUrlOrPath || "";
-      const reasonText = opts.reasonText || "이미지를 불러오지 못했습니다";
-      const imageKey = extractImageKeyFromUrl(imageUrlOrPath);
-      const active = issueStore && typeof issueStore.getActiveReport === "function" ? issueStore.getActiveReport(exId) : null;
+      const reasonText = escHtml(opts.reasonText || "이미지를 불러오지 못했습니다");
+      const imageKey = escHtml(extractImageKeyFromUrl(imageUrlOrPath));
+      const active = issueStore && typeof issueStore.getActiveReport === "function" ? issueStore.getActiveReport((ex && ex.id) || "") : null;
       const hasMissing = Boolean(active && Array.isArray(active.issueTypes) && active.issueTypes.includes("image_missing"));
-      const safeUrl = String(imageUrlOrPath || "").replace(/"/g, "&quot;");
+      const safeUrl = escHtml(imageUrlOrPath || "");
     
       return `
         <div class="img-missing-placeholder" data-missing-placeholder="1">
@@ -12222,7 +12469,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     /**
      * Modals controller: RPE Bottom Sheet, Rich 3-Step Guide & Frame Player Modal, and Custom Exercise Modal.
      */
-    const { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, getAllExercises, findPainAlertAlternative, getExerciseEffect, getTrainingProfile, resolveAssetBase, summarizeBreathFlow, hasDistinctTipText, resolveStrengthCompletionRpe, getIntensityMeta } = __req("js/data.mjs");
+    const { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, parseTimedSeconds, isBilateralTimedExercise, getAllExercises, findPainAlertAlternative, getExerciseEffect, getTrainingProfile, resolveAssetBase, summarizeBreathFlow, hasDistinctTipText, resolveStrengthCompletionRpe, getIntensityMeta, escHtml } = __req("js/data.mjs");
     const { getTodayStr, getWorkoutDateStr } = __req("js/date.mjs");
     const { getSwapCandidates } = __req("js/swapEngine.mjs");
     const { EXTRA_MODES, getVolumePresetsForExercise, recommendExtraExercises, recommendExercisesByMuscleRegion } = __req("js/recommendEngine.mjs");
@@ -12231,7 +12478,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     const { renderFlagButtonHtml, bindFlagGestureButtons, syncFlagButtonsInDom, activateMissingImagePlaceholder, attachMediaErrorDetector } = __req("js/ui/flagButton.mjs");
     const { showActionToast } = __req("js/ui/toast.mjs");
     
-    function createModalController({ store, sync, uiHistory = null, onRenderAll, showToast }) {
+    function createModalController({ store, sync, timerCtrl = null, workTimerCtrl = null, uiHistory = null, onRenderAll, showToast }) {
       let pendingRpeExerciseId = null;
       let guidePlayTimer = null;
       let guideViewMode = "anim"; // "anim" | "full" | "frame"
@@ -12260,7 +12507,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         guidePlaying = false;
       }
     
-      function closeGuideModal(fromPopState = false) {
+      function closeGuideModal(fromPopState = false, syncHistory = true) {
         stopGuideAutoPlay();
         activeGuideEx = null;
         const modal = document.getElementById("zoomModal");
@@ -12271,7 +12518,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         }
         const wasOpen = modal && !modal.classList.contains("hidden");
         if (modal) modal.classList.add("hidden");
-        if (wasOpen && uiHistory) {
+        if (syncHistory && wasOpen && uiHistory) {
           if (fromPopState) uiHistory.clearTag("zoomModal");
           else uiHistory.pop("zoomModal");
         }
@@ -12332,13 +12579,13 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     
         const zoomMediaInner = isAnimMode
           ? media.video
-            ? `<video data-guide-video="1" data-fallback-anim="${media.anim || media.full}" data-fallback-full="${media.full}" src="${media.video}" poster="${media.frames[0] || media.full}" autoplay loop muted playsinline preload="metadata" style="width:100%; height:100%; object-fit:contain; display:block; background:#15181c;"></video>
+            ? `<video data-guide-video="1" data-fallback-anim="${escHtml(media.anim || media.full)}" data-fallback-full="${escHtml(media.full)}" src="${escHtml(media.video)}" poster="${escHtml(media.frames[0] || media.full)}" autoplay loop muted playsinline preload="metadata" style="width:100%; height:100%; object-fit:contain; display:block; background:#15181c;"></video>
                <span style="position:absolute; top:8px; left:8px; background:rgba(0,0,0,0.78); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:8px; padding:2px 8px; font-size:10.5px; font-weight:800;">🎬 AI 영상</span>`
-            : `<img data-ex-media-img="1" data-guide-anim="1" data-fallback-full="${media.full}" src="${media.anim}" alt="${ex.name} 애니메이션 가이드" loading="lazy" style="width:100%; height:100%; object-fit:contain; display:block; background:#15181c;">
+            : `<img data-ex-media-img="1" data-guide-anim="1" data-fallback-full="${escHtml(media.full)}" src="${escHtml(media.anim)}" alt="${escHtml(ex.name)} 애니메이션 가이드" loading="eager" style="width:100%; height:100%; object-fit:contain; display:block; background:#15181c;">
                <span style="position:absolute; top:8px; left:8px; background:rgba(0,0,0,0.78); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:8px; padding:2px 8px; font-size:10.5px; font-weight:800;">🎞️ 애니메이션</span>`
-          : `<img data-ex-media-img="1" src="${currentMediaSrc}" alt="${ex.name}" style="width:100%; height:100%; object-fit:contain; display:block; background:#15181c;">
+          : `<img data-ex-media-img="1" src="${escHtml(currentMediaSrc)}" alt="${escHtml(ex.name)}" style="width:100%; height:100%; object-fit:contain; display:block; background:#15181c;">
              <span style="position:absolute; top:8px; left:8px; background:rgba(0,0,0,0.78); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:8px; padding:2px 8px; font-size:10.5px; font-weight:800;">
-               ${frameCount <= 1 ? (activePhase ? `1단계 · ${activePhase.title}` : "핵심 자세") : guideViewMode === "full" ? `전체 ${frameCount}컷 보기` : `${guideFrameIdx + 1}/${frameCount}단계${activePhase ? ` · ${activePhase.title}` : ""}`}
+               ${frameCount <= 1 ? (activePhase ? `1단계 · ${escHtml(activePhase.title)}` : "핵심 자세") : guideViewMode === "full" ? `전체 ${frameCount}컷 보기` : `${guideFrameIdx + 1}/${frameCount}단계${activePhase ? ` · ${escHtml(activePhase.title)}` : ""}`}
              </span>`;
     
         const zoomBarCols = (hasHybridAnim ? 1 : 0) + (frameCount > 1 ? 1 + frameCount : (hasHybridAnim && frameCount === 1 ? 1 : 0));
@@ -12381,16 +12628,16 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           <div class="modal-tag-summary">
             <div class="row-between" style="flex-wrap:wrap; gap:6px;">
               <div class="row-gap" style="flex-wrap:wrap; gap:5px; min-width:0; flex:1;">
-                <span class="badge badge-muted">${ex.equipment || "맨몸/소도구"}</span>
-                <span class="badge badge-lime">${ex.targetMuscle || "전신"}</span>
-                ${lastRec ? `<span class="badge badge-purple">최근 ${lastRec.date.slice(5)}${profile.usesRpe ? ` · RPE ${lastRec.data.rpe ?? "-"}` : " · 이완 완료"}</span>` : ""}
+                <span class="badge badge-muted">${escHtml(ex.equipment || "맨몸/소도구")}</span>
+                <span class="badge badge-lime">${escHtml(ex.targetMuscle || "전신")}</span>
+                ${lastRec ? `<span class="badge badge-purple">최근 ${escHtml(lastRec.date.slice(5))}${profile.usesRpe ? ` · RPE ${escHtml(lastRec.data.rpe ?? "-")}` : " · 이완 완료"}</span>` : ""}
               </div>
               <div class="row-gap" style="gap:4px; flex-shrink:0;">
                 <button type="button" data-gm-action="set-pref" data-pref="like" class="btn-tap badge ${pref === "like" ? "badge-lime" : "badge-muted"}" style="padding:3px 7px;">⭐ 선호</button>
                 <button type="button" data-gm-action="set-pref" data-pref="dislike" class="btn-tap badge ${pref === "dislike" ? "badge-rose" : "badge-muted"}" style="padding:3px 7px;">⚠️ 비선호</button>
               </div>
             </div>
-            <div class="card-effect-pill" style="margin-top:0;">💡 <span>${getExerciseEffect(ex)}</span></div>
+            <div class="card-effect-pill" style="margin-top:0;">💡 <span>${escHtml(getExerciseEffect(ex))}</span></div>
           </div>
     
           ${
@@ -12402,8 +12649,8 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
                   .map(
                     (p, i) => `
                   <div class="modal-briefing-step ${guideViewMode === "frame" && guideFrameIdx === i ? "active" : ""}">
-                    <strong>${p.step || i + 1}. [${p.title}]</strong>
-                    <span>${p.cue}</span>
+                    <strong>${p.step || i + 1}. [${escHtml(p.title)}]</strong>
+                    <span>${escHtml(p.cue)}</span>
                   </div>
                 `
                   )
@@ -12411,15 +12658,15 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
               </div>
               ${
                 modalBreath || modalTempo
-                  ? `<div class="card-briefing-meta">${modalBreath ? `<span>💨 호흡: ${modalBreath}</span>` : ""}${modalBreath && modalTempo ? " · " : ""}${modalTempo ? `<span style="white-space:nowrap;">${profile.isStretch ? "🌬️" : "⏱"} ${modalTempo}</span>` : ""}</div>`
+                  ? `<div class="card-briefing-meta">${modalBreath ? `<span>💨 호흡: ${escHtml(modalBreath)}</span>` : ""}${modalBreath && modalTempo ? " · " : ""}${modalTempo ? `<span style="white-space:nowrap;">${profile.isStretch ? "🌬️" : "⏱"} ${escHtml(modalTempo)}</span>` : ""}</div>`
                   : ""
               }
             </div>
           `
               : `
             <div style="background:var(--card-2); border:1px solid var(--border); border-radius:12px; padding:10px; font-size:12px; color:var(--text-soft); line-height:1.45;" class="stack-1">
-              <div><strong style="color:#fff;">준비:</strong> ${ex.prep || "올바른 자세를 잡습니다."}</div>
-              ${(ex.steps || []).map((st, i) => `<div><strong>${i + 1}.</strong> ${st}</div>`).join("")}
+              <div><strong style="color:#fff;">준비:</strong> ${escHtml(ex.prep || "올바른 자세를 잡습니다.")}</div>
+              ${(ex.steps || []).map((st, i) => `<div><strong>${i + 1}.</strong> ${escHtml(st)}</div>`).join("")}
             </div>
           `
           }
@@ -12428,9 +12675,9 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
             dontCue || showExtraTip || (phases.length === 0 && doCue)
               ? `
             <div style="background:var(--card-2); border:1px solid var(--border); border-radius:12px; padding:9px 11px; font-size:13px; line-height:1.45;" class="stack-1">
-              ${phases.length === 0 && doCue ? `<div><strong style="color:var(--accent);">⭕ 핵심:</strong> <span style="color:var(--text-soft);">${doCue}</span></div>` : ""}
-              ${dontCue ? `<div><strong style="color:var(--rose);">❌ 주의:</strong> <span style="color:var(--text-soft);">${dontCue}</span></div>` : ""}
-              ${showExtraTip ? `<div style="color:var(--text-muted); margin-top:2px;">💡 ${ex.tips}</div>` : ""}
+              ${phases.length === 0 && doCue ? `<div><strong style="color:var(--accent);">⭕ 핵심:</strong> <span style="color:var(--text-soft);">${escHtml(doCue)}</span></div>` : ""}
+              ${dontCue ? `<div><strong style="color:var(--rose);">❌ 주의:</strong> <span style="color:var(--text-soft);">${escHtml(dontCue)}</span></div>` : ""}
+              ${showExtraTip ? `<div style="color:var(--text-muted); margin-top:2px;">💡 ${escHtml(ex.tips)}</div>` : ""}
             </div>
           `
               : ""
@@ -12517,10 +12764,17 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
               const nextTab = isStretchEx ? "stretch" : "today";
               const nextScope = isStretchEx ? "stretch" : "strength";
               const targetIdx = store.addExerciseToTodayRoutine(ex.id, { scope: nextScope });
-              closeGuideModal();
               if (targetIdx >= 0) {
                 const prevTab = store.state.activeTab;
                 const prevScreen = isStretchEx ? store.state.stretchScreen : store.state.todayScreen;
+                const needPushCard = prevScreen !== "card" || prevTab !== nextTab;
+                if (needPushCard && uiHistory) {
+                  closeGuideModal(false, false);
+                  if (prevTab !== nextTab) uiHistory.clearTag("tab");
+                  uiHistory.replace("zoomModal", "card");
+                } else {
+                  closeGuideModal();
+                }
                 store.state.activeTab = nextTab;
                 store.state.cardScope = nextScope;
                 if (isStretchEx) {
@@ -12530,14 +12784,13 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
                   store.state.todayScreen = "card";
                   store.state.todayCardIndex = targetIdx;
                 }
-                if (uiHistory) {
-                  if (prevTab !== nextTab) uiHistory.clearTag("tab");
-                  if (prevScreen !== "card" || prevTab !== nextTab) uiHistory.push("card");
-                }
                 store.persistState();
                 sync.scheduleAutoPush(600);
                 onRenderAll();
                 showToast(`🎯 [${ex.name}] 카드로 이동합니다.`);
+              } else {
+                closeGuideModal();
+                showToast("해당 종목을 오늘 루틴에 추가하지 못했습니다.");
               }
             }
           });
@@ -12563,6 +12816,13 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     
       function directFinishExercise(ex, rec) {
         const stretch = isWarmupOrStretch(ex);
+        if (timerCtrl && typeof timerCtrl.cancelIfExercise === "function") {
+          timerCtrl.cancelIfExercise(ex.id);
+        }
+        if (workTimerCtrl && workTimerCtrl.workTimer && workTimerCtrl.workTimer.exerciseId === ex.id) {
+          const targetSec = workTimerCtrl.workTimer.duration || parseTimedSeconds(ex.defaultReps) || 30;
+          workTimerCtrl.reset(targetSec, ex.id, workTimerCtrl.workTimer.totalSides === 2);
+        }
         store.markUserInteractedToday();
         rec.skipped = false;
         rec.isCompleted = true;
@@ -12742,6 +13002,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         const q = (quickAddSearchQuery || "").trim().toLowerCase();
     
         let filtered = quickAddTargetScope === "stretch" ? allEx.filter(x => isWarmupOrStretch(x)) : allEx;
+        const poolCount = filtered.length;
         if (q) {
           filtered = filtered.filter(
             ex =>
@@ -12754,7 +13015,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     
         const sortedEx = filtered.slice().sort((a, b) => Number(dislikedSet.has(a.id)) - Number(dislikedSet.has(b.id)));
         if (countEl) {
-          countEl.textContent = q ? `검색 ${sortedEx.length}/${filtered.length}종` : `전체 ${sortedEx.length}종`;
+          countEl.textContent = q ? `검색 ${sortedEx.length}/${poolCount}종` : `전체 ${sortedEx.length}종`;
         }
     
         if (!sortedEx.length) {
@@ -12776,7 +13037,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
             const tag = ex.mode === "gym" ? "기구" : String(ex.id).startsWith("custom_") ? "내종목" : "홈트";
             const dislikeTag = dislikedSet.has(ex.id) ? " · 👎 비선호" : "";
             const doneTag = doneTodayIds.has(ex.id) ? " · ✓ 완료(+보너스)" : "";
-            return `<option value="${ex.id}">[${tag}] ${ex.name} (${ex.targetMuscle})${doneTag}${dislikeTag}</option>`;
+            return `<option value="${escHtml(ex.id)}">[${tag}] ${escHtml(ex.name)} (${escHtml(ex.targetMuscle)})${doneTag}${dislikeTag}</option>`;
           })
           .join("");
     
@@ -12896,7 +13157,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
             bodyMapBox.innerHTML = `
               <div class="row-between" style="gap:6px; flex-wrap:wrap;">
                 <span style="font-size:12px; font-weight:900; color:#fff;">
-                  🧍 <span style="color:${isStretchFilter ? "#7dd3fc" : "var(--accent)"};">${regionMeta.label}</span>
+                  🧍 <span style="color:${isStretchFilter ? "#7dd3fc" : "var(--accent)"};">${escHtml(regionMeta.label)}</span>
                   <span style="font-size:10.5px; color:var(--text-muted); font-weight:700;">· ${recs.length}종</span>
                 </span>
                 <div class="row-gap" style="gap:4px;">
@@ -12977,17 +13238,17 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
                   ? `<span class="badge ${profile.isStretch ? "badge-cyan" : r.matchRole === "primary" ? "badge-lime" : "badge-muted"}" style="font-size:9px; padding:1px 5px;">${profile.isStretch ? "🧘 이완" : r.matchRole === "primary" ? "주 자극" : "보조"}</span>`
                   : "";
                 return `
-                  <button type="button" class="btn-tap quick-rec-card ${isSel ? "is-selected" : ""}" data-rec-pick="${ex.id}" data-rec-mode-name="${r.modeName}">
+                  <button type="button" class="btn-tap quick-rec-card ${isSel ? "is-selected" : ""}" data-rec-pick="${escHtml(ex.id)}" data-rec-mode-name="${escHtml(r.modeName)}">
                     <div class="row-between" style="width:100%; gap:6px;">
                       <div class="row-gap" style="gap:4px; min-width:0;">
                         <span class="badge ${ex.mode === "gym" ? "badge-purple" : "badge-lime"}" style="font-size:9.5px; padding:1px 6px;">${ex.mode === "gym" ? "🏋️ 기구" : "🏠 홈트"}</span>
                         ${roleBadge}
-                        <span style="font-size:10.5px; color:var(--text-muted); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${ex.category}</span>
+                        <span style="font-size:10.5px; color:var(--text-muted); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escHtml(ex.category)}</span>
                       </div>
-                      <span class="tabular-nums" style="font-size:10.5px; color:var(--text-soft); font-weight:700; flex-shrink:0;">${wText}${ex.defaultSets}${profile.unitLabel} × ${ex.defaultReps}</span>
+                      <span class="tabular-nums" style="font-size:10.5px; color:var(--text-soft); font-weight:700; flex-shrink:0;">${wText}${ex.defaultSets}${profile.unitLabel} × ${escHtml(ex.defaultReps)}</span>
                     </div>
-                    <div style="font-size:14px; font-weight:900; color:#ffffff;">${ex.name}</div>
-                    <div class="quick-rec-reason" style="${profile.isStretch ? "color:#7dd3fc;" : ""}">✨ ${r.reason}</div>
+                    <div style="font-size:14px; font-weight:900; color:#ffffff;">${escHtml(ex.name)}</div>
+                    <div class="quick-rec-reason" style="${profile.isStretch ? "color:#7dd3fc;" : ""}">✨ ${escHtml(r.reason)}</div>
                   </button>
                 `;
               })
@@ -13121,17 +13382,17 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
                 ? `${cand.defaultWeightKg}kg`
                 : "맨몸/소도구";
             return `
-              <button type="button" class="btn-tap swap-cand-card ${c.badgeType === "pain_active" ? "is-pain-safe" : ""}" data-swap-pick="${cand.id}">
+              <button type="button" class="btn-tap swap-cand-card ${c.badgeType === "pain_active" ? "is-pain-safe" : ""}" data-swap-pick="${escHtml(cand.id)}">
                 <div class="row-between" style="width:100%; gap:6px;">
                   <div class="row-gap" style="gap:4px; flex-wrap:wrap;">
-                    <span class="badge ${badgeCls}" style="font-size:10px;">${c.tagText}</span>
+                    <span class="badge ${badgeCls}" style="font-size:10px;">${escHtml(c.tagText)}</span>
                     ${c.isDisliked ? `<span class="badge badge-rose" style="font-size:9.5px;">👎 비선호</span>` : ""}
                   </div>
-                  <span style="font-size:10.5px; color:var(--text-muted); font-weight:700;">${cand.defaultSets}세트 × ${cand.defaultReps} · ${w}</span>
+                  <span style="font-size:10.5px; color:var(--text-muted); font-weight:700;">${cand.defaultSets}세트 × ${escHtml(cand.defaultReps)} · ${escHtml(w)}</span>
                 </div>
-                <div style="font-size:14.5px; font-weight:900; color:#ffffff;">${cand.name}</div>
-                <div style="font-size:11px; color:var(--accent); font-weight:700;">${cand.targetMuscle}</div>
-                ${c.reasonText ? `<div style="font-size:10.5px; color:var(--text-soft); line-height:1.35;">💡 ${c.reasonText}</div>` : ""}
+                <div style="font-size:14.5px; font-weight:900; color:#ffffff;">${escHtml(cand.name)}</div>
+                <div style="font-size:11px; color:var(--accent); font-weight:700;">${escHtml(cand.targetMuscle)}</div>
+                ${c.reasonText ? `<div style="font-size:10.5px; color:var(--text-soft); line-height:1.35;">💡 ${escHtml(c.reasonText)}</div>` : ""}
               </button>
             `;
           })
@@ -13390,9 +13651,20 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         const wasOpen = sheet && !sheet.classList.contains("hidden");
         if (sheet) sheet.classList.add("hidden");
     
-        const allEx = store.getTodayRoutineExercises().concat(store.state.customExercises || []);
+        const allToday = typeof store.getAllTodayCombinedExercises === "function"
+          ? store.getAllTodayCombinedExercises()
+          : store.getTodayRoutineExercises();
+        const allEx = allToday.concat(store.state.customExercises || []);
         const ex = allEx.find(x => x.id === exId) || { id: exId, name: "운동" };
         const rec = store.getRecord(ex);
+    
+        if (timerCtrl && typeof timerCtrl.cancelIfExercise === "function") {
+          timerCtrl.cancelIfExercise(ex.id);
+        }
+        if (workTimerCtrl && workTimerCtrl.workTimer && workTimerCtrl.workTimer.exerciseId === ex.id) {
+          const targetSec = workTimerCtrl.workTimer.duration || parseTimedSeconds(ex.defaultReps) || 30;
+          workTimerCtrl.reset(targetSec, ex.id, workTimerCtrl.workTimer.totalSides === 2);
+        }
     
         store.markUserInteractedToday();
         rec.skipped = false;
@@ -13411,15 +13683,19 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         }
         sync.scheduleAutoPush(300);
     
-        const hasRemaining = store.getTodayRoutineExercises().some(item => !store.getRecord(item).isCompleted);
-        if (!hasRemaining && uiHistory) {
-          uiHistory.clearTag("card");
-          if (wasOpen) {
+        const scope = typeof store.getActiveCardScope === "function" ? store.getActiveCardScope() : "strength";
+        const scopedItems = typeof store.getCardExercises === "function" ? store.getCardExercises(scope) : store.getTodayRoutineExercises();
+        const hasRemaining = scopedItems.some(item => {
+          const r = store.getRecord(item);
+          return !r.isCompleted && !r.skipped;
+        });
+        if (wasOpen && uiHistory) {
+          if (!hasRemaining && scope !== "stretch") {
+            uiHistory.clearTag("card");
             uiHistory.replace("rpeBottomSheet", "reportModal");
-            // Clear flag so openCompletionReportModal knows layer is set cleanly
+          } else {
+            uiHistory.pop("rpeBottomSheet");
           }
-        } else if (wasOpen && uiHistory) {
-          uiHistory.pop("rpeBottomSheet");
         }
     
         moveToNextIncompleteExercise();
@@ -13489,13 +13765,13 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
             showToast("추가할 운동 종목을 선택해 주세요.");
             return;
           }
-          const sets = Math.max(1, Number(document.getElementById("quickAddSets")?.value) || 3);
+          const sets = Math.min(20, Math.max(1, Math.round(Number(document.getElementById("quickAddSets")?.value) || 3)));
           const reps = (document.getElementById("quickAddReps")?.value || "").trim() || "10회";
           const weightVal = Number(document.getElementById("quickAddWeight")?.value);
           const weightKg = Number.isNaN(weightVal) || weightVal <= 0 ? 0 : weightVal;
           const reasonName = quickAddSelectedReason || "맞춤 추천";
           const addedExMeta = getAllExercises(store.state.customExercises).find(x => x.id === exId);
-          const isStretchTarget = quickAddTargetScope === "stretch" || (!quickAddTargetScope && addedExMeta && isWarmupOrStretch(addedExMeta));
+          const isStretchTarget = Boolean(addedExMeta && isWarmupOrStretch(addedExMeta));
           const targetScope = isStretchTarget ? "stretch" : "strength";
           const targetTab = isStretchTarget ? "stretch" : "today";
           const targetList =
@@ -13516,13 +13792,18 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           });
           const activeScreen = isStretchTarget ? store.state.stretchScreen : store.state.todayScreen;
           const wasCard = activeScreen === "card" && store.state.activeTab === targetTab;
+          if (idx < 0) {
+            closeQuickAddModal();
+            showToast("해당 종목을 추가하지 못했습니다.");
+            return;
+          }
           if (wasCard) {
             closeQuickAddModal();
           } else {
             closeQuickAddModal(false, false);
-            if (uiHistory && idx >= 0) uiHistory.replace("quickAddModal", "card");
+            if (uiHistory) uiHistory.replace("quickAddModal", "card");
           }
-          if (idx >= 0) {
+          {
             const nextList =
               typeof store.getCardExercises === "function"
                 ? store.getCardExercises(targetScope)
@@ -13604,6 +13885,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         });
     
         document.getElementById("addCustomExBtn")?.addEventListener("click", () => {
+          syncNewExRuleUi();
           const modal = document.getElementById("addExModal");
           if (modal) {
             const alreadyOpen = !modal.classList.contains("hidden");
@@ -13631,9 +13913,9 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
             category: newCat,
             equipment: (document.getElementById("newExEquip")?.value || "").trim() || "맨몸/소도구",
             targetMuscle: (document.getElementById("newExTarget")?.value || "").trim() || "전신",
-            defaultSets: Number(document.getElementById("newExSets").value) || (isStretchNew ? 2 : 3),
+            defaultSets: Math.min(20, Math.max(1, Math.round(Number(document.getElementById("newExSets").value) || (isStretchNew ? 2 : 3)))),
             defaultReps: (document.getElementById("newExReps").value || "").trim() || (isStretchNew ? "30초" : "10회"),
-            defaultWeightKg: isStretchNew ? 0 : (Number(document.getElementById("newExWeight")?.value) || 0),
+            defaultWeightKg: isStretchNew ? 0 : Math.max(0, Number(document.getElementById("newExWeight")?.value) || 0),
             restSec: isStretchNew ? 15 : 60,
             presets: isStretchNew ? ["all", "warmup", "custom"] : ["all", "custom"]
           };
@@ -13641,7 +13923,18 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           store.persistState();
           sync.scheduleAutoPush(300);
           closeAddExModal();
-          document.getElementById("newExName").value = "";
+          const nameEl = document.getElementById("newExName");
+          const equipEl = document.getElementById("newExEquip");
+          const targetEl = document.getElementById("newExTarget");
+          const wEl = document.getElementById("newExWeight");
+          const sEl = document.getElementById("newExSets");
+          const rEl = document.getElementById("newExReps");
+          if (nameEl) nameEl.value = "";
+          if (equipEl) equipEl.value = "맨몸/소도구";
+          if (targetEl) targetEl.value = "전신";
+          if (wEl) wEl.value = "0";
+          if (sEl) sEl.value = isStretchNew ? "2" : "3";
+          if (rEl) rEl.value = isStretchNew ? "30초" : "10회";
           showToast(`✅ [${newEx.name}] 추가 완료!`);
           onRenderAll();
         });
@@ -13668,6 +13961,11 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
               return;
             }
             store.updateSetsTarget(ex, { reps: raw, targetSetIdx });
+            if (workTimerCtrl) {
+              const nextSec = parseTimedSeconds(raw);
+              const useBi = isBilateralTimedExercise(ex, raw) && store.state.bilateralWorkTimer !== false;
+              if (nextSec) workTimerCtrl.reset(nextSec, ex.id, useBi);
+            }
             showToast(`🔢 목표가 [${raw}]로 적용되었습니다.`);
           }
           if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
@@ -13760,17 +14058,10 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
      * Tab 1 — Screen 1: Today Mission Dashboard Renderer.
      */
     const { getKoreanDateTitle, getWorkoutDateStr } = __req("js/date.mjs");
-    const { findPainAlertAlternative, getTrainingProfile, renderExerciseThumbHtml } = __req("js/data.mjs");
+    const { findPainAlertAlternative, getTrainingProfile, renderExerciseThumbHtml, escHtml } = __req("js/data.mjs");
     
     let editOrderMode = false;
-    
-    function escDashHtml(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
+    const escDashHtml = escHtml;
     
     function renderDashboard({ store, sync, onRenderAll, onSelectExercise, showToast }) {
       const state = store.state;
@@ -13831,13 +14122,13 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
       if (briefingCard && briefingRows && hero) {
         const rows = [];
         if (hero.yesterdayRecap) {
-          rows.push(`<div class="ai-briefing-row"><span class="ai-briefing-label">📌 전날 결산</span><span class="ai-briefing-val">${hero.yesterdayRecap}</span></div>`);
+          rows.push(`<div class="ai-briefing-row"><span class="ai-briefing-label">📌 전날 결산</span><span class="ai-briefing-val">${escDashHtml(hero.yesterdayRecap)}</span></div>`);
         }
         if (hero.cyclingGuide) {
-          rows.push(`<div class="ai-briefing-row"><span class="ai-briefing-label">🚴 오늘 라이딩 가이드</span><span class="ai-briefing-val">${hero.cyclingGuide}</span></div>`);
+          rows.push(`<div class="ai-briefing-row"><span class="ai-briefing-label">🚴 오늘 라이딩 가이드</span><span class="ai-briefing-val">${escDashHtml(hero.cyclingGuide)}</span></div>`);
         }
         if (hero.bonusTip) {
-          rows.push(`<div class="ai-briefing-row"><span class="ai-briefing-label">💡 보조 팁</span><span class="ai-briefing-val">${hero.bonusTip}</span></div>`);
+          rows.push(`<div class="ai-briefing-row"><span class="ai-briefing-label">💡 보조 팁</span><span class="ai-briefing-val">${escDashHtml(hero.bonusTip)}</span></div>`);
         }
         if (rows.length > 0) {
           briefingRows.innerHTML = rows.join("");
@@ -14021,25 +14312,25 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
                 ${renderExerciseThumbHtml(ex, "dash")}
                 <div style="min-width:0; flex:1;">
                   <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
-                    <span style="font-size:14px; font-weight:800; color:${isSkipped ? "var(--text-muted)" : "#ffffff"}; line-height:1.25; ${isSkipped ? "text-decoration:line-through;" : ""}">${ex.name}</span>
+                    <span style="font-size:14px; font-weight:800; color:${isSkipped ? "var(--text-muted)" : "#ffffff"}; line-height:1.25; ${isSkipped ? "text-decoration:line-through;" : ""}">${escDashHtml(ex.name)}</span>
                     ${ex.isProgression && ex.progressionBadge ? `<span class="badge badge-amber" style="font-size:9.5px; padding:1px 6px;">${escDashHtml(ex.progressionBadge)}</span>` : ""}
                     ${ex.targetRpe ? `<span class="badge badge-cyan" style="font-size:9.5px; padding:1px 6px;">목표 RPE ${escDashHtml(ex.targetRpe)}</span>` : ""}
                     ${ex.isExtra ? `<span class="badge-extra-mini">⚡ 추가</span>` : ""}
                   </div>
                   <div style="font-size:11px; color:var(--text-muted); margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-                    <span style="color:var(--accent); font-weight:700;">${specMeta}</span> · ${ex.targetMuscle}
+                    <span style="color:var(--accent); font-weight:700;">${escDashHtml(specMeta)}</span> · ${escDashHtml(ex.targetMuscle)}
                   </div>
-                  ${ex.reason ? `<div class="dash-reason-line">🎯 ${ex.reason}</div>` : ""}
+                  ${ex.reason ? `<div class="dash-reason-line">🎯 ${escDashHtml(ex.reason)}</div>` : ""}
                   ${
                     painAlt
-                      ? `<button type="button" class="btn-tap dash-pain-alert-btn" data-dash-alt-idx="${idx}" data-alt-id="${painAlt.altId}">🩹 ${painAlt.matchedArea} 주의 · 원탭 대체 → ${painAlt.altName.replace(/^[0-9]+kg\s*/, "")}</button>`
+                      ? `<button type="button" class="btn-tap dash-pain-alert-btn" data-dash-alt-idx="${idx}" data-alt-id="${escDashHtml(painAlt.altId)}">🩹 ${escDashHtml(painAlt.matchedArea)} 주의 · 원탭 대체 → ${escDashHtml(painAlt.altName.replace(/^[0-9]+kg\s*/, ""))}</button>`
                       : ""
                   }
                 </div>
               </div>
               <div style="flex-shrink:0; margin-left:6px; display:flex; align-items:center; gap:5px;">
                 ${editControlsHtml || badgeHtml}
-                ${ex.isExtra && !isDone ? `<button type="button" class="btn-tap dash-extra-remove-btn" data-dash-remove-idx="${idx}" aria-label="${ex.name} 삭제" title="추가 운동 삭제">✕</button>` : ""}
+                ${ex.isExtra && !isDone ? `<button type="button" class="btn-tap dash-extra-remove-btn" data-dash-remove-idx="${idx}" aria-label="${escDashHtml(ex.name)} 삭제" title="추가 운동 삭제">✕</button>` : ""}
               </div>
             </div>
           `;
@@ -14118,17 +14409,9 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
      * Dedicated Tab — Stretching, SMR & Mobility Routine Renderer.
      */
     const { getKoreanDateTitle, getWorkoutDateStr } = __req("js/date.mjs");
-    const { getTrainingProfile, renderExerciseThumbHtml } = __req("js/data.mjs");
+    const { getTrainingProfile, renderExerciseThumbHtml, escHtml } = __req("js/data.mjs");
     
     let editStretchOrderMode = false;
-    
-    function escStretchHtml(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
     
     function renderStretchTab({ store, sync, modals, uiHistory = null, onRenderAll, onSelectStretchExercise, showToast }) {
       const container = document.getElementById("viewStretchDashboard");
@@ -14232,18 +14515,18 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
                       ${renderExerciseThumbHtml(ex, "dash")}
                       <div style="min-width:0; flex:1;">
                         <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
-                          <span style="font-size:14px; font-weight:800; color:${isSkipped ? "var(--text-muted)" : "#ffffff"}; line-height:1.25; ${isSkipped ? "text-decoration:line-through;" : ""}">${escStretchHtml(ex.name)}</span>
+                          <span style="font-size:14px; font-weight:800; color:${isSkipped ? "var(--text-muted)" : "#ffffff"}; line-height:1.25; ${isSkipped ? "text-decoration:line-through;" : ""}">${escHtml(ex.name)}</span>
                           ${ex.isExtra ? `<span class="badge-extra-mini">⚡ 추가</span>` : ""}
                         </div>
                         <div style="font-size:11px; color:var(--text-muted); margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-                          <span style="color:#7dd3fc; font-weight:700;">${specMeta}</span> · ${escStretchHtml(ex.targetMuscle)}
+                          <span style="color:#7dd3fc; font-weight:700;">${escHtml(specMeta)}</span> · ${escHtml(ex.targetMuscle)}
                         </div>
-                        ${ex.reason ? `<div class="dash-reason-line" style="color:#7dd3fc;">🎯 ${escStretchHtml(ex.reason)}</div>` : ""}
+                        ${ex.reason ? `<div class="dash-reason-line" style="color:#7dd3fc;">🎯 ${escHtml(ex.reason)}</div>` : ""}
                       </div>
                     </div>
                     <div style="flex-shrink:0; margin-left:6px; display:flex; align-items:center; gap:5px;">
                       ${editControlsHtml || badgeHtml}
-                      ${ex.isExtra && !isDone ? `<button type="button" class="btn-tap dash-extra-remove-btn" data-stretch-remove-idx="${idx}" aria-label="${escStretchHtml(ex.name)} 삭제" title="추가 스트레칭 삭제">✕</button>` : ""}
+                      ${ex.isExtra && !isDone ? `<button type="button" class="btn-tap dash-extra-remove-btn" data-stretch-remove-idx="${idx}" aria-label="${escHtml(ex.name)} 삭제" title="추가 스트레칭 삭제">✕</button>` : ""}
                     </div>
                   </div>
                 `;
@@ -14338,20 +14621,12 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
      * Tab 1 — Screen 2: Ultra-Compact 1-Screen Sequential Workout Card,
      * Interactive Set Undo Dots, Swipe Navigation, and Step Bar.
      */
-    const { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, parseTimedSeconds, isBilateralTimedExercise, findPainAlertAlternative, getExerciseEffect, getTrainingProfile, resolveAssetBase, summarizeBreathFlow, LIGHT_RPE, DEFAULT_MODERATE_RPE, HARD_RPE, resolveStrengthCompletionRpe, getIntensityMeta } = __req("js/data.mjs");
+    const { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, parseTimedSeconds, isBilateralTimedExercise, findPainAlertAlternative, getExerciseEffect, getTrainingProfile, resolveAssetBase, summarizeBreathFlow, LIGHT_RPE, DEFAULT_MODERATE_RPE, HARD_RPE, resolveStrengthCompletionRpe, getIntensityMeta, escHtml } = __req("js/data.mjs");
     const { resolveWarmupAutoFlowTransition } = __req("js/timer.mjs");
     const { getTodayStr, getWorkoutDateStr } = __req("js/date.mjs");
     const { playTapSound } = __req("js/bridge.mjs");
     const { showActionToast } = __req("js/ui/toast.mjs");
     const { renderFlagButtonHtml, bindFlagGestureButtons, attachMediaErrorDetector, activateMissingImagePlaceholder } = __req("js/ui/flagButton.mjs");
-    
-    function escHtml(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
     
     function stepRepsText(repsStr, delta) {
       const s = String(repsStr || "10회").trim();
@@ -14541,6 +14816,12 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
       let timerOptsOpen = false;
       let warmupAutoFlow = false;
       let autoFlowWaitNext = null; // { exerciseId, sec, bilateral }
+      let swipeTimerId = null;
+      let swipeInTimerId = null;
+    
+      function cancelAutoFlowWait() {
+        autoFlowWaitNext = null;
+      }
     
       function getScope() {
         return typeof store.getActiveCardScope === "function" ? store.getActiveCardScope() : "strength";
@@ -14682,6 +14963,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     
         stepBar.querySelectorAll(".step-chip").forEach(chip => {
           chip.addEventListener("click", () => {
+            autoFlowWaitNext = null;
             setScopedIndex(Number(chip.dataset.stepIdx), scope);
             onRenderAll();
           });
@@ -14696,7 +14978,11 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
       function renderFocusedCard() {
         const scope = getScope();
         const items = getScopedItems(scope);
-        if (!items.length) return;
+        if (!items.length) {
+          const cardContainer = document.getElementById("cardMainContent");
+          if (cardContainer) cardContainer.innerHTML = "";
+          return;
+        }
         const activeIdx = getScopedIndex(scope);
     
         const ex = items[activeIdx] || items[0];
@@ -14754,7 +15040,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
                 ? ` <strong style="color:var(--accent);">(${`+${diff}kg ↑`})</strong>`
                 : ` <strong style="color:var(--amber);">(${`${diff}kg ↓`})</strong>`;
           }
-          prevRecordHtml = `<div id="cardPrevRecordLine" class="card-prev-record-line">🕒 직전(${mmdd}): ${lw > 0 ? `${lw}kg × ` : ""}${lr}${ls > 0 ? ` × ${ls}${unitLbl}` : ""}${lrpe}${deltaHtml}</div>`;
+          prevRecordHtml = `<div id="cardPrevRecordLine" class="card-prev-record-line">🕒 직전(${escHtml(mmdd)}): ${lw > 0 ? `${lw}kg × ` : ""}${escHtml(lr)}${ls > 0 ? ` × ${ls}${unitLbl}` : ""}${lrpe}${deltaHtml}</div>`;
         }
     
         const { snap: hubSnap, innerHtml: hubInnerHtml } = renderUnifiedDockInner(ex, timedSec, isStretch, isBilateral, useBilateralTimer);
@@ -14775,7 +15061,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         const hasMixedSets = rec.sets.some(s => (isStretch ? false : (s.weightKg ?? 0) !== currentWeight) || (s.reps || "") !== currentReps);
         const setUnitLbl = isStretch ? "라운드" : "세트";
         const setStripHtml = hasMixedSets
-          ? `<div class="card-set-strip">${rec.sets.map((s, idx) => `${idx + 1}${setUnitLbl} ${!isStretch && s.weightKg > 0 ? `${s.weightKg}kg×` : ""}${s.reps}${s.done ? "✓" : ""}`).join(" · ")}</div>`
+          ? `<div class="card-set-strip">${rec.sets.map((s, idx) => `${idx + 1}${setUnitLbl} ${!isStretch && s.weightKg > 0 ? `${s.weightKg}kg×` : ""}${escHtml(s.reps)}${s.done ? "✓" : ""}`).join(" · ")}</div>`
           : "";
     
         // Interactive set dots: tap any dot to toggle/undo that set
@@ -14817,7 +15103,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
               ${unifiedHubHtml}
               <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
                 <span style="font-size:11.5px; font-weight:800; color:#7dd3fc; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-                  🧘 ${curSetNum}/${rec.sets.length}라운드 · <button type="button" id="batchRepsDisplay" data-card-action="edit-reps-direct" class="tabular-nums card-tap-val-btn stretch-reps-val">${currentReps}</button>${ex.targetRpe ? `<span class="card-target-rpe-chip">목표 RPE ${escHtml(ex.targetRpe)}</span>` : ""}
+                  🧘 ${curSetNum}/${rec.sets.length}라운드 · <button type="button" id="batchRepsDisplay" data-card-action="edit-reps-direct" class="tabular-nums card-tap-val-btn stretch-reps-val">${escHtml(currentReps)}</button>${ex.targetRpe ? `<span class="card-target-rpe-chip">목표 RPE ${escHtml(ex.targetRpe)}</span>` : ""}
                 </span>
                 <div class="row-gap" style="gap:3px; flex-shrink:0;">
                   <button type="button" class="btn-tap stretch-step-btn" data-card-action="step-reps" data-delta="-1" aria-label="유지 시간 또는 횟수 줄이기">${isTimedStretch ? "-5초" : "-1"}</button>
@@ -14853,7 +15139,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
                   <div class="card-stepper-top">
                     <span class="card-stepper-label">횟수/시간${ex.targetRpe ? `<span class="card-target-rpe-chip">목표 RPE ${escHtml(ex.targetRpe)}</span>` : ""}</span>
                     <button type="button" id="batchRepsDisplay" data-card-action="edit-reps-direct" class="tabular-nums card-stepper-val card-tap-val-btn" title="탭하여 직접 입력">
-                      ${currentReps}
+                      ${escHtml(currentReps)}
                     </button>
                   </div>
                   <div class="card-stepper-btns">
@@ -14935,9 +15221,9 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         if (media) {
           if (hasHybridAnim && cardGuideMode === "anim") {
             const animStageMedia = media.video
-              ? `<video class="guide-hero-video" data-guide-video="1" data-fallback-anim="${media.anim || media.full}" data-fallback-full="${media.full}" src="${media.video}" poster="${media.frames[0] || media.full}" autoplay loop muted playsinline preload="metadata"></video>
+              ? `<video class="guide-hero-video" data-guide-video="1" data-fallback-anim="${escHtml(media.anim || media.full)}" data-fallback-full="${escHtml(media.full)}" src="${escHtml(media.video)}" poster="${escHtml(media.frames[0] || media.full)}" autoplay loop muted playsinline preload="metadata"></video>
                  <span class="hero-step-badge">🎬 AI 영상</span>`
-              : `<img data-ex-media-img="1" data-guide-anim="1" data-fallback-full="${media.full}" src="${media.anim}" alt="${ex.name} 애니메이션 가이드" loading="lazy" class="img-contain">
+              : `<img data-ex-media-img="1" data-guide-anim="1" data-fallback-full="${escHtml(media.full)}" src="${escHtml(media.anim)}" alt="${escHtml(ex.name)} 애니메이션 가이드" loading="eager" class="img-contain">
                  <span class="hero-step-badge">🎞️ 애니메이션</span>`;
             cardMediaUrl = media.video || media.anim;
     
@@ -14954,7 +15240,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           } else if (frameCount === 1) {
             cardMediaUrl = media.frames[0] || media.full;
             heroInnerHtml = `
-              <img data-ex-media-img="1" src="${cardMediaUrl}" alt="${ex.name}" loading="eager" class="img-contain">
+              <img data-ex-media-img="1" src="${escHtml(cardMediaUrl)}" alt="${escHtml(ex.name)}" loading="eager" class="img-contain">
               <span class="hero-step-badge">1컷 핵심 자세</span>
               ${renderFlagButtonHtml(ex, store.issueReports, { screen: "card", imageUrlOrPath: cardMediaUrl, extraClass: "flag-overlay-corner" })}
               ${hasHybridAnim ? `<button type="button" data-card-hero-mode="anim" class="btn-tap hero-mode-toggle-btn is-anim">▶ 애니메이션</button>` : ""}
@@ -14972,7 +15258,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
                       .map(
                         (fUrl, i) => `
                       <div class="hero-multi-cell">
-                        <img data-ex-media-img="1" src="${fUrl}" alt="${ex.name} ${i + 1}단계" loading="eager">
+                        <img data-ex-media-img="1" src="${escHtml(fUrl)}" alt="${escHtml(ex.name)} ${i + 1}단계" loading="eager">
                         <span class="hero-step-badge">${i + 1}</span>
                       </div>
                     `
@@ -14981,8 +15267,8 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
                   </div>
                 `
                 : `
-                  <img data-ex-media-img="1" src="${cardMediaUrl}" alt="${ex.name} ${isStepFocus ? `${cardStepIdx + 1}단계` : `전체 ${frameCount}컷 동작`}" loading="eager" class="img-contain">
-                  <span class="hero-step-badge">${isStepFocus ? `${cardStepIdx + 1}/${frameCount}${activeStepPhase ? ` · ${activeStepPhase.title}` : ""}` : `전체 ${frameCount}컷`}</span>
+                  <img data-ex-media-img="1" src="${escHtml(cardMediaUrl)}" alt="${escHtml(ex.name)} ${isStepFocus ? `${cardStepIdx + 1}단계` : `전체 ${frameCount}컷 동작`}" loading="eager" class="img-contain">
+                  <span class="hero-step-badge">${isStepFocus ? `${cardStepIdx + 1}/${frameCount}${activeStepPhase ? ` · ${escHtml(activeStepPhase.title)}` : ""}` : `전체 ${frameCount}컷`}</span>
                 `;
     
             heroInnerHtml = `
@@ -15019,7 +15305,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
               <!-- 2. Exercise Title Row (No Truncation) + Extra Badge + Unilateral Badge + Undo Swap -->
               <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:6px;">
                 <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; min-width:0; flex:1;">
-                  <span class="card-coach-title">${ex.name}</span>
+                  <span class="card-coach-title">${escHtml(ex.name)}</span>
                   ${ex.isExtra ? `<span class="badge-extra-mini">⚡ 추가</span>` : ""}
                 </div>
                 <div style="display:flex; align-items:center; gap:6px; flex-shrink:0; margin-top:1px;">
@@ -15031,14 +15317,14 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     
               <!-- 3. Meta Row: Equipment Capsule + Neon Lime Target Muscle -->
               <div class="card-meta-row">
-                <span class="badge badge-muted card-meta-equip">${ex.equipment}</span>
-                <span class="card-meta-target">${ex.targetMuscle}</span>
+                <span class="badge badge-muted card-meta-equip">${escHtml(ex.equipment)}</span>
+                <span class="card-meta-target">${escHtml(ex.targetMuscle)}</span>
               </div>
               <!-- 3.5 Focus Point or Effect Summary (Mutually Exclusive 1-Line) -->
               ${
                 ex.reason
                   ? `<div class="card-reason-pill">🎯 오늘 포인트: ${escHtml(ex.reason)}</div>`
-                  : `<div class="card-effect-pill">💡 <span>${cardEffect}</span></div>`
+                  : `<div class="card-effect-pill">💡 <span>${escHtml(cardEffect)}</span></div>`
               }
     
               <!-- 4. Unified Briefing Coaching Box (.card-briefing-box) -->
@@ -15099,7 +15385,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
                     alertAlt
                       ? `
                     <button type="button" data-card-action="open-swap-sheet" class="btn-tap" style="font-size:10px; font-weight:800; color:#fde047; background:rgba(250,204,21,0.18); border:1px solid rgba(250,204,21,0.55); border-radius:7px; height:24px; padding:0 7px; display:flex; align-items:center; gap:2px; white-space:nowrap;">
-                      🩹 ${alertAlt.matchedArea} 교체
+                      🩹 ${escHtml(alertAlt.matchedArea)} 교체
                     </button>
                   `
                       : `
@@ -15717,9 +16003,20 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           "card-bounce-start",
           "card-bounce-end"
         );
+        if (swipeTimerId) {
+          clearTimeout(swipeTimerId);
+          swipeTimerId = null;
+        }
+        if (swipeInTimerId) {
+          clearTimeout(swipeInTimerId);
+          swipeInTimerId = null;
+        }
+        if (autoFlowWaitNext) autoFlowWaitNext = null;
+    
         cardContent.classList.add(outClass);
     
-        setTimeout(() => {
+        swipeTimerId = setTimeout(() => {
+          swipeTimerId = null;
           setScopedIndex(nextIdx, scope);
           renderCardStepBar();
           renderFocusedCard();
@@ -15734,7 +16031,10 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           if (newContent) {
             newContent.classList.remove(outClass);
             newContent.classList.add(inClass);
-            setTimeout(() => newContent.classList.remove(inClass), 150);
+            swipeInTimerId = setTimeout(() => {
+              swipeInTimerId = null;
+              newContent.classList.remove(inClass);
+            }, 150);
           }
         }, 80);
       }
@@ -15824,6 +16124,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         completeActiveTimedSet,
         onRestTimerComplete,
         onWorkTimerComplete,
+        cancelAutoFlowWait,
         isWarmupAutoFlowActive: () => warmupAutoFlow
       };
     }
@@ -15840,7 +16141,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
      * Tab 2: Interactive Exercise Catalog, Working Presets, Preference Toggles,
      * Custom Delete, Last Record Hints, and +Add to Today Mission.
      */
-    const { PRESETS, getAllExercises, getExerciseTags, getExerciseEffect, renderTagBadgesHtml, getTrainingProfile, renderExerciseThumbHtml } = __req("js/data.mjs");
+    const { PRESETS, getAllExercises, getExerciseTags, getExerciseEffect, renderTagBadgesHtml, getTrainingProfile, renderExerciseThumbHtml, escHtml } = __req("js/data.mjs");
     const { renderFlagButtonHtml, bindFlagGestureButtons } = __req("js/ui/flagButton.mjs");
     const { showActionToast } = __req("js/ui/toast.mjs");
     
@@ -15877,7 +16178,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           btn.addEventListener("click", () => {
             state.preset = btn.dataset.presetId;
             store.persistState();
-            renderCatalog({ store, sync, modals, onRenderAll, showToast });
+            renderCatalog({ store, sync, modals, uiHistory, onRenderAll, showToast });
           });
         });
       }
@@ -15911,18 +16212,18 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           const profile = getTrainingProfile(effectiveEx);
     
           return `
-            <div class="card-surface stack-2 cat-card" data-ex-id="${ex.id}" style="padding:12px 14px; cursor:pointer;">
+            <div class="card-surface stack-2 cat-card" data-ex-id="${escHtml(ex.id)}" style="padding:12px 14px; cursor:pointer;">
               <div class="row-between" style="gap:6px;">
                 <div class="row-gap" style="gap:5px; min-width:0; flex:1; flex-wrap:wrap;">
                   <span class="badge ${ex.mode === "home" ? "badge-lime" : "badge-purple"}">${ex.mode === "home" ? "🏠 홈트" : "🏋️ 기구"}</span>
                   <span class="badge ${profile.isStretch ? "badge-cyan" : "badge-muted"}">${profile.badgeIcon} ${profile.badgeLabel}</span>
-                  <span class="badge badge-muted" style="max-width:120px; overflow:hidden; text-overflow:ellipsis;">${ex.equipment}</span>
-                  ${last ? `<span class="badge badge-muted" style="font-size:10px;">최근 ${last.date.slice(5)}</span>` : ""}
+                  <span class="badge badge-muted" style="max-width:120px; overflow:hidden; text-overflow:ellipsis;">${escHtml(ex.equipment)}</span>
+                  ${last ? `<span class="badge badge-muted" style="font-size:10px;">최근 ${escHtml(last.date.slice(5))}</span>` : ""}
                 </div>
                 <div class="row-gap" style="gap:5px; flex-shrink:0; align-items:center;">
-                  <button type="button" class="btn-tap badge ${pref === "like" ? "badge-lime" : "badge-muted"}" data-cat-act="pref-like" data-ex-id="${ex.id}" style="padding:3px 7px;" title="선호">⭐</button>
-                  <button type="button" class="btn-tap badge ${pref === "dislike" ? "badge-rose" : "badge-muted"}" data-cat-act="pref-dislike" data-ex-id="${ex.id}" style="padding:3px 7px;" title="비선호">👎</button>
-                  ${isCustom ? `<button type="button" class="btn-tap badge badge-rose" data-cat-act="delete-custom" data-ex-id="${ex.id}" style="padding:3px 7px;" title="삭제">🗑️</button>` : ""}
+                  <button type="button" class="btn-tap badge ${pref === "like" ? "badge-lime" : "badge-muted"}" data-cat-act="pref-like" data-ex-id="${escHtml(ex.id)}" style="padding:3px 7px;" title="선호">⭐</button>
+                  <button type="button" class="btn-tap badge ${pref === "dislike" ? "badge-rose" : "badge-muted"}" data-cat-act="pref-dislike" data-ex-id="${escHtml(ex.id)}" style="padding:3px 7px;" title="비선호">👎</button>
+                  ${isCustom ? `<button type="button" class="btn-tap badge badge-rose" data-cat-act="delete-custom" data-ex-id="${escHtml(ex.id)}" style="padding:3px 7px;" title="삭제">🗑️</button>` : ""}
                   ${renderFlagButtonHtml(ex, store.issueReports, { screen: "catalog", extraClass: "flag-cat-corner" })}
                 </div>
               </div>
@@ -15930,15 +16231,15 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
               <div class="cat-card-body-row">
                 ${renderExerciseThumbHtml(ex, "cat")}
                 <div style="min-width:0; flex:1;">
-                  <div style="font-size:15px; font-weight:800; color:#fff; word-break:keep-all; line-height:1.25;">${ex.name}</div>
-                  <div style="font-size:11.5px; color:var(--text-muted); margin-top:2px; word-break:keep-all;">${ex.targetMuscle} · ${ex.defaultSets}${profile.unitLabel} × ${ex.defaultReps} · ${profile.isStretch ? "RPE 제외" : `휴식 ${profile.defaultRestSec}초`}</div>
+                  <div style="font-size:15px; font-weight:800; color:#fff; word-break:keep-all; line-height:1.25;">${escHtml(ex.name)}</div>
+                  <div style="font-size:11.5px; color:var(--text-muted); margin-top:2px; word-break:keep-all;">${escHtml(ex.targetMuscle)} · ${escHtml(ex.defaultSets)}${profile.unitLabel} × ${escHtml(ex.defaultReps)} · ${profile.isStretch ? "RPE 제외" : `휴식 ${profile.defaultRestSec}초`}</div>
                   <div class="cat-tag-row">${renderTagBadgesHtml(getExerciseTags(ex), "card-tag-pill")}</div>
                 </div>
               </div>
     
               <div class="cat-card-footer-row">
-                <div class="cat-effect-line" style="margin-top:0; flex:1; min-width:0;">💡 ${getExerciseEffect(ex)}</div>
-                <button type="button" class="btn-tap badge ${isInToday ? (isDone ? "badge-lime" : "badge-amber") : "badge-lime"}" data-cat-act="add-jump" data-ex-id="${ex.id}" style="padding:5px 10px; flex-shrink:0;">
+                <div class="cat-effect-line" style="margin-top:0; flex:1; min-width:0;">💡 ${escHtml(getExerciseEffect(ex))}</div>
+                <button type="button" class="btn-tap badge ${isInToday ? (isDone ? "badge-lime" : "badge-amber") : "badge-lime"}" data-cat-act="add-jump" data-ex-id="${escHtml(ex.id)}" style="padding:5px 10px; flex-shrink:0;">
                   ${isInToday ? (isDone ? "✓ 완료·이동" : "미션 이동 ➔") : "+ 오늘 루틴에 추가"}
                 </button>
               </div>
@@ -15977,12 +16278,12 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           if (act === "pref-like") {
             store.setExercisePreference(ex.id, rec.preference === "like" ? null : "like");
             sync.pushToGoogleDrive(true);
-            renderCatalog({ store, sync, modals, onRenderAll, showToast });
+            renderCatalog({ store, sync, modals, uiHistory, onRenderAll, showToast });
           } else if (act === "pref-dislike") {
             const isNowDisliked = store.setExercisePreference(ex.id, rec.preference === "dislike" ? null : "dislike");
             sync.pushToGoogleDrive(true);
             showToast(isNowDisliked ? `👎 [${ex.name}] 비선호로 설정됨` : `↺ [${ex.name}] 비선호 해제됨`);
-            renderCatalog({ store, sync, modals, onRenderAll, showToast });
+            renderCatalog({ store, sync, modals, uiHistory, onRenderAll, showToast });
           } else if (act === "add-jump") {
             const strengthItems = typeof store.getTodayStrengthExercises === "function" ? store.getTodayStrengthExercises() : store.getTodayRoutineExercises();
             const stretchItems = typeof store.getTodayStretchExercises === "function" ? store.getTodayStretchExercises() : [];
@@ -16042,7 +16343,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
             store.persistState();
             sync.scheduleAutoPush(600);
             showToast(`🗑️ [${ex.name}] 삭제되었습니다.`);
-            renderCatalog({ store, sync, modals, onRenderAll, showToast });
+            renderCatalog({ store, sync, modals, uiHistory, onRenderAll, showToast });
           }
         });
       });
@@ -16501,35 +16802,37 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
       const allById = new Map(getAllExercises(store.state.customExercises).map(x => [x.id, x]));
     
       container.innerHTML = history
-        .slice(-10)
-        .reverse()
+        .slice()
+        .sort((a, b) => String((b && b.date) || "").localeCompare(String((a && a.date) || "")))
+        .slice(0, 10)
         .map(h => {
           const localHHMM = formatLocalTimeHHMM(h.savedAt || h.timestamp);
           const stss = computeSessionStss(h);
           const isExpanded = expandedDates.has(h.date);
+          const escS = s => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
           const exRows = (h.exercises || h.items || [])
             .map(e => {
               const exMeta = e.id ? allById.get(e.id) : null;
               const isStretchItem = isWarmupOrStretch(exMeta || e);
               const w = !isStretchItem && e.actualWeightKg > 0 ? `${e.actualWeightKg}kg · ` : "";
-              const setsCnt = e.completedSets || e.plannedSets || 1;
+              const setsCnt = e.completedSets != null ? e.completedSets : (e.plannedSets != null ? e.plannedSets : 0);
               const unitStr = isStretchItem ? "라운드" : "세트";
               const rpe = isStretchItem ? "이완 완료" : (e.rpe != null ? `RPE ${e.rpe}` : "RPE 미기록");
               const rpeColor = isStretchItem ? "#7dd3fc" : "var(--accent)";
               return `
                 <div class="row-between" style="font-size:11px; padding:4px 0; border-bottom:1px solid rgba(255,255,255,0.05);">
-                  <span style="color:${e.isCompleted ? "#fff" : "var(--text-muted)"};">${e.isCompleted ? "✓" : "○"} ${e.name}</span>
-                  <span class="tabular-nums" style="color:var(--text-muted); flex-shrink:0; margin-left:6px;">${w}${setsCnt}${unitStr} · <strong style="color:${rpeColor};">${rpe}</strong></span>
+                  <span style="color:${e.isCompleted ? "#fff" : "var(--text-muted)"};">${e.isCompleted ? "✓" : "○"} ${escS(e.name)}</span>
+                  <span class="tabular-nums" style="color:var(--text-muted); flex-shrink:0; margin-left:6px;">${escS(w)}${setsCnt}${unitStr} · <strong style="color:${rpeColor};">${escS(rpe)}</strong></span>
                 </div>
               `;
             })
             .join("");
     
           return `
-            <div style="background:var(--card-2); border:1px solid var(--border); border-radius:14px; padding:10px 12px; cursor:pointer;" data-hist-date="${h.date}" class="hist-card stack-2">
+            <div style="background:var(--card-2); border:1px solid var(--border); border-radius:14px; padding:10px 12px; cursor:pointer;" data-hist-date="${escS(h.date)}" class="hist-card stack-2">
               <div class="row-between" style="gap:8px;">
                 <div style="min-width:0; flex:1;">
-                  <div style="font-size:12.5px; font-weight:800; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${h.date} · ${h.routineTitle || "운동 세션"}</div>
+                  <div style="font-size:12.5px; font-weight:800; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escS(h.date)} · ${escS(h.routineTitle || "운동 세션")}</div>
                   <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">완료: ${h.summary ? `${h.summary.completedExercises}/${h.summary.totalExercises}종목 (${h.summary.completedSets}/${h.summary.totalSets}세트)` : "-"}${stss > 0 ? ` · sTSS ${stss}` : ""}</div>
                 </div>
                 <div class="row-gap" style="gap:4px; flex-shrink:0;">
@@ -16578,19 +16881,19 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     
       const powerBtn = document.getElementById("autoPowerSaveToggleBtn");
       const powerHint = document.getElementById("powerSaveHint");
+      const blackoutSec = typeof store.state.idleBlackoutSec === "number" ? store.state.idleBlackoutSec : 300;
+      const pwrOn = store.state.autoPowerSave !== false;
       if (powerBtn) {
-        const pwrOn = store.state.autoPowerSave !== false;
         powerBtn.textContent = pwrOn ? "켜짐 (ON)" : "항상 켜짐 (OFF)";
         powerBtn.className = `btn-tap badge ${pwrOn ? "badge-lime" : "badge-amber"}`;
         if (powerHint) {
           powerHint.textContent = pwrOn
-            ? "타이머 동작 중 유지 · 무조작 5분 시 화면 켜짐 해제(Doze) · 15분 시 자동 종료"
+            ? blackoutSec <= 0
+              ? "타이머·조작 중 화면 유지 · 화면 꺼짐 타이머 미사용 (15분 무조작 시 자동 종료)"
+              : `타이머 동작 중 유지 · 무조작 ${Math.round(blackoutSec / 60)}분 시 화면 켜짐 해제(Doze) · 15분 시 자동 종료`
             : "앱이 켜진 동안 화면 꺼짐을 방지합니다 (배터리 소모 증가)";
         }
       }
-    
-      const blackoutSec = typeof store.state.idleBlackoutSec === "number" ? store.state.idleBlackoutSec : 300;
-      const pwrOn = store.state.autoPowerSave !== false;
       const blackoutBadge = document.getElementById("idleBlackoutStatusBadge");
       if (blackoutBadge) {
         blackoutBadge.textContent = !pwrOn ? "절전 꺼짐" : blackoutSec <= 0 ? "사용 안 함" : `${Math.round(blackoutSec / 60)}분`;
@@ -16634,7 +16937,8 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
      * Workout Companion v3.0 Entry Point & Lifecycle Orchestrator.
      */
     const { createStore } = __req("js/store.mjs");
-    const { EXERCISES, getGuideMedia } = __req("js/data.mjs");
+    const { EXERCISES, getGuideMedia, resolveExerciseId } = __req("js/data.mjs");
+    const { getWorkoutDateStr } = __req("js/date.mjs");
     const { createTimerController, createWorkTimerController } = __req("js/timer.mjs");
     const { createSyncService } = __req("js/sync.mjs");
     const { createUiHistory } = __req("js/uiHistory.mjs");
@@ -16860,7 +17164,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
       }
     });
     
-    modals = createModalController({ store, sync, uiHistory, onRenderAll: renderAll, showToast });
+    modals = createModalController({ store, sync, timerCtrl, workTimerCtrl, uiHistory, onRenderAll: renderAll, showToast });
     cardCtrl = createCardController({ store, timerCtrl, workTimerCtrl, sync, modals, onRenderAll: renderAll, showToast });
     powerSaveCtrl = createPowerSaveController(store, {
       getRuntimeContext: () => {
@@ -16938,10 +17242,17 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         btn.addEventListener("click", () => {
           const nextTab = btn.dataset.tab;
           const prevTab = store.state.activeTab;
+          if (cardCtrl && typeof cardCtrl.cancelAutoFlowWait === "function" && nextTab !== prevTab) {
+            cardCtrl.cancelAutoFlowWait();
+          }
           if (nextTab === "today" && prevTab !== "today") {
+            uiHistory.clearTag("card");
             uiHistory.pop("tab");
           } else if (nextTab !== "today" && prevTab === "today") {
+            uiHistory.clearTag("card");
             uiHistory.push("tab");
+          } else if (nextTab !== prevTab) {
+            uiHistory.clearTag("card");
           }
           store.state.activeTab = nextTab;
           store.persistState();
@@ -17048,6 +17359,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     
       // Card Screen Top Controls
       document.getElementById("cardBackBtn")?.addEventListener("click", () => {
+        if (cardCtrl && typeof cardCtrl.cancelAutoFlowWait === "function") cardCtrl.cancelAutoFlowWait();
         if (store.state.activeTab === "stretch") {
           store.state.stretchScreen = "dashboard";
         } else {
@@ -17084,9 +17396,22 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         });
       });
     
+      let catalogSearchTimer = null;
       document.getElementById("catalogSearchInput")?.addEventListener("input", e => {
         store.state.searchQuery = e.target.value;
-        renderCatalog({ store, sync, modals, uiHistory, onRenderAll: renderAll, showToast });
+        if (catalogSearchTimer) clearTimeout(catalogSearchTimer);
+        catalogSearchTimer = setTimeout(() => {
+          catalogSearchTimer = null;
+          renderCatalog({ store, sync, modals, uiHistory, onRenderAll: renderAll, showToast });
+        }, 120);
+      });
+    
+      document.addEventListener("keydown", e => {
+        if (e.key === "Escape" && modals && typeof modals.closeTopModal === "function") {
+          if (modals.closeTopModal()) {
+            e.preventDefault();
+          }
+        }
       });
     
       document.getElementById("catalogPrefFilter")?.addEventListener("change", e => {
@@ -17168,6 +17493,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           nextDayPlan: store.state.nextDayPlan,
           manualRidingLog: store.state.manualRidingLog,
           dislikedExercises: store.state.dislikedExercises,
+          issueReports: store.issueReports ? store.issueReports.getSyncPayload() : null,
           soundEnabled: store.state.soundEnabled,
           autoPowerSave: store.state.autoPowerSave,
           idleBlackoutSec: store.state.idleBlackoutSec,
@@ -17187,20 +17513,37 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     
       document.getElementById("importJsonInput")?.addEventListener("change", e => {
         const file = e.target.files[0];
+        e.target.value = "";
         if (!file) return;
         const reader = new FileReader();
         reader.onload = ev => {
           try {
             const data = JSON.parse(ev.target.result);
-            if (data.records) store.state.records = data.records;
-            if (data.history) store.state.history = data.history;
+            if (!data || typeof data !== "object" || Array.isArray(data)) {
+              throw new Error("Invalid backup object");
+            }
+            if (data.records && typeof data.records === "object" && !Array.isArray(data.records)) {
+              const normRecords = {};
+              for (const [k, v] of Object.entries(data.records)) {
+                if (v && typeof v === "object") normRecords[resolveExerciseId(k)] = v;
+              }
+              store.state.records = normRecords;
+            }
+            if (Array.isArray(data.history)) store.state.history = data.history;
             if (Array.isArray(data.customExercises)) store.state.customExercises = data.customExercises;
-            if (data.todayRoutine) store.state.todayRoutine = data.todayRoutine;
-            if (data.bodyCondition) store.state.bodyCondition = data.bodyCondition;
+            if (data.todayRoutine && typeof data.todayRoutine === "object") store.state.todayRoutine = data.todayRoutine;
+            if (data.bodyCondition && typeof data.bodyCondition === "object") {
+              const condTs = data.bodyCondition.updatedAt ? Date.parse(data.bodyCondition.updatedAt) : NaN;
+              if (!Number.isFinite(condTs) || getWorkoutDateStr(new Date(condTs)) === getWorkoutDateStr()) {
+                store.state.bodyCondition = data.bodyCondition;
+              }
+            }
             if (data.nextDayPlan && typeof data.nextDayPlan === "object") store.state.nextDayPlan = data.nextDayPlan;
             if (data.manualRidingLog && typeof data.manualRidingLog === "object") store.state.manualRidingLog = data.manualRidingLog;
             if (Array.isArray(data.dislikedExercises)) {
-              data.dislikedExercises.forEach(eid => {
+              data.dislikedExercises.forEach(rawEid => {
+                const eid = resolveExerciseId(rawEid);
+                if (!eid) return;
                 if (!store.state.records[eid]) {
                   store.state.records[eid] = { sets: [], isCompleted: false, rpe: null, preference: "dislike", preferenceNote: "", lastUpdatedDate: "" };
                 } else if (!store.state.records[eid].preference) {

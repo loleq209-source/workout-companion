@@ -6,7 +6,7 @@ import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 
 import { formatLocalDate, addDaysLocal, parseLocalDateNoon, getWorkoutDateStr } from "../src/js/date.mjs";
-import { EXERCISES, ENRICHED_DB, VIDEO_GUIDE_IDS, getGuideMedia, getMuscleGroup, isWarmupOrStretch, resolveAssetBase, parseTimedSeconds, isBilateralTimedExercise, getExerciseTags, getExerciseEffect, getTagTone, renderTagBadgesHtml, matchesTagFilter, getTrainingProfile, summarizeBreathFlow, hasDistinctTipText, renderExerciseThumbHtml, LIGHT_RPE, DEFAULT_MODERATE_RPE, HARD_RPE, resolveStrengthCompletionRpe, getIntensityMeta } from "../src/js/data.mjs";
+import { EXERCISES, ENRICHED_DB, VIDEO_GUIDE_IDS, getGuideMedia, getMuscleGroup, isWarmupOrStretch, resolveAssetBase, parseTimedSeconds, isBilateralTimedExercise, getExerciseTags, getExerciseEffect, getTagTone, renderTagBadgesHtml, matchesTagFilter, getTrainingProfile, summarizeBreathFlow, hasDistinctTipText, renderExerciseThumbHtml, LIGHT_RPE, DEFAULT_MODERATE_RPE, HARD_RPE, resolveStrengthCompletionRpe, getIntensityMeta, escHtml, resolveExerciseId } from "../src/js/data.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const enrichedJson = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../data/exercises_enriched_34.json"), "utf8"));
@@ -23,7 +23,7 @@ import {
 import { createTimerController, createWorkTimerController, resolveWarmupAutoFlowTransition } from "../src/js/timer.mjs";
 import { computeUnifiedHubState } from "../src/js/ui/card.mjs";
 import { mapExerciseToMuscleRegions, buildTodayReportData, MUSCLE_REGIONS, BODY_MAP_PICKER_ORDER, REGION_ELLIPSES } from "../src/js/muscleMap.mjs";
-import { getSwapCandidates, HOME_TO_GYM_MAP, GYM_TO_HOME_MAP } from "../src/js/swapEngine.mjs";
+import { getSwapCandidates, pickModeConversionTarget, HOME_TO_GYM_MAP, GYM_TO_HOME_MAP } from "../src/js/swapEngine.mjs";
 import { getVolumePresetsForExercise, recommendExtraExercises, recommendExercisesByMuscleRegion } from "../src/js/recommendEngine.mjs";
 import { createUiHistory } from "../src/js/uiHistory.mjs";
 import { playTapSound, triggerNativeHaptic, playCountdownBeep, triggerCompletionFeedback, playRestCompleteSound, triggerRestCompletionFeedback, syncNativeSoundEnabled, syncNativePowerSave, syncNativeScreenDim } from "../src/js/bridge.mjs";
@@ -1812,7 +1812,8 @@ test("Apps Script Code.gs upserts, merges, reopens, removes, co-bundles, and que
       formatDate: () => "2026-12-05"
     },
     HtmlService: {},
-    ScriptApp: {}
+    ScriptApp: {},
+    LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock: () => {} }) }
   };
   vm.runInNewContext(src, ctx);
 
@@ -2146,7 +2147,8 @@ test("Swap history overwrite, nextDayPlan, progressionBadge/targetRpe & manualRi
     MimeType: { JSON: "application/json", PLAIN_TEXT: "text/plain" },
     Utilities: { formatDate: () => today },
     HtmlService: {},
-    ScriptApp: {}
+    ScriptApp: {},
+    LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock: () => {} }) }
   };
   vm.runInNewContext(src, ctx);
 
@@ -2307,7 +2309,8 @@ test("Swapped exercise stays swapped & completed across same-date Drive pull and
     MimeType: { JSON: "application/json", PLAIN_TEXT: "text/plain" },
     Utilities: { formatDate: () => today },
     HtmlService: {},
-    ScriptApp: {}
+    ScriptApp: {},
+    LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock: () => {} }) }
   };
   vm.runInNewContext(src, ctx);
 
@@ -2809,7 +2812,7 @@ test("v14.0 Dedicated Stretch tab separation, care fallback rotation, scoped mut
   assert.ok(tpl.includes('id="tabStretch"'));
   assert.ok(tpl.indexOf("navTodayBtn") < tpl.indexOf("navStretchBtn"));
   assert.ok(tpl.indexOf("navStretchBtn") < tpl.indexOf("navCatalogBtn"));
-  assert.ok(swSrc.includes("workout-companion-v14.2"));
+  assert.ok(swSrc.includes("workout-companion-v14.3"));
 
   const audited15 = [
     "home_pike_pushup", "home_kb_press", "home_core_twist", "home_dips",
@@ -2822,5 +2825,156 @@ test("v14.0 Dedicated Stretch tab separation, care fallback rotation, scoped mut
       const p = path.resolve(__dirname, `../assets/guides/${id}${suf}`);
       assert.ok(fs.existsSync(p), `Missing audited asset ${id}${suf}`);
     }
+  }
+});
+
+test("v14.3 audit remediation: escaping, P0 sync guards, cross-scope safety, Code.gs auth, and Android hardening", async () => {
+  // 1. escHtml escapes all 5 HTML metacharacters
+  assert.equal(escHtml(`<img src="x" onerror='alert(1)'>&`), "&lt;img src=&quot;x&quot; onerror=&#39;alert(1)&#39;&gt;&amp;");
+
+  // 2. P0-1: pushToGoogleDrive must NOT overwrite Drive log/records/history when sessionDate < today
+  const today = getWorkoutDateStr();
+  const yesterday = addDaysLocal(today, -1);
+  const storeRollover = createStore(makeMemoryStorage({
+    sessionDate: yesterday,
+    pendingSync: true,
+    gasUrl: "https://script.google.com/macros/s/test/exec",
+    records: {
+      home_deep_pushup: { sets: [{ weightKg: 0, reps: "10회", done: true }], isCompleted: true, rpe: 7, lastUpdatedDate: yesterday }
+    },
+    history: [],
+    nextDayPlan: { mode: "home_30", targetDate: today, note: "test", updatedAt: new Date().toISOString() },
+    manualRidingLog: null
+  }));
+  // Simulate pre-rollover stale sessionState
+  storeRollover.state.sessionDate = yesterday;
+  storeRollover.state.pendingSync = true;
+  storeRollover.state.gasUrl = "https://script.google.com/macros/s/test/exec";
+  let postedBody = null;
+  const origFetch = globalThis.fetch;
+  globalThis.fetch = async (_url, opts) => {
+    postedBody = JSON.parse(opts.body);
+    return { ok: true, json: async () => ({ ok: true }) };
+  };
+  try {
+    const syncSvc = createSyncService(storeRollover, {});
+    const ok = await syncSvc.pushToGoogleDrive(true);
+    assert.equal(ok, true);
+    assert.ok(postedBody, "POST body should be sent for metadata");
+    assert.equal(postedBody.log, undefined, "stale log must not be posted after rollover");
+    assert.equal(postedBody.records, undefined, "stale records must not be posted after rollover");
+    assert.equal(postedBody.history, undefined, "stale history must not be posted after rollover");
+    assert.equal(postedBody.manualRidingLog, null, "explicit null manualRidingLog must propagate");
+    assert.equal(postedBody.nextDayPlan.mode, "home_30");
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+
+  // 3. applyLoadedDriveData clears manualRidingLog when Drive sends null and !pendingSync, preserves local-only history dates & canonicalizes IDs
+  const storeMerge = createStore(makeMemoryStorage({
+    sessionDate: today,
+    pendingSync: false,
+    manualRidingLog: { date: today, type: "indoor", durationMin: 45, zone: "Z2", updatedAt: new Date().toISOString() },
+    history: [{ date: "2026-11-01", mode: "home", exercises: [], summary: { completedSets: 3, plannedSets: 3 } }],
+    records: {},
+    dislikedExercises: []
+  }));
+  storeMerge.state.pendingSync = false;
+  applyLoadedDriveData(storeMerge, {
+    ok: true,
+    manualRidingLog: null,
+    history: [{ date: "2026-11-02", mode: "home", exercises: [], summary: { completedSets: 4, plannedSets: 4 } }],
+    dislikedExercises: ["home_deep_pushup"]
+  }, { today, silent: true });
+  assert.equal(storeMerge.state.manualRidingLog, null);
+  assert.ok(storeMerge.state.history.some(h => h.date === "2026-11-01"), "local-only history date must survive pull");
+  assert.ok(storeMerge.state.history.some(h => h.date === "2026-11-02"), "remote history date must merge in");
+  assert.ok(storeMerge.state.dislikedExercises.includes(resolveExerciseId("home_deep_pushup")));
+
+  // 4. store cross-scope guard + Array records rejection + stretch bonus sets update
+  const storeBadRec = createStore(makeMemoryStorage({ sessionDate: today, records: ["bad"] }));
+  assert.equal(Array.isArray(storeBadRec.state.records), false);
+
+  const storeScope = createStore(makeMemoryStorage({
+    sessionDate: today,
+    todayRoutine: { date: today, mode: "home", items: [{ id: "home_deep_pushup", sets: 3, reps: "10회" }], stretchItems: [{ id: "home_smr_glute", sets: 2, reps: "30초" }] }
+  }));
+  const strIdx = storeScope.addExerciseToTodayRoutine("home_kb_row", { scope: "stretch", sets: 3, reps: "10회" });
+  assert.ok(strIdx >= 0);
+  assert.equal(storeScope.getTodayStretchExercises().some(x => x.id === "home_kb_row"), false);
+  assert.equal(storeScope.getTodayStrengthExercises().some(x => x.id === "home_kb_row"), true);
+  // Bonus round on completed stretch updates slot sets
+  const gluteEx = storeScope.getTodayStretchExercises()[0];
+  const gluteRec = storeScope.getRecord(gluteEx, today);
+  gluteRec.sets.forEach(s => { s.done = true; });
+  gluteRec.isCompleted = true;
+  storeScope.addExerciseToTodayRoutine("home_smr_glute", { scope: "stretch", appendBonus: true, sets: 1, reps: "30초" });
+  assert.equal(storeScope.state.todayRoutine.stretchItems[0].sets, 3);
+  const updatedGluteEx = storeScope.getTodayStretchExercises()[0];
+  assert.equal(storeScope.getRecord(updatedGluteEx, today).sets.length, 3);
+
+  // 5. swapEngine refuses duplicate mode conversion targets
+  const dupTarget = pickModeConversionTarget(
+    EXERCISES.find(x => x.id === "home_deep_pushup"),
+    "gym",
+    new Set(EXERCISES.filter(x => x.mode === "gym").map(x => x.id))
+  );
+  assert.equal(dupTarget, null);
+
+  // 6. timer skip clears exerciseId; addSeconds syncs expired timer
+  const tStore = createStore(makeMemoryStorage({ sessionDate: today }));
+  const tCtrl = createTimerController(tStore, {});
+  tCtrl.start(60, "test", "home_deep_pushup");
+  tCtrl.skip(60);
+  assert.equal(tCtrl.timer.exerciseId, null);
+
+  // 7. issueReports replaceTags persisted & removeReport returns false for missing ID
+  const issueStore = createIssueReportStore(makeMemoryStorage());
+  assert.equal(issueStore.removeReport("nonexistent_ex_id"), false);
+  issueStore.saveDetailedReport(
+    { id: "home_deep_pushup", name: "푸시업" },
+    { issueTypes: ["image_mismatch"], replaceTags: true, note: "fixed", screen: "card" }
+  );
+  assert.equal(issueStore.getActiveReport("home_deep_pushup").replaceTags, true);
+
+  // 8. Code.gs security, locking, cleanup exemption & stretch merge checks
+  const codePath = path.resolve(__dirname, "../../workout-drive-sync/Code.gs");
+  const codeSrc = fs.readFileSync(codePath, "utf8");
+  assert.ok(codeSrc.includes("function isAdminAuthorized(e, body)"));
+  assert.ok(codeSrc.includes("LockService.getScriptLock()"));
+  assert.ok(codeSrc.includes("today_routine"));
+  assert.ok(codeSrc.includes("WorkoutCompanion"));
+  assert.ok(codeSrc.includes("inc.replaceTags && isIncNewer"));
+  assert.ok(codeSrc.includes("stretchItems"));
+  assert.ok(!codeSrc.includes("maximum-scale=1"));
+  const updateEnrichedHits = codeSrc.match(/body\.action\s*===\s*"update_enriched"\s*&&/g) || [];
+  assert.equal(updateEnrichedHits.length, 1);
+
+  // 9. template.html & manifest.json counts + accessibility
+  const tpl = fs.readFileSync(path.resolve(__dirname, "../src/template.html"), "utf8");
+  const manifest = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../manifest.json"), "utf8"));
+  assert.ok(tpl.includes("홈트 (80)"));
+  assert.ok(tpl.includes("헬스장 (13)"));
+  assert.ok(tpl.includes("전체 (93)"));
+  assert.ok(tpl.includes("93종"));
+  assert.ok(!tpl.includes("maximum-scale=1.0"));
+  assert.equal(manifest.id, "./");
+  assert.equal(manifest.lang, "ko");
+  assert.equal(manifest.scope, "./");
+
+  // 10. Android wrapper security & lifecycle checks
+  const manifestXmlPath = path.resolve(__dirname, "../../WorkoutCompanionApp/app/src/main/AndroidManifest.xml");
+  const mainKtPath = path.resolve(__dirname, "../../WorkoutCompanionApp/app/src/main/kotlin/com/workout/companion/MainActivity.kt");
+  if (fs.existsSync(manifestXmlPath) && fs.existsSync(mainKtPath)) {
+    const manifestXml = fs.readFileSync(manifestXmlPath, "utf8");
+    const mainKt = fs.readFileSync(mainKtPath, "utf8");
+    assert.ok(!manifestXml.includes('usesCleartextTraffic="true"'));
+    assert.ok(mainKt.includes("MIXED_CONTENT_NEVER_ALLOW"));
+    assert.ok(mainKt.includes('host == "loleq209-source.github.io"'));
+    assert.ok(!mainKt.includes('host.contains("loleq209-source.github.io")'));
+    assert.ok(mainKt.includes("window.__workoutCompanionIsSyncInFlight"));
+    assert.ok(mainKt.includes("playedNativeChime"));
+    assert.ok(mainKt.includes("WorkoutCompanionApp/3.19"));
+    assert.ok(!mainKt.includes("MotionEvent.ACTION_MOVE"));
   }
 });

@@ -3,6 +3,7 @@
  * DOM flag-state updater, and broken/missing-image placeholder helper.
  */
 import { extractImageKeyFromUrl } from "../issueReports.mjs";
+import { escHtml } from "../data.mjs";
 import { showActionToast as defaultShowActionToast, showToast as defaultShowToast } from "./toast.mjs";
 
 export function renderFlagIconSvg(isReported = false) {
@@ -15,12 +16,12 @@ export function renderFlagIconSvg(isReported = false) {
 export function renderFlagButtonHtml(ex, issueStore, options = {}) {
   if (!ex || !ex.id) return "";
   const reported = Boolean(issueStore && typeof issueStore.isReported === "function" && issueStore.isReported(ex.id));
-  const extraClass = options.extraClass ? ` ${options.extraClass}` : "";
-  const idAttr = options.id ? `id="${options.id}"` : "";
-  const screen = options.screen || "card";
-  const imageUrlAttr = options.imageUrlOrPath ? `data-flag-img-url="${String(options.imageUrlOrPath).replace(/"/g, "&quot;")}"` : "";
-  const label = reported ? `${ex.name} 오류 신고 수정` : `${ex.name} 오류·이미지 누락 신고`;
-  return `<button ${idAttr} type="button" class="btn-tap flag-report-btn ${reported ? "is-reported" : ""}${extraClass}" data-flag-btn="1" data-flag-ex-id="${ex.id}" data-flag-screen="${screen}" ${imageUrlAttr} aria-pressed="${reported ? "true" : "false"}" aria-label="${label}" title="짧은 탭: 빠른 저장 · 길게 누르기: 유형 선택">${renderFlagIconSvg(reported)}</button>`;
+  const extraClass = options.extraClass ? ` ${escHtml(options.extraClass)}` : "";
+  const idAttr = options.id ? `id="${escHtml(options.id)}"` : "";
+  const screen = escHtml(options.screen || "card");
+  const imageUrlAttr = options.imageUrlOrPath ? `data-flag-img-url="${escHtml(options.imageUrlOrPath)}"` : "";
+  const label = escHtml(reported ? `${ex.name} 오류 신고 수정` : `${ex.name} 오류·이미지 누락 신고`);
+  return `<button ${idAttr} type="button" class="btn-tap flag-report-btn ${reported ? "is-reported" : ""}${extraClass}" data-flag-btn="1" data-flag-ex-id="${escHtml(ex.id)}" data-flag-screen="${screen}" ${imageUrlAttr} aria-pressed="${reported ? "true" : "false"}" aria-label="${label}" title="짧은 탭: 빠른 저장 · 길게 누르기: 유형 선택">${renderFlagIconSvg(reported)}</button>`;
 }
 
 export function syncFlagButtonsInDom(issueStore, exId = null) {
@@ -160,14 +161,14 @@ export function bindFlagGestureButtons(
 }
 
 export function renderMissingImagePlaceholderHtml(ex, issueStore, opts = {}) {
-  const exId = (ex && ex.id) || "";
-  const screen = opts.screen || "card";
+  const exId = escHtml((ex && ex.id) || "");
+  const screen = escHtml(opts.screen || "card");
   const imageUrlOrPath = opts.imageUrlOrPath || "";
-  const reasonText = opts.reasonText || "이미지를 불러오지 못했습니다";
-  const imageKey = extractImageKeyFromUrl(imageUrlOrPath);
-  const active = issueStore && typeof issueStore.getActiveReport === "function" ? issueStore.getActiveReport(exId) : null;
+  const reasonText = escHtml(opts.reasonText || "이미지를 불러오지 못했습니다");
+  const imageKey = escHtml(extractImageKeyFromUrl(imageUrlOrPath));
+  const active = issueStore && typeof issueStore.getActiveReport === "function" ? issueStore.getActiveReport((ex && ex.id) || "") : null;
   const hasMissing = Boolean(active && Array.isArray(active.issueTypes) && active.issueTypes.includes("image_missing"));
-  const safeUrl = String(imageUrlOrPath || "").replace(/"/g, "&quot;");
+  const safeUrl = escHtml(imageUrlOrPath || "");
 
   return `
     <div class="img-missing-placeholder" data-missing-placeholder="1">

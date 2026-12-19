@@ -233,7 +233,7 @@ export function createPowerSaveController(
 
   function sync({ reason = "sync" } = {}) {
     clearIdleTimer();
-    const snap = computeSnapshot();
+    let snap = computeSnapshot();
     const wasKeeping = currentKeepScreenOn;
     const prevTimerProtected = currentTimerProtected;
 
@@ -244,6 +244,11 @@ export function createPowerSaveController(
 
     if (snap.zombieTriggered && typeof onZombieTimerPause === "function") {
       onZombieTimerPause(snap);
+      snap = computeSnapshot();
+      currentKeepScreenOn = snap.shouldKeep;
+      currentWakeLockActive = snap.wakeLockActive;
+      currentTimerProtected = snap.timerProtected;
+      currentStage = snap.stage;
     }
 
     if (reason === "init" || snap.timerProtected !== prevTimerProtected) {

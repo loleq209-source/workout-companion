@@ -178,7 +178,8 @@ export function createIssueReportStore(
       appVersion: opts.appVersion || getAppVersion(),
       reportedAt: nowIso,
       resolved: false,
-      resolvedAt: null
+      resolvedAt: null,
+      ...(opts.replaceTags ? { replaceTags: true } : {})
     };
 
     state.pendingRemoveIds = state.pendingRemoveIds.filter(id => id !== exId);
@@ -259,13 +260,13 @@ export function createIssueReportStore(
     if (!exId) return false;
     const prevLen = state.items.length;
     state.items = state.items.filter(it => it && canonicalIdFor(it.exerciseId || it.id) !== exId);
-    if (!state.pendingRemoveIds.includes(exId)) {
+    if (prevLen !== state.items.length && !state.pendingRemoveIds.includes(exId)) {
       state.pendingRemoveIds.push(exId);
     }
     state.dirty = true;
     revision += 1;
     persist();
-    return state.items.length !== prevLen || state.pendingRemoveIds.includes(exId);
+    return state.items.length !== prevLen;
   }
 
   function getSyncPayload() {

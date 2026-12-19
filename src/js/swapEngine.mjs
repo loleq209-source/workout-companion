@@ -115,19 +115,14 @@ export function pickModeConversionTarget(ex, targetMode, usedIds, customExercise
   if (Array.isArray(directList) && directList.length > 0) {
     const unused = directList.find(id => !usedIds.has(id) && allEx.some(x => x.id === id));
     if (unused) return allEx.find(x => x.id === unused) || null;
-    const firstValid = directList.find(id => allEx.some(x => x.id === id));
-    if (firstValid) return allEx.find(x => x.id === firstValid) || null;
   }
 
-  // Fallback by muscle group
+  // Fallback by muscle group (strictly avoid duplicate IDs already in routine)
   const grp = getMuscleGroup(ex);
   const sameGrp = allEx.filter(
     x => x.mode === targetMode && !isWarmupOrStretch(x) && getMuscleGroup(x) === grp && !usedIds.has(x.id)
   );
-  if (sameGrp.length > 0) return sameGrp[0];
-
-  const anySameGrp = allEx.filter(x => x.mode === targetMode && !isWarmupOrStretch(x) && getMuscleGroup(x) === grp);
-  return anySameGrp[0] || null;
+  return sameGrp[0] || null;
 }
 
 /**

@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="theme-color" content="#000000">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>홈트 & 기구운동 컴패니언</title>
   <style>
 /* __INLINE_CSS__ */
@@ -138,9 +138,9 @@
 
       <!-- Mode Filters -->
       <div class="grid-3" style="gap: 6px;">
-        <button type="button" class="btn-tap mode-btn active" data-mode="home">🏠 홈트 (55)</button>
-        <button type="button" class="btn-tap mode-btn" data-mode="gym">🏋️ 헬스장 (12)</button>
-        <button type="button" class="btn-tap mode-btn" data-mode="all">🌟 전체 (67)</button>
+        <button type="button" class="btn-tap mode-btn active" data-mode="home">🏠 홈트 (80)</button>
+        <button type="button" class="btn-tap mode-btn" data-mode="gym">🏋️ 헬스장 (13)</button>
+        <button type="button" class="btn-tap mode-btn" data-mode="all">🌟 전체 (93)</button>
       </div>
 
       <!-- Presets + Search + Preference Filter -->
@@ -291,7 +291,7 @@
   </nav>
 
   <!-- 1-Second RPE Auto-Proceed Bottom Sheet -->
-  <div id="rpeBottomSheet" class="modal-backdrop hidden" style="align-items: flex-end; padding: 0;">
+  <div id="rpeBottomSheet" class="modal-backdrop hidden" role="dialog" aria-modal="true" style="align-items: flex-end; padding: 0;">
     <div style="width: 100%; max-width: 540px; background: #141416; border-top: 1px solid var(--border); border-radius: 24px 24px 0 0; padding: 18px 18px calc(24px + env(safe-area-inset-bottom, 0px));" class="stack-3">
       <div class="row-between">
         <div>
@@ -317,7 +317,7 @@
   </div>
 
   <!-- Rich Exercise Detail & 3-Step Frame Player Modal -->
-  <div id="zoomModal" class="modal-backdrop hidden">
+  <div id="zoomModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div style="width: 100%; max-width: 500px; max-height: 90vh; overflow-y: auto; background: #141416; border: 1px solid var(--border); border-radius: 20px;" class="stack-2">
       <div class="row-between" style="padding: 10px 14px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: #141416; z-index: 2; gap: 8px;">
         <strong id="zoomModalTitle" style="color: #fff; font-size: 14px; min-width: 0; flex: 1;">동작 가이드</strong>
@@ -331,7 +331,7 @@
   </div>
 
   <!-- Add Custom Exercise Modal -->
-  <div id="addExModal" class="modal-backdrop hidden">
+  <div id="addExModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div style="width: 100%; max-width: 440px; background: #141416; border: 1px solid var(--border); border-radius: 20px; padding: 18px;" class="stack-3">
       <div class="row-between">
         <strong style="color: #fff; font-size: 16px;">새 운동 종목 추가</strong>
@@ -393,7 +393,7 @@
   </div>
 
   <!-- Today Workout Completion Report Modal (Front/Back Muscle Heatmap + Breakdown) -->
-  <div id="reportModal" class="modal-backdrop hidden">
+  <div id="reportModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-panel stack-3" style="max-width: 460px;">
       <div class="row-between">
         <div style="display:flex; align-items:center; gap:6px;">
@@ -407,7 +407,7 @@
   </div>
 
   <!-- Quick-Add Smart Recommendation & Search Bottom Sheet -->
-  <div id="quickAddModal" class="modal-backdrop hidden" style="align-items: flex-end; padding: 0;">
+  <div id="quickAddModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" style="align-items: flex-end; padding: 0;">
     <div class="modal-panel stack-2" style="max-width: 540px; max-height: 88dvh; overflow-y: auto; border-radius: 24px 24px 0 0; padding: 16px 16px calc(22px + env(safe-area-inset-bottom, 0px)); gap: 10px;">
       <div class="row-between">
         <div>
@@ -464,11 +464,11 @@
         </div>
       </div>
 
-      <!-- Direct Search & Selection Across All 58+ Exercises -->
+      <!-- Direct Search & Selection Across All 93 Exercises -->
       <div id="quickAddSearchSection" class="stack-1" style="border-top: 1px solid var(--border); padding-top: 8px; gap: 5px;">
         <div class="row-between">
           <label for="quickAddSearchInput" style="font-size: 11px; color: var(--text-muted); font-weight: 700;">전체 종목 검색 · 직접 선택</label>
-          <span id="quickAddSearchCount" style="font-size: 10px; color: var(--text-muted); font-weight: 700;">67종</span>
+          <span id="quickAddSearchCount" style="font-size: 10px; color: var(--text-muted); font-weight: 700;">93종</span>
         </div>
         <input id="quickAddSearchInput" type="search" class="input-dark" placeholder="🔍 종목명·타깃 부위·도구 검색..." style="height: 34px; font-size: 12.5px;">
         <select id="quickAddExSelect" class="input-dark" style="height: 36px; font-size: 12.5px;"></select>
@@ -479,7 +479,7 @@
   </div>
 
   <!-- Smart Exercise Swap Bottom Sheet (2 Tabs: Home / Gym + Pain & Reason Chips) -->
-  <div id="swapModal" class="modal-backdrop hidden" style="align-items: flex-end; padding: 0;">
+  <div id="swapModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" style="align-items: flex-end; padding: 0;">
     <div class="modal-panel stack-3" style="max-width: 540px; border-radius: 24px 24px 0 0; padding: 18px 18px calc(24px + env(safe-area-inset-bottom, 0px));">
       <div class="row-between">
         <div>
@@ -511,7 +511,7 @@
   </div>
 
   <!-- Quick Direct Number / Reps Edit Modal -->
-  <div id="quickNumEditModal" class="modal-backdrop hidden">
+  <div id="quickNumEditModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div style="width: 100%; max-width: 360px; background: #141416; border: 1px solid var(--border); border-radius: 20px; padding: 16px;" class="stack-3">
       <div class="row-between">
         <div>
@@ -528,7 +528,7 @@
   </div>
 
   <!-- 4-Tag Quick Issue Report Bottom Sheet -->
-  <div id="issueReportModal" class="modal-backdrop hidden" style="align-items: flex-end; padding: 0; z-index: 1120;">
+  <div id="issueReportModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" style="align-items: flex-end; padding: 0; z-index: 1120;">
     <div class="modal-panel stack-3" style="max-width: 540px; border-radius: 24px 24px 0 0; padding: 18px 18px calc(24px + env(safe-area-inset-bottom, 0px));">
       <div class="row-between" style="gap: 8px;">
         <div style="min-width: 0; flex: 1;">

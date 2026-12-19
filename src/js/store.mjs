@@ -97,7 +97,7 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
     gasUrl: (saved && saved.gasUrl) || DEFAULT_GAS_URL,
     lastSyncAt: (saved && saved.lastSyncAt) || "",
     pendingSync: Boolean(saved && saved.pendingSync),
-    records: (saved && saved.records && typeof saved.records === "object") ? saved.records : {},
+    records: (saved && saved.records && typeof saved.records === "object" && !Array.isArray(saved.records)) ? saved.records : {},
     sessionDate: (saved && saved.sessionDate) || today,
     interactedDate: (saved && saved.interactedDate) || ""
   };
@@ -217,6 +217,10 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
     state.stretchCardIndex = 0;
     state.sessionDate = newDate;
     state.bodyCondition = { status: "ok", painAreas: [], updatedAt: "" };
+    if (state.todayRoutine && typeof state.todayRoutine === "object") {
+      delete state.todayRoutine.quickBackup;
+      delete state.todayRoutine.modeBackup;
+    }
     persistState();
   }
 
@@ -304,7 +308,7 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
         rpe: null,
         preference: (rec && rec.preference) || null,
         preferenceNote: (rec && rec.preferenceNote) || "",
-        lastUpdatedDate: currentToday
+        lastUpdatedDate: ""
       };
       state.records[ex.id] = rec;
       return rec;
@@ -609,7 +613,7 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
     const ex = all.find(x => x.id === resolvedExId || x.id === exId);
     if (!ex) return -1;
 
-    const isStretchTarget = (overrides && overrides.scope === "stretch") || (!overrides?.scope && isWarmupOrStretch(ex));
+    const isStretchTarget = isWarmupOrStretch(ex);
     const hasOverrides =
       overrides &&
       (overrides.sets != null ||
@@ -662,6 +666,18 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
           curRec.skipped = false;
           curRec.rpe = null;
           curRec.lastUpdatedDate = getWorkoutDateStr();
+          const targetSlot =
+            idxInStretch !== -1
+              ? stretchArr[idxInStretch]
+              : idxInItems !== -1
+                ? state.todayRoutine.items[idxInItems]
+                : stretchArr.find(it => resolveExerciseId(it && it.id) === ex.id);
+          if (targetSlot) {
+            targetSlot.sets = curRec.sets.length;
+            targetSlot.reps = nextReps;
+            targetSlot.isExtra = true;
+            targetSlot.extraReason = extraReason ? `${extraReason} (+${nextSets}라운드 보너스)` : "보너스 라운드 추가";
+          }
         } else if (!curRec || (!curRec.isCompleted && (!curRec.sets || curRec.sets.every(s => !s.done)))) {
           state.records[ex.id] = {
             sets: Array.from({ length: nextSets }, () => ({ weightKg: 0, reps: nextReps, done: false })),
@@ -1014,16 +1030,20 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
     const targetMode = curMode === "gym" ? "home" : "gym";
     const todayDate = getWorkoutDateStr();
 
+    const findItemSlotIdx = id => state.todayRoutine.items.findIndex(it => resolveExerciseId(it && it.id) === id);
+
     // Check if we can cleanly revert a prior mode conversion
     const backup = state.todayRoutine && state.todayRoutine.modeBackup;
     if (backup && backup.targetMode === curMode && backup.fromMode === targetMode && Array.isArray(backup.items)) {
       let revertedCount = 0;
       for (let i = 0; i < current.length; i++) {
-        const rec = getRecord(current[i], todayDate);
+        const ex = current[i];
+        const rec = getRecord(ex, todayDate);
         if (rec.isCompleted || rec.skipped) continue;
-        const spec = state.todayRoutine.items[i];
+        const slotIdx = findItemSlotIdx(ex.id);
+        const spec = slotIdx >= 0 ? state.todayRoutine.items[slotIdx] : null;
         if (spec && spec.swapReason === "gym_switch" && spec.undoItem) {
-          undoRoutineSwap(i);
+          undoRoutineSwap(slotIdx);
           revertedCount++;
         }
       }
@@ -1034,12 +1054,7 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
       return { convertedCount: revertedCount, targetMode, reverted: true };
     }
 
-    state.todayRoutine.modeBackup = {
-      fromMode: curMode,
-      targetMode,
-      items: state.todayRoutine.items.map(it => Object.assign({}, it))
-    };
-
+    const prevItemsSnapshot = state.todayRoutine.items.map(it => Object.assign({}, it));
     const usedIds = new Set();
     current.forEach(ex => {
       const rec = getRecord(ex, todayDate);
@@ -1054,14 +1069,24 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
       const rec = getRecord(ex, todayDate);
       if (rec.isCompleted || rec.skipped || isWarmupOrStretch(ex) || ex.mode === targetMode) continue;
       const targetEx = pickModeConversionTarget(ex, targetMode, usedIds, state.customExercises);
-      if (targetEx) {
-        usedIds.add(targetEx.id);
-        if (replaceTodayRoutineExercise(i, targetEx.id, "gym_switch")) {
+      if (targetEx && !usedIds.has(targetEx.id)) {
+        const slotIdx = findItemSlotIdx(ex.id);
+        if (slotIdx >= 0 && replaceTodayRoutineExercise(slotIdx, targetEx.id, "gym_switch")) {
+          usedIds.add(targetEx.id);
           convertedCount++;
         }
       }
     }
 
+    if (convertedCount === 0) {
+      return { convertedCount: 0, targetMode: curMode, reverted: false };
+    }
+
+    state.todayRoutine.modeBackup = {
+      fromMode: curMode,
+      targetMode,
+      items: prevItemsSnapshot
+    };
     state.todayRoutine.mode = targetMode;
     markUserInteractedToday();
     persistState();
@@ -1073,13 +1098,19 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
     ensureMaterializedRoutine();
     const current = getTodayRoutineExercises(scope);
     const todayDate = getWorkoutDateStr();
+    const effMode = getRoutineEffectiveMode();
+    const usedIds = new Set(current.map(x => x.id));
     let count = 0;
     for (let i = 0; i < current.length; i++) {
       const ex = current[i];
       const rec = getRecord(ex, todayDate);
       if (rec.isCompleted || rec.skipped) continue;
       const alt = findPainAlertAlternative(ex, painAreas);
-      if (alt && replaceTodayRoutineExercise(i, alt.altId, "pain", scope)) {
+      if (!alt || usedIds.has(alt.altId)) continue;
+      const altMeta = getAllExercises(state.customExercises).find(x => x.id === resolveExerciseId(alt.altId));
+      if (!altMeta || (!isWarmupOrStretch(altMeta) && altMeta.mode !== effMode)) continue;
+      if (replaceTodayRoutineExercise(i, alt.altId, "pain", scope)) {
+        usedIds.add(altMeta.id);
         count++;
       }
     }
@@ -1095,6 +1126,8 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
     const todayDate = getWorkoutDateStr();
     const current = getTodayRoutineExercises();
     const itemsArr = state.todayRoutine.items;
+
+    const findItemSlotIdx = id => itemsArr.findIndex(it => resolveExerciseId(it && it.id) === id);
 
     if (isQuickModeActive()) {
       const backup = state.todayRoutine.quickBackup;
@@ -1113,7 +1146,8 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
 
         const doneCount = Array.isArray(rec.sets) ? rec.sets.filter(s => s && s.done).length : 0;
         const targetSets = Math.max(doneCount, Number(origSpec.sets) || 3);
-        const it = itemsArr[i];
+        const slotIdx = findItemSlotIdx(ex.id);
+        const it = slotIdx >= 0 ? itemsArr[slotIdx] : null;
         if (it && Number(it.sets) !== targetSets) {
           it.sets = targetSets;
           restoredCount++;
@@ -1169,13 +1203,19 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
       const doneCount = Array.isArray(rec.sets) ? rec.sets.filter(s => s && s.done).length : 0;
       if (rec.isCompleted || rec.skipped || isWarmupOrStretch(ex) || doneCount >= 2) continue;
 
-      const curSets = Number(itemsArr[i].sets) || Number(ex.defaultSets) || 3;
+      const slotIdx = findItemSlotIdx(ex.id);
+      if (slotIdx < 0) continue;
+      const curSets = Number(itemsArr[slotIdx].sets) || Number(ex.defaultSets) || 3;
       if (curSets <= 2) continue;
 
-      itemsArr[i].sets = 2;
+      itemsArr[slotIdx].sets = 2;
       compressedCount++;
+      // Drop trailing unchecked sets first; if a non-trailing set is checked, keep set array consistent
       while (rec.sets.length > 2 && !rec.sets[rec.sets.length - 1].done) {
         rec.sets.pop();
+      }
+      if (rec.sets.length > 2) {
+        itemsArr[slotIdx].sets = rec.sets.length;
       }
     }
 
@@ -1189,7 +1229,7 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
     }, 0);
 
     state.todayRoutine.quickBackup = {
-      estimatedMinutes: state.todayRoutine.estimatedMinutes != null ? state.todayRoutine.estimatedMinutes : 30,
+      estimatedMinutes: state.todayRoutine.estimatedMinutes != null ? state.todayRoutine.estimatedMinutes : null,
       items: backupItems
     };
     state.todayRoutine.estimatedMinutes =

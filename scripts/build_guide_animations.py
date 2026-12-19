@@ -10,7 +10,8 @@ import glob
 import os
 from PIL import Image
 
-GUIDES_DIR = os.path.join("assets", "guides")
+GUIDES_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "guides")
+CANVAS_BG = (21, 24, 28)  # Option B dark canvas (#15181c)
 
 
 def find_exercise_frames(ex_id):
@@ -150,10 +151,34 @@ def align_and_pad_frames(trimmed_imgs):
     return aligned
 
 
-def make_crossfade_anim_webp(frame_paths, out_path, fade_steps=4, fade_step_ms=55, quality=82):
-    raw_imgs = [Image.open(p).convert("RGB") for p in frame_paths]
-    trimmed = [trim_frame_smart(im, margin_ratio=0.05) for im in raw_imgs]
-    imgs = align_and_pad_frames(trimmed)
+def make_crossfade_anim_webp(frame_paths, out_path, fade_steps=4, fade_step_ms=55, quality=82, bg_color=None):
+    raw_imgs = []
+    for p in frame_paths:
+        with Image.open(p) as im:
+            raw_imgs.append(im.convert("RGB"))
+    # Detect whether guides use Option B dark canvas or legacy white background
+    sample_px = list(raw_imgs[0].convert("L").get_flattened_data() if hasattr(raw_imgs[0], "get_flattened_data") else raw_imgs[0].convert("L").getdata())
+    is_dark = (sum(1 for v in sample_px if v < 50) / max(1, len(sample_px))) > 0.35
+    if is_dark:
+        imgs = raw_imgs
+        fill_bg = bg_color or CANVAS_BG
+        # Ensure uniform canvas size if frame sizes differ
+        cw, ch = imgs[0].size
+        normalized = []
+        for im in imgs:
+            if im.size != (cw, ch):
+                canvas = Image.new("RGB", (cw, ch), fill_bg)
+                ratio = min(cw / max(1, im.width), ch / max(1, im.height))
+                nw, nh = max(1, int(round(im.width * ratio))), max(1, int(round(im.height * ratio)))
+                resized = im.resize((nw, nh), Image.LANCZOS)
+                canvas.paste(resized, ((cw - nw) // 2, (ch - nh) // 2))
+                normalized.append(canvas)
+            else:
+                normalized.append(im)
+        imgs = normalized
+    else:
+        trimmed = [trim_frame_smart(im, margin_ratio=0.05) for im in raw_imgs]
+        imgs = align_and_pad_frames(trimmed)
     hold_ms = resolve_hold_durations(len(imgs))
 
     frames = []

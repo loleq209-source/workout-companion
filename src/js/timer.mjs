@@ -87,7 +87,7 @@ export function createTimerController(store, callbacks = {}) {
     const parsed = Number(delta);
     const d = Number.isFinite(parsed) && parsed !== 0 ? parsed : 15;
     if (timer.running) {
-      syncWithClock();
+      if (syncWithClock()) return;
       const curRem = Math.max(0, Math.ceil((timer.endTimestamp - Date.now()) / 1000));
       const nextRem = Math.max(1, curRem + d);
       timer.endTimestamp = Date.now() + nextRem * 1000;
@@ -121,6 +121,7 @@ export function createTimerController(store, callbacks = {}) {
     timer.intervalId = null;
     timer.running = false;
     timer.endTimestamp = 0;
+    timer.exerciseId = null;
     timer.lastCountdownAnnounced = 0;
     const s = Math.max(1, Number(defaultSec || timer.duration) || 60);
     timer.duration = s;
@@ -142,6 +143,7 @@ export function createTimerController(store, callbacks = {}) {
       timer.duration = sec;
       timer.remaining = sec;
       timer.label = "휴식";
+      emitTick();
     }
   }
 
@@ -261,14 +263,44 @@ export function createWorkTimerController(store, callbacks = {}) {
     // phase === "running"
     workTimer.remaining = rem;
     if (rem <= 0) {
-      // If bilateral Side 1 just finished -> automatically begin 5s transition to Side 2
+      // If bilateral Side 1 just finished -> handle background sleep overflow cleanly
       if (workTimer.totalSides === 2 && workTimer.sideIndex === 1) {
+        const overflowMs = Math.max(0, Date.now() - workTimer.endTimestamp);
+        const switchMs = workTimer.switchDuration * 1000;
+        const side2Ms = workTimer.duration * 1000;
+        if (overflowMs >= switchMs + side2Ms) {
+          clearTicker();
+          workTimer.phase = "done";
+          workTimer.sideIndex = 2;
+          workTimer.endTimestamp = 0;
+          workTimer.remaining = 0;
+          cancelNativeTimer();
+          const doneLabel = workTimer.label;
+          emitTick();
+          triggerCompletionFeedback(store.state.soundEnabled);
+          emitComplete(doneLabel);
+          return true;
+        }
+        if (overflowMs >= switchMs) {
+          const remSide2 = Math.max(1, Math.ceil((side2Ms - (overflowMs - switchMs)) / 1000));
+          playCountdownBeep(store.state.soundEnabled, true);
+          workTimer.phase = "running";
+          workTimer.sideIndex = 2;
+          workTimer.prepRemaining = 0;
+          workTimer.remaining = remSide2;
+          workTimer.endTimestamp = Date.now() + remSide2 * 1000;
+          armNativeWorkTimer(remSide2);
+          emitTick();
+          return false;
+        }
+        const remSwitch = Math.max(1, Math.ceil((switchMs - overflowMs) / 1000));
         playCountdownBeep(store.state.soundEnabled, true);
         workTimer.phase = "switch_prep";
-        workTimer.prepRemaining = workTimer.switchDuration;
+        workTimer.prepRemaining = remSwitch;
         workTimer.lastPrepAnnounced = 0;
         workTimer.remaining = workTimer.duration;
-        workTimer.endTimestamp = Date.now() + workTimer.switchDuration * 1000;
+        workTimer.endTimestamp = Date.now() + remSwitch * 1000;
+        armNativeWorkTimer(remSwitch + workTimer.duration);
         emitTick();
         return false;
       }
@@ -307,6 +339,9 @@ export function createWorkTimerController(store, callbacks = {}) {
     workTimer.prepRemaining = 3;
     workTimer.lastPrepAnnounced = 3;
     workTimer.endTimestamp = Date.now() + 3000;
+    unlockWebAudio();
+    const totalNativeSec = bilateral ? 3 + sec + switchSec + sec : 3 + sec;
+    armNativeWorkTimer(totalNativeSec);
 
     playCountdownBeep(store.state.soundEnabled, false);
     emitTick();
@@ -348,6 +383,8 @@ export function createWorkTimerController(store, callbacks = {}) {
             ? rem + workTimer.switchDuration + workTimer.duration
             : rem;
         armNativeWorkTimer(totalRem);
+      } else if (targetPhase === "switch_prep") {
+        armNativeWorkTimer(rem + workTimer.duration);
       }
       emitTick();
       workTimer.intervalId = setInterval(() => {
@@ -379,6 +416,7 @@ export function createWorkTimerController(store, callbacks = {}) {
     workTimer.lastPrepAnnounced = 0;
     workTimer.duration = s;
     workTimer.remaining = s;
+    workTimer.label = "수행";
     workTimer.endTimestamp = 0;
     cancelNativeTimer();
     emitTick();

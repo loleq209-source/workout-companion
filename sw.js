@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v14.2"; // Seamless dark illustration backgrounds matching Option B artwork
+const CACHE_NAME = "workout-companion-v14.3"; // Full-app audit remediation (P0/P1/P2, watermark cleanup, layout fixes)
 const STATIC_ASSETS = [
   "./",
   "./index.html",
@@ -6,15 +6,16 @@ const STATIC_ASSETS = [
   "./favicon.png",
   "./assets/icon-192.png",
   "./assets/icon-512.png",
-  "./assets/muscle_map_base.webp",
-  "./data/exercises_enriched_34.json"
+  "./assets/muscle_map_base.webp"
 ];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(
     caches.open(CACHE_NAME).then(async (cache) => {
       for (const u of STATIC_ASSETS) {
-        await cache.add(new Request(u, { cache: "reload" }));
+        try {
+          await cache.add(new Request(u, { cache: "reload" }));
+        } catch (err) {}
       }
     }).then(() => self.skipWaiting())
   );
@@ -87,7 +88,7 @@ self.addEventListener("fetch", (e) => {
         const fetchPromise = fetch(e.request).then((resp) => {
           if (resp && resp.status === 200) {
             const toCache = resp.clone();
-            caches.open(CACHE_NAME).then((c) => c.put(e.request, toCache));
+            e.waitUntil(caches.open(CACHE_NAME).then((c) => c.put(e.request, toCache)));
           }
           return resp;
         }).catch(() => cached);

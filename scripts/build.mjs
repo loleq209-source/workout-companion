@@ -139,20 +139,27 @@ ${moduleDefs}
   }
   new Function(runtimeJs);
 
+  const safeRuntimeJs = runtimeJs.replace(/<\/script/gi, "<\\/script");
   const builtHtml = template
     .replace("/* __INLINE_CSS__ */", () => css)
-    .replace("/* __INLINE_JS__ */", () => runtimeJs);
+    .replace("/* __INLINE_JS__ */", () => safeRuntimeJs);
 
   const pagesOut = path.join(rootDir, "index.html");
   fs.writeFileSync(pagesOut, builtHtml, "utf8");
 
+  let syncedDrive = false;
   if (fs.existsSync(path.dirname(driveSyncHtml))) {
     fs.writeFileSync(driveSyncHtml, builtHtml, "utf8");
+    syncedDrive = true;
+  } else {
+    console.warn(`WARNING: sibling directory not found, skipped writing ${driveSyncHtml}`);
   }
 
   console.log(`Built bundle cleanly:`);
   console.log(` - ${pagesOut} (${(Buffer.byteLength(builtHtml) / 1024).toFixed(1)} KB)`);
-  console.log(` - ${driveSyncHtml}`);
+  if (syncedDrive) {
+    console.log(` - ${driveSyncHtml}`);
+  }
 }
 
 bundle();

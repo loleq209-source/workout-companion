@@ -261,9 +261,18 @@ export function getTagTone(tag) {
   return "type";
 }
 
+export function escHtml(str) {
+  return String(str == null ? "" : str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 export function renderTagBadgesHtml(tags, className = "card-tag-pill") {
   return (tags || [])
-    .map(tag => `<span class="${className} tone-${getTagTone(tag)}">${tag}</span>`)
+    .map(tag => `<span class="${escHtml(className)} tone-${getTagTone(tag)}">${escHtml(tag)}</span>`)
     .join("");
 }
 

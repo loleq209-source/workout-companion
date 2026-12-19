@@ -446,35 +446,37 @@ export function renderHistoryList(store) {
   const allById = new Map(getAllExercises(store.state.customExercises).map(x => [x.id, x]));
 
   container.innerHTML = history
-    .slice(-10)
-    .reverse()
+    .slice()
+    .sort((a, b) => String((b && b.date) || "").localeCompare(String((a && a.date) || "")))
+    .slice(0, 10)
     .map(h => {
       const localHHMM = formatLocalTimeHHMM(h.savedAt || h.timestamp);
       const stss = computeSessionStss(h);
       const isExpanded = expandedDates.has(h.date);
+      const escS = s => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
       const exRows = (h.exercises || h.items || [])
         .map(e => {
           const exMeta = e.id ? allById.get(e.id) : null;
           const isStretchItem = isWarmupOrStretch(exMeta || e);
           const w = !isStretchItem && e.actualWeightKg > 0 ? `${e.actualWeightKg}kg · ` : "";
-          const setsCnt = e.completedSets || e.plannedSets || 1;
+          const setsCnt = e.completedSets != null ? e.completedSets : (e.plannedSets != null ? e.plannedSets : 0);
           const unitStr = isStretchItem ? "라운드" : "세트";
           const rpe = isStretchItem ? "이완 완료" : (e.rpe != null ? `RPE ${e.rpe}` : "RPE 미기록");
           const rpeColor = isStretchItem ? "#7dd3fc" : "var(--accent)";
           return `
             <div class="row-between" style="font-size:11px; padding:4px 0; border-bottom:1px solid rgba(255,255,255,0.05);">
-              <span style="color:${e.isCompleted ? "#fff" : "var(--text-muted)"};">${e.isCompleted ? "✓" : "○"} ${e.name}</span>
-              <span class="tabular-nums" style="color:var(--text-muted); flex-shrink:0; margin-left:6px;">${w}${setsCnt}${unitStr} · <strong style="color:${rpeColor};">${rpe}</strong></span>
+              <span style="color:${e.isCompleted ? "#fff" : "var(--text-muted)"};">${e.isCompleted ? "✓" : "○"} ${escS(e.name)}</span>
+              <span class="tabular-nums" style="color:var(--text-muted); flex-shrink:0; margin-left:6px;">${escS(w)}${setsCnt}${unitStr} · <strong style="color:${rpeColor};">${escS(rpe)}</strong></span>
             </div>
           `;
         })
         .join("");
 
       return `
-        <div style="background:var(--card-2); border:1px solid var(--border); border-radius:14px; padding:10px 12px; cursor:pointer;" data-hist-date="${h.date}" class="hist-card stack-2">
+        <div style="background:var(--card-2); border:1px solid var(--border); border-radius:14px; padding:10px 12px; cursor:pointer;" data-hist-date="${escS(h.date)}" class="hist-card stack-2">
           <div class="row-between" style="gap:8px;">
             <div style="min-width:0; flex:1;">
-              <div style="font-size:12.5px; font-weight:800; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${h.date} · ${h.routineTitle || "운동 세션"}</div>
+              <div style="font-size:12.5px; font-weight:800; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escS(h.date)} · ${escS(h.routineTitle || "운동 세션")}</div>
               <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">완료: ${h.summary ? `${h.summary.completedExercises}/${h.summary.totalExercises}종목 (${h.summary.completedSets}/${h.summary.totalSets}세트)` : "-"}${stss > 0 ? ` · sTSS ${stss}` : ""}</div>
             </div>
             <div class="row-gap" style="gap:4px; flex-shrink:0;">
@@ -523,19 +525,19 @@ export function renderSyncTab(store, opts = {}) {
 
   const powerBtn = document.getElementById("autoPowerSaveToggleBtn");
   const powerHint = document.getElementById("powerSaveHint");
+  const blackoutSec = typeof store.state.idleBlackoutSec === "number" ? store.state.idleBlackoutSec : 300;
+  const pwrOn = store.state.autoPowerSave !== false;
   if (powerBtn) {
-    const pwrOn = store.state.autoPowerSave !== false;
     powerBtn.textContent = pwrOn ? "켜짐 (ON)" : "항상 켜짐 (OFF)";
     powerBtn.className = `btn-tap badge ${pwrOn ? "badge-lime" : "badge-amber"}`;
     if (powerHint) {
       powerHint.textContent = pwrOn
-        ? "타이머 동작 중 유지 · 무조작 5분 시 화면 켜짐 해제(Doze) · 15분 시 자동 종료"
+        ? blackoutSec <= 0
+          ? "타이머·조작 중 화면 유지 · 화면 꺼짐 타이머 미사용 (15분 무조작 시 자동 종료)"
+          : `타이머 동작 중 유지 · 무조작 ${Math.round(blackoutSec / 60)}분 시 화면 켜짐 해제(Doze) · 15분 시 자동 종료`
         : "앱이 켜진 동안 화면 꺼짐을 방지합니다 (배터리 소모 증가)";
     }
   }
-
-  const blackoutSec = typeof store.state.idleBlackoutSec === "number" ? store.state.idleBlackoutSec : 300;
-  const pwrOn = store.state.autoPowerSave !== false;
   const blackoutBadge = document.getElementById("idleBlackoutStatusBadge");
   if (blackoutBadge) {
     blackoutBadge.textContent = !pwrOn ? "절전 꺼짐" : blackoutSec <= 0 ? "사용 안 함" : `${Math.round(blackoutSec / 60)}분`;

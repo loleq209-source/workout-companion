@@ -2,17 +2,10 @@
  * Tab 1 — Screen 1: Today Mission Dashboard Renderer.
  */
 import { getKoreanDateTitle, getWorkoutDateStr } from "../date.mjs";
-import { findPainAlertAlternative, getTrainingProfile, renderExerciseThumbHtml } from "../data.mjs";
+import { findPainAlertAlternative, getTrainingProfile, renderExerciseThumbHtml, escHtml } from "../data.mjs";
 
 let editOrderMode = false;
-
-function escDashHtml(str) {
-  return String(str || "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
+const escDashHtml = escHtml;
 
 export function renderDashboard({ store, sync, onRenderAll, onSelectExercise, showToast }) {
   const state = store.state;
@@ -73,13 +66,13 @@ export function renderDashboard({ store, sync, onRenderAll, onSelectExercise, sh
   if (briefingCard && briefingRows && hero) {
     const rows = [];
     if (hero.yesterdayRecap) {
-      rows.push(`<div class="ai-briefing-row"><span class="ai-briefing-label">📌 전날 결산</span><span class="ai-briefing-val">${hero.yesterdayRecap}</span></div>`);
+      rows.push(`<div class="ai-briefing-row"><span class="ai-briefing-label">📌 전날 결산</span><span class="ai-briefing-val">${escDashHtml(hero.yesterdayRecap)}</span></div>`);
     }
     if (hero.cyclingGuide) {
-      rows.push(`<div class="ai-briefing-row"><span class="ai-briefing-label">🚴 오늘 라이딩 가이드</span><span class="ai-briefing-val">${hero.cyclingGuide}</span></div>`);
+      rows.push(`<div class="ai-briefing-row"><span class="ai-briefing-label">🚴 오늘 라이딩 가이드</span><span class="ai-briefing-val">${escDashHtml(hero.cyclingGuide)}</span></div>`);
     }
     if (hero.bonusTip) {
-      rows.push(`<div class="ai-briefing-row"><span class="ai-briefing-label">💡 보조 팁</span><span class="ai-briefing-val">${hero.bonusTip}</span></div>`);
+      rows.push(`<div class="ai-briefing-row"><span class="ai-briefing-label">💡 보조 팁</span><span class="ai-briefing-val">${escDashHtml(hero.bonusTip)}</span></div>`);
     }
     if (rows.length > 0) {
       briefingRows.innerHTML = rows.join("");
@@ -263,25 +256,25 @@ export function renderDashboard({ store, sync, onRenderAll, onSelectExercise, sh
             ${renderExerciseThumbHtml(ex, "dash")}
             <div style="min-width:0; flex:1;">
               <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
-                <span style="font-size:14px; font-weight:800; color:${isSkipped ? "var(--text-muted)" : "#ffffff"}; line-height:1.25; ${isSkipped ? "text-decoration:line-through;" : ""}">${ex.name}</span>
+                <span style="font-size:14px; font-weight:800; color:${isSkipped ? "var(--text-muted)" : "#ffffff"}; line-height:1.25; ${isSkipped ? "text-decoration:line-through;" : ""}">${escDashHtml(ex.name)}</span>
                 ${ex.isProgression && ex.progressionBadge ? `<span class="badge badge-amber" style="font-size:9.5px; padding:1px 6px;">${escDashHtml(ex.progressionBadge)}</span>` : ""}
                 ${ex.targetRpe ? `<span class="badge badge-cyan" style="font-size:9.5px; padding:1px 6px;">목표 RPE ${escDashHtml(ex.targetRpe)}</span>` : ""}
                 ${ex.isExtra ? `<span class="badge-extra-mini">⚡ 추가</span>` : ""}
               </div>
               <div style="font-size:11px; color:var(--text-muted); margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-                <span style="color:var(--accent); font-weight:700;">${specMeta}</span> · ${ex.targetMuscle}
+                <span style="color:var(--accent); font-weight:700;">${escDashHtml(specMeta)}</span> · ${escDashHtml(ex.targetMuscle)}
               </div>
-              ${ex.reason ? `<div class="dash-reason-line">🎯 ${ex.reason}</div>` : ""}
+              ${ex.reason ? `<div class="dash-reason-line">🎯 ${escDashHtml(ex.reason)}</div>` : ""}
               ${
                 painAlt
-                  ? `<button type="button" class="btn-tap dash-pain-alert-btn" data-dash-alt-idx="${idx}" data-alt-id="${painAlt.altId}">🩹 ${painAlt.matchedArea} 주의 · 원탭 대체 → ${painAlt.altName.replace(/^[0-9]+kg\s*/, "")}</button>`
+                  ? `<button type="button" class="btn-tap dash-pain-alert-btn" data-dash-alt-idx="${idx}" data-alt-id="${escDashHtml(painAlt.altId)}">🩹 ${escDashHtml(painAlt.matchedArea)} 주의 · 원탭 대체 → ${escDashHtml(painAlt.altName.replace(/^[0-9]+kg\s*/, ""))}</button>`
                   : ""
               }
             </div>
           </div>
           <div style="flex-shrink:0; margin-left:6px; display:flex; align-items:center; gap:5px;">
             ${editControlsHtml || badgeHtml}
-            ${ex.isExtra && !isDone ? `<button type="button" class="btn-tap dash-extra-remove-btn" data-dash-remove-idx="${idx}" aria-label="${ex.name} 삭제" title="추가 운동 삭제">✕</button>` : ""}
+            ${ex.isExtra && !isDone ? `<button type="button" class="btn-tap dash-extra-remove-btn" data-dash-remove-idx="${idx}" aria-label="${escDashHtml(ex.name)} 삭제" title="추가 운동 삭제">✕</button>` : ""}
           </div>
         </div>
       `;

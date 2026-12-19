@@ -2,7 +2,8 @@
  * Workout Companion v3.0 Entry Point & Lifecycle Orchestrator.
  */
 import { createStore } from "./store.mjs";
-import { EXERCISES, getGuideMedia } from "./data.mjs";
+import { EXERCISES, getGuideMedia, resolveExerciseId } from "./data.mjs";
+import { getWorkoutDateStr } from "./date.mjs";
 import { createTimerController, createWorkTimerController } from "./timer.mjs";
 import { createSyncService } from "./sync.mjs";
 import { createUiHistory } from "./uiHistory.mjs";
@@ -228,7 +229,7 @@ const uiHistory = createUiHistory(() => {
   }
 });
 
-modals = createModalController({ store, sync, uiHistory, onRenderAll: renderAll, showToast });
+modals = createModalController({ store, sync, timerCtrl, workTimerCtrl, uiHistory, onRenderAll: renderAll, showToast });
 cardCtrl = createCardController({ store, timerCtrl, workTimerCtrl, sync, modals, onRenderAll: renderAll, showToast });
 powerSaveCtrl = createPowerSaveController(store, {
   getRuntimeContext: () => {
@@ -306,10 +307,17 @@ document.addEventListener("DOMContentLoaded", () => {
     btn.addEventListener("click", () => {
       const nextTab = btn.dataset.tab;
       const prevTab = store.state.activeTab;
+      if (cardCtrl && typeof cardCtrl.cancelAutoFlowWait === "function" && nextTab !== prevTab) {
+        cardCtrl.cancelAutoFlowWait();
+      }
       if (nextTab === "today" && prevTab !== "today") {
+        uiHistory.clearTag("card");
         uiHistory.pop("tab");
       } else if (nextTab !== "today" && prevTab === "today") {
+        uiHistory.clearTag("card");
         uiHistory.push("tab");
+      } else if (nextTab !== prevTab) {
+        uiHistory.clearTag("card");
       }
       store.state.activeTab = nextTab;
       store.persistState();
@@ -416,6 +424,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Card Screen Top Controls
   document.getElementById("cardBackBtn")?.addEventListener("click", () => {
+    if (cardCtrl && typeof cardCtrl.cancelAutoFlowWait === "function") cardCtrl.cancelAutoFlowWait();
     if (store.state.activeTab === "stretch") {
       store.state.stretchScreen = "dashboard";
     } else {
@@ -452,9 +461,22 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
+  let catalogSearchTimer = null;
   document.getElementById("catalogSearchInput")?.addEventListener("input", e => {
     store.state.searchQuery = e.target.value;
-    renderCatalog({ store, sync, modals, uiHistory, onRenderAll: renderAll, showToast });
+    if (catalogSearchTimer) clearTimeout(catalogSearchTimer);
+    catalogSearchTimer = setTimeout(() => {
+      catalogSearchTimer = null;
+      renderCatalog({ store, sync, modals, uiHistory, onRenderAll: renderAll, showToast });
+    }, 120);
+  });
+
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && modals && typeof modals.closeTopModal === "function") {
+      if (modals.closeTopModal()) {
+        e.preventDefault();
+      }
+    }
   });
 
   document.getElementById("catalogPrefFilter")?.addEventListener("change", e => {
@@ -536,6 +558,7 @@ document.addEventListener("DOMContentLoaded", () => {
       nextDayPlan: store.state.nextDayPlan,
       manualRidingLog: store.state.manualRidingLog,
       dislikedExercises: store.state.dislikedExercises,
+      issueReports: store.issueReports ? store.issueReports.getSyncPayload() : null,
       soundEnabled: store.state.soundEnabled,
       autoPowerSave: store.state.autoPowerSave,
       idleBlackoutSec: store.state.idleBlackoutSec,
@@ -555,20 +578,37 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.getElementById("importJsonInput")?.addEventListener("change", e => {
     const file = e.target.files[0];
+    e.target.value = "";
     if (!file) return;
     const reader = new FileReader();
     reader.onload = ev => {
       try {
         const data = JSON.parse(ev.target.result);
-        if (data.records) store.state.records = data.records;
-        if (data.history) store.state.history = data.history;
+        if (!data || typeof data !== "object" || Array.isArray(data)) {
+          throw new Error("Invalid backup object");
+        }
+        if (data.records && typeof data.records === "object" && !Array.isArray(data.records)) {
+          const normRecords = {};
+          for (const [k, v] of Object.entries(data.records)) {
+            if (v && typeof v === "object") normRecords[resolveExerciseId(k)] = v;
+          }
+          store.state.records = normRecords;
+        }
+        if (Array.isArray(data.history)) store.state.history = data.history;
         if (Array.isArray(data.customExercises)) store.state.customExercises = data.customExercises;
-        if (data.todayRoutine) store.state.todayRoutine = data.todayRoutine;
-        if (data.bodyCondition) store.state.bodyCondition = data.bodyCondition;
+        if (data.todayRoutine && typeof data.todayRoutine === "object") store.state.todayRoutine = data.todayRoutine;
+        if (data.bodyCondition && typeof data.bodyCondition === "object") {
+          const condTs = data.bodyCondition.updatedAt ? Date.parse(data.bodyCondition.updatedAt) : NaN;
+          if (!Number.isFinite(condTs) || getWorkoutDateStr(new Date(condTs)) === getWorkoutDateStr()) {
+            store.state.bodyCondition = data.bodyCondition;
+          }
+        }
         if (data.nextDayPlan && typeof data.nextDayPlan === "object") store.state.nextDayPlan = data.nextDayPlan;
         if (data.manualRidingLog && typeof data.manualRidingLog === "object") store.state.manualRidingLog = data.manualRidingLog;
         if (Array.isArray(data.dislikedExercises)) {
-          data.dislikedExercises.forEach(eid => {
+          data.dislikedExercises.forEach(rawEid => {
+            const eid = resolveExerciseId(rawEid);
+            if (!eid) return;
             if (!store.state.records[eid]) {
               store.state.records[eid] = { sets: [], isCompleted: false, rpe: null, preference: "dislike", preferenceNote: "", lastUpdatedDate: "" };
             } else if (!store.state.records[eid].preference) {

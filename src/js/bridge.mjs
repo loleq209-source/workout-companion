@@ -152,14 +152,16 @@ export function syncNativeScreenDim(dimmed = false) {
 export function triggerNativeTimer(seconds, label, kind = "rest") {
   if (!hasAndroidBridge()) return;
   const b = window.AndroidBridge;
+  const safeSec = Math.max(0, Math.round(Number(seconds) || 0));
+  if (safeSec <= 0) return;
   const safeLabel = label || (kind === "work" ? "수행" : "휴식");
   try {
     if (typeof b.startTimerWithKind === "function") {
-      b.startTimerWithKind(seconds, safeLabel, kind);
+      b.startTimerWithKind(safeSec, safeLabel, kind);
     } else if (typeof b.startRestTimer === "function") {
-      b.startRestTimer(seconds, safeLabel);
+      b.startRestTimer(safeSec, safeLabel);
     } else if (typeof b.startRestTimerNotification === "function") {
-      b.startRestTimerNotification(seconds, safeLabel);
+      b.startRestTimerNotification(safeSec, safeLabel);
     }
   } catch (e) {}
 }

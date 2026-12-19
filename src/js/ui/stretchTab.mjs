@@ -2,17 +2,9 @@
  * Dedicated Tab — Stretching, SMR & Mobility Routine Renderer.
  */
 import { getKoreanDateTitle, getWorkoutDateStr } from "../date.mjs";
-import { getTrainingProfile, renderExerciseThumbHtml } from "../data.mjs";
+import { getTrainingProfile, renderExerciseThumbHtml, escHtml } from "../data.mjs";
 
 let editStretchOrderMode = false;
-
-function escStretchHtml(str) {
-  return String(str || "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
 
 export function renderStretchTab({ store, sync, modals, uiHistory = null, onRenderAll, onSelectStretchExercise, showToast }) {
   const container = document.getElementById("viewStretchDashboard");
@@ -116,18 +108,18 @@ export function renderStretchTab({ store, sync, modals, uiHistory = null, onRend
                   ${renderExerciseThumbHtml(ex, "dash")}
                   <div style="min-width:0; flex:1;">
                     <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
-                      <span style="font-size:14px; font-weight:800; color:${isSkipped ? "var(--text-muted)" : "#ffffff"}; line-height:1.25; ${isSkipped ? "text-decoration:line-through;" : ""}">${escStretchHtml(ex.name)}</span>
+                      <span style="font-size:14px; font-weight:800; color:${isSkipped ? "var(--text-muted)" : "#ffffff"}; line-height:1.25; ${isSkipped ? "text-decoration:line-through;" : ""}">${escHtml(ex.name)}</span>
                       ${ex.isExtra ? `<span class="badge-extra-mini">⚡ 추가</span>` : ""}
                     </div>
                     <div style="font-size:11px; color:var(--text-muted); margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-                      <span style="color:#7dd3fc; font-weight:700;">${specMeta}</span> · ${escStretchHtml(ex.targetMuscle)}
+                      <span style="color:#7dd3fc; font-weight:700;">${escHtml(specMeta)}</span> · ${escHtml(ex.targetMuscle)}
                     </div>
-                    ${ex.reason ? `<div class="dash-reason-line" style="color:#7dd3fc;">🎯 ${escStretchHtml(ex.reason)}</div>` : ""}
+                    ${ex.reason ? `<div class="dash-reason-line" style="color:#7dd3fc;">🎯 ${escHtml(ex.reason)}</div>` : ""}
                   </div>
                 </div>
                 <div style="flex-shrink:0; margin-left:6px; display:flex; align-items:center; gap:5px;">
                   ${editControlsHtml || badgeHtml}
-                  ${ex.isExtra && !isDone ? `<button type="button" class="btn-tap dash-extra-remove-btn" data-stretch-remove-idx="${idx}" aria-label="${escStretchHtml(ex.name)} 삭제" title="추가 스트레칭 삭제">✕</button>` : ""}
+                  ${ex.isExtra && !isDone ? `<button type="button" class="btn-tap dash-extra-remove-btn" data-stretch-remove-idx="${idx}" aria-label="${escHtml(ex.name)} 삭제" title="추가 스트레칭 삭제">✕</button>` : ""}
                 </div>
               </div>
             `;

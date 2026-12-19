@@ -4,7 +4,19 @@
 import { getTodayStr, getWorkoutDateStr, addDaysLocal, formatLocalTimeHHMM } from "./date.mjs";
 import { hasGasBridge, syncNativeSyncInProgress } from "./bridge.mjs";
 import { calculateWorkoutMetrics } from "./metrics.mjs";
-import { ENRICHED_DB } from "./data.mjs";
+import { ENRICHED_DB, resolveExerciseId } from "./data.mjs";
+
+const FETCH_TIMEOUT_MS = 12000;
+async function fetchWithTimeout(url, options = {}, timeoutMs = FETCH_TIMEOUT_MS) {
+  if (typeof AbortController === "undefined") return fetch(url, options);
+  const ctrl = new AbortController();
+  const id = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    return await fetch(url, Object.assign({}, options, { signal: ctrl.signal }));
+  } finally {
+    clearTimeout(id);
+  }
+}
 
 export function buildWorkoutLogPayload(store, targetDate = getWorkoutDateStr()) {
   const state = store.state;
@@ -175,35 +187,63 @@ export function applyLoadedDriveData(store, data, options = {}) {
   // First ensure local session date reflects today before merging
   store.ensureCurrentSessionDate(today);
 
-  // Merge history cleanly (preserve richer/newer local today if Drive hasn't caught up)
+  // Merge history cleanly by date (never drop local-only dates, preserve richer remote today when local has 0 sets)
   if (Array.isArray(data.history)) {
-    const localToday = state.history.find(h => h && h.date === today);
-    const incomingToday = data.history.find(h => h && h.date === today);
-    const merged = data.history.slice();
+    const byDate = new Map();
+    (Array.isArray(state.history) ? state.history : []).forEach(h => {
+      if (h && h.date) byDate.set(h.date, h);
+    });
+    const localToday = byDate.get(today) || null;
+    const incomingToday = data.history.find(h => h && h.date === today) || null;
 
-    if (localToday && state.interactedDate === today) {
-      const localSets = (localToday.summary && localToday.summary.completedSets) || 0;
-      const incSets = (incomingToday && incomingToday.summary && incomingToday.summary.completedSets) || 0;
-      const localTime = localToday.savedAt ? new Date(localToday.savedAt).getTime() : 0;
-      const incTime = incomingToday && incomingToday.savedAt ? new Date(incomingToday.savedAt).getTime() : 0;
-      const preferLocal =
-        !incomingToday ||
-        (localTime && incTime && localTime >= incTime) ||
-        (!localTime && !incTime && localSets > incSets) ||
-        (localSets > incSets && (!incTime || localTime >= incTime));
-      if (preferLocal) {
-        const repIdx = merged.findIndex(h => h && h.date === today);
-        if (repIdx >= 0) merged[repIdx] = localToday;
-        else merged.push(localToday);
+    data.history.forEach(inc => {
+      if (!inc || !inc.date) return;
+      if (inc.date === today) return;
+      const cur = byDate.get(inc.date);
+      if (!cur) {
+        byDate.set(inc.date, inc);
+      } else {
+        const cTs = cur.savedAt ? new Date(cur.savedAt).getTime() : 0;
+        const iTs = inc.savedAt ? new Date(inc.savedAt).getTime() : 0;
+        if (!cTs || (iTs && iTs >= cTs)) {
+          byDate.set(inc.date, inc);
+        }
       }
+    });
+
+    if (incomingToday && localToday && state.interactedDate === today) {
+      const localSets = (localToday.summary && localToday.summary.completedSets) || 0;
+      const incSets = (incomingToday.summary && incomingToday.summary.completedSets) || 0;
+      const localTime = localToday.savedAt ? new Date(localToday.savedAt).getTime() : 0;
+      const incTime = incomingToday.savedAt ? new Date(incomingToday.savedAt).getTime() : 0;
+      const localHasMore = localSets > incSets;
+      const incHasMore = incSets > localSets;
+      const preferLocal =
+        localHasMore ||
+        (!incHasMore && ((localTime && incTime && localTime >= incTime) || (!incTime && localTime)));
+      byDate.set(today, preferLocal ? localToday : incomingToday);
+    } else if (incomingToday) {
+      byDate.set(today, incomingToday);
+    } else if (localToday && state.interactedDate === today) {
+      byDate.set(today, localToday);
     }
-    state.history = merged;
+
+    state.history = [...byDate.keys()].sort().map(d => byDate.get(d));
   }
 
-  if (Array.isArray(data.customExercises) && !state.pendingSync) {
-    state.customExercises = data.customExercises;
-  } else if (Array.isArray(data.customExercises) && data.customExercises.length > 0 && state.customExercises.length === 0) {
-    state.customExercises = data.customExercises;
+  // Reconcile customExercises: Drive is authoritative when !pendingSync (propagates deletions);
+  // union-merge by ID when pendingSync so offline-created custom exercises are never lost.
+  if (Array.isArray(data.customExercises)) {
+    if (!state.pendingSync) {
+      state.customExercises = data.customExercises.filter(x => x && x.id).slice();
+    } else {
+      const customMap = new Map();
+      data.customExercises.forEach(x => { if (x && x.id) customMap.set(x.id, x); });
+      (Array.isArray(state.customExercises) ? state.customExercises : []).forEach(x => {
+        if (x && x.id) customMap.set(x.id, x);
+      });
+      state.customExercises = [...customMap.values()];
+    }
   }
 
   // Apply todayRoutine before checking records so we know today's routine date & items
@@ -212,7 +252,8 @@ export function applyLoadedDriveData(store, data, options = {}) {
     const seenOriginIds = new Set();
     const merged = (Array.isArray(localList) ? localList : []).map((localIt, idx) => {
       if (!localIt) return localIt;
-      const localId = localIt.id;
+      const localId = resolveExerciseId(localIt.id);
+      const localOrigin = resolveExerciseId(localIt.swappedFrom || localId);
       const localRec = localId && state.records ? state.records[localId] : null;
       const hasLocalProgress = Boolean(
         localRec &&
@@ -225,29 +266,32 @@ export function applyLoadedDriveData(store, data, options = {}) {
 
       let chosen = Object.assign({}, localIt);
       const incByIdx = incList[idx];
+      const incByIdxId = incByIdx && resolveExerciseId(incByIdx.id);
+      const incByIdxOrigin = incByIdx && resolveExerciseId(incByIdx.swappedFrom || incByIdxId);
       const incMatch =
-        incByIdx && ((incByIdx.swappedFrom || incByIdx.id) === (localIt.swappedFrom || localId) || incByIdx.id === localId)
+        (incByIdx && (incByIdxOrigin === localOrigin || incByIdxId === localId))
           ? incByIdx
-          : incList.find(x => x && ((x.swappedFrom || x.id) === (localIt.swappedFrom || localId) || x.id === localId));
+          : incList.find(x => x && (resolveExerciseId(x.swappedFrom || x.id) === localOrigin || resolveExerciseId(x.id) === localId));
 
       if (!hasLocalCustomization && !hasLocalProgress && incMatch) {
         chosen = Object.assign({}, incMatch);
-      } else if (incMatch && incMatch.id === chosen.id) {
+      } else if (incMatch && resolveExerciseId(incMatch.id) === resolveExerciseId(chosen.id)) {
         if (!chosen.progressionBadge && incMatch.progressionBadge) chosen.progressionBadge = incMatch.progressionBadge;
         if (chosen.isProgression == null && incMatch.isProgression != null) chosen.isProgression = incMatch.isProgression;
         if (!chosen.targetRpe && incMatch.targetRpe) chosen.targetRpe = incMatch.targetRpe;
       }
 
-      if (chosen && chosen.id) seenActiveIds.add(chosen.id);
-      if (chosen && (chosen.swappedFrom || chosen.id)) seenOriginIds.add(chosen.swappedFrom || chosen.id);
+      if (chosen && chosen.id) seenActiveIds.add(resolveExerciseId(chosen.id));
+      if (chosen && (chosen.swappedFrom || chosen.id)) seenOriginIds.add(resolveExerciseId(chosen.swappedFrom || chosen.id));
       return chosen;
     });
 
     (Array.isArray(incList) ? incList : []).forEach(incIt => {
       if (!incIt || !incIt.id) return;
-      const origId = incIt.swappedFrom || incIt.id;
-      if (incIt.isExtra && !seenActiveIds.has(incIt.id) && !seenOriginIds.has(origId)) {
-        seenActiveIds.add(incIt.id);
+      const incId = resolveExerciseId(incIt.id);
+      const origId = resolveExerciseId(incIt.swappedFrom || incId);
+      if (incIt.isExtra && !seenActiveIds.has(incId) && !seenOriginIds.has(origId)) {
+        seenActiveIds.add(incId);
         seenOriginIds.add(origId);
         merged.push(Object.assign({}, incIt));
       }
@@ -304,8 +348,9 @@ export function applyLoadedDriveData(store, data, options = {}) {
       });
     }
 
-    Object.keys(data.records).forEach(exId => {
-      const inc = data.records[exId];
+    Object.keys(data.records).forEach(rawExId => {
+      const exId = resolveExerciseId(rawExId);
+      const inc = data.records[rawExId];
       if (!inc || typeof inc !== "object") return;
       const cur = state.records[exId];
 
@@ -355,15 +400,31 @@ export function applyLoadedDriveData(store, data, options = {}) {
   }
 
   if (routineChangedToNewerDate) {
-    store.resetExerciseCompletion(today);
+    // Preserve any sets/pain condition the user already logged today before the new routine arrived!
+    const hasTodayInteraction = state.interactedDate === today;
+    if (!hasTodayInteraction) {
+      store.resetExerciseCompletion(today);
+    } else {
+      Object.keys(state.records || {}).forEach(k => {
+        const r = state.records[k];
+        if (r && r.lastUpdatedDate !== today) {
+          r.isCompleted = false;
+          r.skipped = false;
+          r.rpe = null;
+          if (Array.isArray(r.sets)) r.sets.forEach(s => { s.done = false; });
+        }
+      });
+    }
   }
 
   if (data.workoutExtra !== undefined) state.workoutExtra = data.workoutExtra;
   if (data.wellness) state.wellness = data.wellness;
-  if (data.bodyCondition && typeof data.bodyCondition === "object" && !routineChangedToNewerDate) {
+  if (data.bodyCondition && typeof data.bodyCondition === "object") {
     const localTs = (state.bodyCondition && state.bodyCondition.updatedAt) || "";
     const incTs = data.bodyCondition.updatedAt || "";
-    if (!localTs || incTs >= localTs) {
+    const incDate = incTs ? getWorkoutDateStr(new Date(incTs)) : "";
+    const incIsToday = incDate === today;
+    if (incIsToday && (!localTs || incTs >= localTs)) {
       state.bodyCondition = {
         status: data.bodyCondition.status === "pain" && Array.isArray(data.bodyCondition.painAreas) && data.bodyCondition.painAreas.length > 0 ? "pain" : "ok",
         painAreas: Array.isArray(data.bodyCondition.painAreas) ? data.bodyCondition.painAreas.slice() : [],
@@ -385,7 +446,9 @@ export function applyLoadedDriveData(store, data, options = {}) {
       };
     }
   }
-  if (data.manualRidingLog && typeof data.manualRidingLog === "object" && data.manualRidingLog.date) {
+  if (data.manualRidingLog === null) {
+    if (!state.pendingSync) state.manualRidingLog = null;
+  } else if (data.manualRidingLog && typeof data.manualRidingLog === "object" && data.manualRidingLog.date) {
     const localTs = (state.manualRidingLog && state.manualRidingLog.updatedAt) || "";
     const incTs = data.manualRidingLog.updatedAt || "";
     if (!localTs || incTs >= localTs) {
@@ -399,7 +462,9 @@ export function applyLoadedDriveData(store, data, options = {}) {
     }
   }
   if (Array.isArray(data.dislikedExercises)) {
-    data.dislikedExercises.forEach(eid => {
+    data.dislikedExercises.forEach(rawEid => {
+      const eid = resolveExerciseId(rawEid);
+      if (!eid) return;
       if (!state.records[eid]) state.records[eid] = { sets: [], isCompleted: false, rpe: null, preference: "dislike", preferenceNote: "", lastUpdatedDate: "" };
       else if (!state.records[eid].preference) state.records[eid].preference = "dislike";
     });
@@ -537,19 +602,29 @@ export function createSyncService(store, uiHooks = {}) {
   }
 
   async function pushToGoogleDrive(silent = true) {
+    const preRolloverSessionDate = (store.state && store.state.sessionDate) || "";
     store.ensureCurrentSessionDate();
     const state = store.state;
-    const payloadLog = upsertTodayHistory(store);
+    const today = getWorkoutDateStr();
+    const routineDate = state.todayRoutine && state.todayRoutine.date ? state.todayRoutine.date : "";
+    const staleBeforeToday = Boolean(
+      ((routineDate && routineDate < today) || (preRolloverSessionDate && preRolloverSessionDate < today)) &&
+      state.interactedDate !== today
+    );
+
+    // P0-1 guard: Never synthesize/overwrite yesterday's Drive log & records from post-rollover reset state!
+    const payloadLog = staleBeforeToday ? null : upsertTodayHistory(store, today);
     const metrics = store.refreshMetrics();
     store.persistState();
 
     if (uiHooks.onMetricsUpdated) uiHooks.onMetricsUpdated(metrics);
 
-    if ((!payloadLog.exercises || payloadLog.exercises.length === 0) && Array.isArray(state.history)) {
-      const hToday = state.history.find(h => h && h.date === getTodayStr());
+    if (payloadLog && (!payloadLog.exercises || payloadLog.exercises.length === 0) && Array.isArray(state.history)) {
+      const hToday = state.history.find(h => h && h.date === today);
       if (hToday && Array.isArray(hToday.exercises) && hToday.exercises.length > 0) {
         payloadLog.exercises = hToday.exercises;
         payloadLog.items = hToday.exercises;
+        if (hToday.summary) payloadLog.summary = hToday.summary;
       }
     }
 
@@ -558,22 +633,46 @@ export function createSyncService(store, uiHooks = {}) {
         ? store.issueReports.getSyncPayload()
         : null;
 
-    const bodyObj = {
-      updatedAt: new Date().toISOString(),
-      history: state.history,
-      records: state.records,
-      customExercises: state.customExercises,
-      todayRoutine: state.todayRoutine,
-      metrics: state.metrics,
-      bodyCondition: state.bodyCondition || { status: "ok", painAreas: [], updatedAt: "" },
-      nextDayPlan: payloadLog.nextDayPlan,
-      ...(payloadLog.manualRidingLog ? { manualRidingLog: payloadLog.manualRidingLog } : {}),
-      dislikedExercises: Array.isArray(state.dislikedExercises) ? state.dislikedExercises.slice() : [],
-      log: payloadLog,
-      ...(issueSnap && (issueSnap.dirty || issueSnap.removeIds.length > 0)
-        ? { issueReports: { items: issueSnap.items, removeIds: issueSnap.removeIds } }
-        : {})
-    };
+    const tomorrowStr = addDaysLocal(today, 1);
+    const nextDayPlan =
+      state.nextDayPlan && typeof state.nextDayPlan === "object"
+        ? {
+            mode: ["home_30", "home_15", "gym", "riding_focus"].includes(state.nextDayPlan.mode)
+              ? state.nextDayPlan.mode
+              : null,
+            targetDate: state.nextDayPlan.targetDate || tomorrowStr,
+            note: typeof state.nextDayPlan.note === "string" ? state.nextDayPlan.note : "",
+            updatedAt: state.nextDayPlan.updatedAt || ""
+          }
+        : { mode: null, targetDate: tomorrowStr, note: "", updatedAt: "" };
+    const manualRidingLogVal = state.manualRidingLog && state.manualRidingLog.date ? state.manualRidingLog : null;
+
+    const bodyObj = staleBeforeToday
+      ? {
+          updatedAt: new Date().toISOString(),
+          nextDayPlan,
+          manualRidingLog: manualRidingLogVal,
+          dislikedExercises: Array.isArray(state.dislikedExercises) ? state.dislikedExercises.slice() : [],
+          ...(issueSnap && (issueSnap.dirty || issueSnap.removeIds.length > 0)
+            ? { issueReports: { items: issueSnap.items, removeIds: issueSnap.removeIds } }
+            : {})
+        }
+      : {
+          updatedAt: new Date().toISOString(),
+          history: state.history,
+          records: state.records,
+          customExercises: state.customExercises,
+          todayRoutine: state.todayRoutine,
+          metrics: state.metrics,
+          bodyCondition: state.bodyCondition || { status: "ok", painAreas: [], updatedAt: "" },
+          nextDayPlan: payloadLog.nextDayPlan,
+          manualRidingLog: manualRidingLogVal,
+          dislikedExercises: Array.isArray(state.dislikedExercises) ? state.dislikedExercises.slice() : [],
+          log: payloadLog,
+          ...(issueSnap && (issueSnap.dirty || issueSnap.removeIds.length > 0)
+            ? { issueReports: { items: issueSnap.items, removeIds: issueSnap.removeIds } }
+            : {})
+        };
 
     if (uiHooks.onBadge) uiHooks.onBadge("동기화 중...");
 
@@ -615,7 +714,7 @@ export function createSyncService(store, uiHooks = {}) {
 
     return await withSyncTracking(async () => {
       try {
-        const res = await fetch(state.gasUrl, {
+        const res = await fetchWithTimeout(state.gasUrl, {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify(bodyObj)
@@ -658,7 +757,8 @@ export function createSyncService(store, uiHooks = {}) {
         if (store.state.pendingSync) {
           await pushToGoogleDrive(true);
         }
-        if (store.issueReports && store.issueReports.getSyncPayload().dirty) {
+        const issueSnap = store.issueReports && store.issueReports.getSyncPayload();
+        if (issueSnap && (issueSnap.dirty || issueSnap.removeIds.length > 0)) {
           await pushIssueReportsNow();
         }
         return await pullFromGoogleDrive(true);
@@ -703,7 +803,7 @@ export function createSyncService(store, uiHooks = {}) {
 
     return await withSyncTracking(async () => {
       try {
-        const res = await fetch(`${state.gasUrl}?action=load`);
+        const res = await fetchWithTimeout(`${state.gasUrl}?action=load`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         return applyLoadedDriveData(store, data, {
