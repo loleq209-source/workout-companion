@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v14.10"; // Upgraded completion report modal with insights, PRs, recovery & next-day plan
+const CACHE_NAME = "workout-companion-v14.11"; // One-click goal-based home workout plan builder
 const STATIC_ASSETS = [
   "./",
   "./index.html",

@@ -14,6 +14,7 @@ const MODULE_ORDER = [
   "js/issueReports.mjs",
   "js/swapEngine.mjs",
   "js/recommendEngine.mjs",
+  "js/homePlanEngine.mjs",
   "js/uiHistory.mjs",
   "js/bridge.mjs",
   "js/powerSave.mjs",

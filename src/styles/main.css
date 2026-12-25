@@ -3556,3 +3556,122 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     max-height: 130px;
   }
 }
+
+/* v14.11 One-Click Goal-Based Home Workout Plan Bar */
+.home-plan-bar {
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  border-radius: 14px;
+}
+.home-plan-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.home-plan-label {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--text-soft);
+  white-space: nowrap;
+}
+.home-plan-dur-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 2px;
+}
+.home-plan-dur-btn {
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 7px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  white-space: nowrap;
+}
+.home-plan-dur-btn.active {
+  background: var(--accent);
+  color: #090b0f;
+}
+.home-plan-goal-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+.home-plan-goal-btn {
+  height: 34px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: var(--card-2);
+  border: 1px solid var(--border);
+  color: var(--text-soft);
+  font-size: 11px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.home-plan-goal-btn.active {
+  background: rgba(163, 230, 53, 0.16);
+  border-color: rgba(163, 230, 53, 0.6);
+  color: var(--accent);
+}
+.home-plan-shuffle {
+  font-size: 10px;
+  opacity: 0.9;
+}
+.home-plan-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-top: 5px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+.home-plan-status-text {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--accent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.home-plan-undo-btn {
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border);
+  color: #f8fafc;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+@media (min-width: 740px) {
+  .home-plan-goal-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .home-plan-goal-btn {
+    font-size: 11px;
+    padding: 0 4px;
+  }
+}
+@media (max-width: 390px) {
+  .home-plan-goal-btn {
+    font-size: 10.2px;
+    padding: 0 3px;
+  }
+}

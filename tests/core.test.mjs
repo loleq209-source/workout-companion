@@ -26,6 +26,7 @@ import { buildReportCopyText } from "../src/js/ui/report.mjs";
 import { mapExerciseToMuscleRegions, buildTodayReportData, MUSCLE_REGIONS, BODY_MAP_PICKER_ORDER, REGION_ELLIPSES } from "../src/js/muscleMap.mjs";
 import { getSwapCandidates, pickModeConversionTarget, HOME_TO_GYM_MAP, GYM_TO_HOME_MAP } from "../src/js/swapEngine.mjs";
 import { getVolumePresetsForExercise, recommendExtraExercises, recommendExercisesByMuscleRegion } from "../src/js/recommendEngine.mjs";
+import { HOME_PLAN_GOALS, HOME_PLAN_DURATIONS, buildHomeGoalPlan } from "../src/js/homePlanEngine.mjs";
 import { createUiHistory } from "../src/js/uiHistory.mjs";
 import { playTapSound, triggerNativeHaptic, playCountdownBeep, triggerCompletionFeedback, playRestCompleteSound, triggerRestCompletionFeedback, syncNativeSoundEnabled, syncNativePowerSave, syncNativeScreenDim, buildRideMateIndoorUri } from "../src/js/bridge.mjs";
 import { evaluateShouldKeepScreenOn, evaluatePowerSaveStage, IDLE_BLACKOUT_PRESETS, DEFAULT_TIMER_ZOMBIE_CAP_MS, createPowerSaveController } from "../src/js/powerSave.mjs";
@@ -2813,7 +2814,7 @@ test("v14.0 Dedicated Stretch tab separation, care fallback rotation, scoped mut
   assert.ok(tpl.includes('id="tabStretch"'));
   assert.ok(tpl.indexOf("navTodayBtn") < tpl.indexOf("navStretchBtn"));
   assert.ok(tpl.indexOf("navStretchBtn") < tpl.indexOf("navCatalogBtn"));
-  assert.ok(swSrc.includes("workout-companion-v14.10"));
+  assert.ok(swSrc.includes("workout-companion-v14.11"));
 
   const audited15 = [
     "home_pike_pushup", "home_kb_press", "home_core_twist", "home_dips",
@@ -3172,4 +3173,91 @@ test("v14.10 Upgraded post-workout completion report: live freshness, PR/volume 
   assert.ok(reportSrc.includes("reportCopySummaryBtn"));
   assert.ok(reportSrc.includes("reportOpenExtraBtn"));
   assert.ok(reportSrc.includes("reportOpenRideMateBtn"));
+});
+
+test("v14.11 One-click goal-based home workout plan builder: 6 goals, durations, pain safety, preserve completed, shuffle & Undo", () => {
+  assert.equal(HOME_PLAN_GOALS.length, 6);
+  assert.deepEqual(HOME_PLAN_DURATIONS, [15, 30, 45]);
+
+  const today = getWorkoutDateStr();
+  const originalRoutine = {
+    date: today,
+    mode: "home",
+    title: "기존 AI 루틴",
+    yesterdayRecap: "어제 라이딩 30km",
+    cyclingGuide: "Z2 지구력 40분",
+    bonusTip: "수분 보충",
+    items: [
+      { id: "home_goblet_squat", sets: 3, reps: "10회", weightKg: 14 },
+      { id: "home_kb_row", sets: 3, reps: "10회", weightKg: 14 }
+    ],
+    stretchItems: [
+      { id: "home_smr_glute", sets: 2, reps: "45초" }
+    ]
+  };
+  const store = createStore(makeMemoryStorage({
+    sessionDate: today,
+    interactedDate: today,
+    bodyCondition: { status: "pain", painAreas: ["허리"], updatedAt: new Date().toISOString() },
+    todayRoutine: originalRoutine,
+    records: {
+      home_goblet_squat: { isCompleted: true, rpe: 7, lastUpdatedDate: today, sets: [{ weightKg: 14, reps: "10회", done: true }, { weightKg: 14, reps: "10회", done: true }, { weightKg: 14, reps: "10회", done: true }] }
+    }
+  }));
+
+  // 1. All 6 goals build home-only non-empty strength + 2 stretch items
+  for (const g of HOME_PLAN_GOALS) {
+    const plan = buildHomeGoalPlan({ goalId: g.id, durationMin: 30, todayStr: today });
+    assert.equal(plan.items.length, 5, `${g.id} 30m should generate 5 strength items`);
+    assert.equal(plan.stretchItems.length, 2, `${g.id} 30m should generate 2 stretch items`);
+    for (const it of plan.items) {
+      const ex = EXERCISES.find(x => x.id === it.id);
+      assert.ok(ex && ex.mode === "home" && !isWarmupOrStretch(ex));
+    }
+    for (const st of plan.stretchItems) {
+      const ex = EXERCISES.find(x => x.id === st.id);
+      assert.ok(ex && ex.mode === "home" && isWarmupOrStretch(ex));
+    }
+  }
+
+  // 2. Duration scaling (15m=3 items/2 sets, 45m=6 items)
+  assert.equal(buildHomeGoalPlan({ goalId: "lower", durationMin: 15, todayStr: today }).items.length, 3);
+  assert.equal(buildHomeGoalPlan({ goalId: "lower", durationMin: 15, todayStr: today }).items[0].sets, 2);
+  assert.equal(buildHomeGoalPlan({ goalId: "upper", durationMin: 45, todayStr: today }).items.length, 6);
+
+  // 3. Fatigued rider auto-switches riding plan to lower-fatigue
+  const fatiguedPlan = buildHomeGoalPlan({ goalId: "riding", durationMin: 30, wellness: { ctl: 40, atl: 62, tsb: -22 }, todayStr: today });
+  assert.equal(fatiguedPlan.fatiguedRider, true);
+
+  // 4. applyHomeGoalPlan preserves today's completed exercise, keeps AI briefing fields, filters pain, & aligns uncompleted sets
+  const r1 = store.applyHomeGoalPlan("lower", 30);
+  assert.equal(r1.keptStrengthCount, 1);
+  assert.equal(store.state.todayRoutine.items[0].id, "home_goblet_squat");
+  assert.equal(store.state.todayRoutine.items.length, 5);
+  assert.equal(store.state.todayRoutine.stretchItems.length, 2);
+  assert.equal(store.state.todayRoutine.cyclingGuide, "Z2 지구력 40분");
+  assert.equal(store.state.todayRoutine.yesterdayRecap, "어제 라이딩 30km");
+
+  const firstNewIds = store.state.todayRoutine.items.slice(1).map(x => x.id);
+
+  // 5. Re-tapping same goal shuffles to a genuinely fresh combination while still keeping completed item
+  const r2 = store.applyHomeGoalPlan("lower", 30);
+  assert.equal(r2.isRetap, true);
+  assert.equal(store.state.todayRoutine.items[0].id, "home_goblet_squat");
+  const secondNewIds = store.state.todayRoutine.items.slice(1).map(x => x.id);
+  const changed = secondNewIds.filter(id => !firstNewIds.includes(id)).length;
+  assert.ok(changed >= 2, `Expected re-tap shuffle to change >=2 items, got ${changed}`);
+
+  // 6. Undo restores exact original routine
+  assert.equal(store.restoreHomePlanUndo(), true);
+  assert.equal(store.state.todayRoutine.title, "기존 AI 루틴");
+  assert.equal(store.state.todayRoutine.items.length, 2);
+  assert.equal(store.state.homePlanUndoBackup, null);
+
+  // 7. Dashboard template & script wiring check
+  const tpl = fs.readFileSync(path.resolve(__dirname, "../src/template.html"), "utf8");
+  const dashSrc = fs.readFileSync(path.resolve(__dirname, "../src/js/ui/dashboard.mjs"), "utf8");
+  assert.ok(tpl.includes('id="dashHomePlanBar"'));
+  assert.ok(dashSrc.includes("applyHomeGoalPlan"));
+  assert.ok(dashSrc.includes("restoreHomePlanUndo"));
 });

@@ -5,6 +5,7 @@
 import { getTodayStr, getWorkoutDateStr, addDaysLocal, parseLocalDateNoon } from "./date.mjs";
 import { EXERCISES, getAllExercises, isWarmupOrStretch, resolveExerciseId, getLegacyAliasForNewId, findPainAlertAlternative, getExerciseTags, getExerciseEffect, matchesTagFilter } from "./data.mjs";
 import { pickModeConversionTarget } from "./swapEngine.mjs";
+import { buildHomeGoalPlan } from "./homePlanEngine.mjs";
 import { calculateWorkoutMetrics } from "./metrics.mjs";
 import { createIssueReportStore } from "./issueReports.mjs";
 
@@ -56,6 +57,12 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
     weightStepKg: saved && typeof saved.weightStepKg === "number" ? saved.weightStepKg : 2,
     autoCompleteWorkTimer: saved && typeof saved.autoCompleteWorkTimer === "boolean" ? saved.autoCompleteWorkTimer : false,
     bilateralWorkTimer: saved && typeof saved.bilateralWorkTimer === "boolean" ? saved.bilateralWorkTimer : true,
+    homePlanDurationMin: saved && [15, 30, 45].includes(Number(saved.homePlanDurationMin)) ? Number(saved.homePlanDurationMin) : 30,
+    homePlanUndoBackup:
+      saved && saved.homePlanUndoBackup && typeof saved.homePlanUndoBackup === "object" && saved.homePlanUndoBackup.date === today
+        ? saved.homePlanUndoBackup
+        : null,
+    homePlanShuffleCount: saved && typeof saved.homePlanShuffleCount === "number" ? saved.homePlanShuffleCount : 0,
     customExercises: Array.isArray(saved && saved.customExercises) ? saved.customExercises : [],
     todayRoutine: (saved && saved.todayRoutine) || null,
     extraTodayIds: Array.isArray(saved && saved.extraTodayIds) ? saved.extraTodayIds : [],
@@ -162,6 +169,9 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
           weightStepKg: state.weightStepKg,
           autoCompleteWorkTimer: state.autoCompleteWorkTimer,
           bilateralWorkTimer: state.bilateralWorkTimer,
+          homePlanDurationMin: state.homePlanDurationMin,
+          homePlanUndoBackup: state.homePlanUndoBackup,
+          homePlanShuffleCount: state.homePlanShuffleCount,
           gasUrl: state.gasUrl,
           lastSyncAt: state.lastSyncAt,
           pendingSync: state.pendingSync,
@@ -213,6 +223,8 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
     });
     state.extraTodayIds = [];
     state.extraStretchIds = [];
+    state.homePlanUndoBackup = null;
+    state.homePlanShuffleCount = 0;
     state.todayCardIndex = 0;
     state.stretchCardIndex = 0;
     state.sessionDate = newDate;
@@ -1495,6 +1507,134 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
     persistState();
   }
 
+  function setHomePlanDuration(durationMin) {
+    const clean = Number(durationMin) <= 20 ? 15 : Number(durationMin) >= 40 ? 45 : 30;
+    state.homePlanDurationMin = clean;
+    persistState();
+    return clean;
+  }
+
+  function applyHomeGoalPlan(goalId, durationMin = state.homePlanDurationMin) {
+    const todayStr = getWorkoutDateStr();
+    const curStrength = getTodayStrengthExercises();
+    const curStretch = getTodayStretchExercises();
+
+    if (!state.homePlanUndoBackup || state.homePlanUndoBackup.date !== todayStr) {
+      state.homePlanUndoBackup = {
+        date: todayStr,
+        todayRoutine: state.todayRoutine ? JSON.parse(JSON.stringify(state.todayRoutine)) : null,
+        extraTodayIds: Array.isArray(state.extraTodayIds) ? state.extraTodayIds.slice() : [],
+        extraStretchIds: Array.isArray(state.extraStretchIds) ? state.extraStretchIds.slice() : []
+      };
+    }
+
+    const isKeptRecord = ex => {
+      const r = getRecord(ex);
+      if (r.skipped) return false;
+      return Boolean(r.isCompleted || (Array.isArray(r.sets) && r.sets.some(s => s && s.done)));
+    };
+    const keptStrength = curStrength.filter(isKeptRecord).map(x => toRoutineSpecItem(x, false));
+    const keptStretch = curStretch.filter(isKeptRecord).map(x => toRoutineSpecItem(x, true));
+
+    const prevGoal = state.todayRoutine && state.todayRoutine.generatedGoal;
+    const isRetap = prevGoal === goalId;
+    const nextSeed = isRetap ? (Number(state.homePlanShuffleCount) || 0) + 1 : 0;
+    const avoidIds = isRetap
+      ? curStrength.filter(x => !isKeptRecord(x)).map(x => x.id)
+      : [];
+
+    const painAreas =
+      state.bodyCondition && Array.isArray(state.bodyCondition.painAreas)
+        ? state.bodyCondition.painAreas
+        : [];
+    const built = buildHomeGoalPlan({
+      goalId,
+      durationMin,
+      allExercises: getAllExercises(state.customExercises),
+      customExercises: state.customExercises,
+      records: state.records,
+      history: state.history,
+      wellness: state.wellness,
+      painAreas,
+      keptStrengthItems: keptStrength,
+      keptStretchItems: keptStretch,
+      avoidIds,
+      shuffleSeed: nextSeed,
+      todayStr
+    });
+
+    const prevHero = state.todayRoutine || {};
+    state.homePlanDurationMin = built.durationMin;
+    state.homePlanShuffleCount = nextSeed;
+    state.todayRoutine = {
+      date: todayStr,
+      mode: "home",
+      title: built.title,
+      note: built.note,
+      estimatedMinutes: built.estimatedMinutes,
+      yesterdayRecap: prevHero.yesterdayRecap || "",
+      cyclingGuide: prevHero.cyclingGuide || "",
+      bonusTip: prevHero.bonusTip || "",
+      generatedBy: "one_click_plan",
+      generatedGoal: built.goalId,
+      generatedDurationMin: built.durationMin,
+      items: built.items,
+      stretchItems: built.stretchItems
+    };
+    state.extraTodayIds = [];
+    state.extraStretchIds = [];
+    state.todayCardIndex = 0;
+    state.stretchCardIndex = 0;
+
+    const syncUncompletedSets = (specList, isStretchList) => {
+      for (const spec of specList) {
+        if (!spec || !spec.id) continue;
+        const existing = state.records[spec.id];
+        const hasDone = Boolean(
+          existing &&
+          (existing.isCompleted || (Array.isArray(existing.sets) && existing.sets.some(s => s && s.done)))
+        );
+        if (hasDone) continue;
+        const nSets = Math.max(1, Number(spec.sets) || (isStretchList ? 2 : 3));
+        const reps = spec.reps || (isStretchList ? "45초" : "10회");
+        const wKg = isStretchList ? 0 : (typeof spec.weightKg === "number" ? spec.weightKg : 0);
+        const pref = (existing && existing.preference) || null;
+        const prefNote = (existing && existing.preferenceNote) || "";
+        state.records[spec.id] = {
+          sets: Array.from({ length: nSets }, () => ({ weightKg: wKg, reps, done: false })),
+          isCompleted: false,
+          skipped: false,
+          rpe: null,
+          preference: pref,
+          preferenceNote: prefNote,
+          lastUpdatedDate: ""
+        };
+      }
+    };
+    syncUncompletedSets(built.items, false);
+    syncUncompletedSets(built.stretchItems, true);
+
+    markUserInteractedToday(todayStr);
+    persistState();
+    return { ...built, isRetap };
+  }
+
+  function restoreHomePlanUndo() {
+    const todayStr = getWorkoutDateStr();
+    const bak = state.homePlanUndoBackup;
+    if (!bak || bak.date !== todayStr) return false;
+    state.todayRoutine = bak.todayRoutine ? JSON.parse(JSON.stringify(bak.todayRoutine)) : null;
+    state.extraTodayIds = Array.isArray(bak.extraTodayIds) ? bak.extraTodayIds.slice() : [];
+    state.extraStretchIds = Array.isArray(bak.extraStretchIds) ? bak.extraStretchIds.slice() : [];
+    state.homePlanUndoBackup = null;
+    state.homePlanShuffleCount = 0;
+    state.todayCardIndex = 0;
+    state.stretchCardIndex = 0;
+    markUserInteractedToday(todayStr);
+    persistState();
+    return true;
+  }
+
   const issueReports = createIssueReportStore(storage);
 
   // Run rollover check immediately upon store creation
@@ -1511,6 +1651,9 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
     clearPendingSync,
     setBodyCondition,
     setNextDayPlan,
+    setHomePlanDuration,
+    applyHomeGoalPlan,
+    restoreHomePlanUndo,
     setManualRidingLog,
     clearManualRidingLog,
     syncDislikedList,

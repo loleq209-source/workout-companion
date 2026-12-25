@@ -4,6 +4,8 @@
 import { getKoreanDateTitle, getWorkoutDateStr } from "../date.mjs";
 import { hasRideMateBridge, openRideMateFromApp } from "../bridge.mjs";
 import { findPainAlertAlternative, getTrainingProfile, renderExerciseThumbHtml, escHtml } from "../data.mjs";
+import { HOME_PLAN_GOALS, HOME_PLAN_DURATIONS } from "../homePlanEngine.mjs";
+import { showActionToast } from "./toast.mjs";
 
 let editOrderMode = false;
 const escDashHtml = escHtml;
@@ -47,6 +49,12 @@ export function renderDashboard({ store, sync, onRenderAll, onSelectExercise, sh
       : (hero.estimatedMinutes || 30);
     if (timeEl) timeEl.textContent = `⏱️ 약 ${estMins}분`;
     if (badgeEl) badgeEl.textContent = `⭐ ${hero.mode === "gym" ? "헬스장 머신" : "홈트레이닝"} · ${hero.date || state.sessionDate}`;
+  } else {
+    if (titleEl) titleEl.textContent = "오늘의 추천 루틴";
+    if (noteEl) noteEl.textContent = "※ 오늘 컨디션에 맞춘 기본 홈트 루틴입니다. 위 원클릭 플랜으로 바로 재구성할 수 있습니다.";
+    const estMins = typeof store.getStrengthEstimatedMinutes === "function" ? store.getStrengthEstimatedMinutes() : 30;
+    if (timeEl) timeEl.textContent = `⏱️ 약 ${estMins}분`;
+    if (badgeEl) badgeEl.textContent = `⭐ 홈트레이닝 · ${state.sessionDate || getWorkoutDateStr()}`;
   }
 
   // Workout Extra Banner (from Drive workout_extra_YYYY-MM-DD.json if present)
@@ -81,6 +89,97 @@ export function renderDashboard({ store, sync, onRenderAll, onSelectExercise, sh
     } else {
       extraBox.classList.add("hidden");
     }
+  }
+
+  // One-Click Goal-Based Home Workout Plan Bar (v14.11)
+  const planBar = document.getElementById("dashHomePlanBar");
+  if (planBar && typeof store.applyHomeGoalPlan === "function") {
+    const curDur = [15, 30, 45].includes(Number(state.homePlanDurationMin)) ? Number(state.homePlanDurationMin) : 30;
+    const activeGoalId = hero && hero.generatedBy === "one_click_plan" ? hero.generatedGoal : null;
+    const hasUndo = Boolean(state.homePlanUndoBackup && state.homePlanUndoBackup.date === state.sessionDate);
+    const activeGoalObj = activeGoalId ? HOME_PLAN_GOALS.find(g => g.id === activeGoalId) : null;
+
+    planBar.innerHTML = `
+      <div class="home-plan-top">
+        <span class="home-plan-label">⚡ 원클릭 홈트 플랜</span>
+        <div class="home-plan-dur-group" role="group" aria-label="운동 시간 선택">
+          ${HOME_PLAN_DURATIONS.map(d => `
+            <button type="button" class="btn-tap home-plan-dur-btn${curDur === d ? " active" : ""}" data-plan-dur="${d}" aria-pressed="${curDur === d ? "true" : "false"}">${d}분</button>
+          `).join("")}
+        </div>
+      </div>
+      <div class="home-plan-goal-grid">
+        ${HOME_PLAN_GOALS.map(g => {
+          const isAct = activeGoalId === g.id;
+          return `<button type="button" class="btn-tap home-plan-goal-btn${isAct ? " active" : ""}" data-plan-goal="${g.id}" aria-pressed="${isAct ? "true" : "false"}" title="${escDashHtml(g.desc)}">${g.icon} ${escDashHtml(g.label)}${isAct ? `<span class="home-plan-shuffle">🎲</span>` : ""}</button>`;
+        }).join("")}
+      </div>
+      ${
+        hasUndo
+          ? `
+        <div class="home-plan-status-row">
+          <span class="home-plan-status-text">${activeGoalObj ? `${activeGoalObj.icon} ${escDashHtml(activeGoalObj.label)} · ${curDur}분 (재클릭=새 조합)` : "커스텀 플랜 적용됨"}</span>
+          <button type="button" id="dashPlanUndoBtn" class="btn-tap home-plan-undo-btn">↩ 이전 루틴 복구</button>
+        </div>
+      `
+          : ""
+      }
+    `;
+
+    planBar.querySelectorAll("[data-plan-dur]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const nextDur = Number(btn.dataset.planDur);
+        if (typeof store.setHomePlanDuration === "function") store.setHomePlanDuration(nextDur);
+        // If a one-click goal plan is already active, immediately re-scale duration while keeping completed items
+        if (activeGoalId) {
+          const res = store.applyHomeGoalPlan(activeGoalId, nextDur);
+          if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
+          if (sync) sync.scheduleAutoPush(300);
+          if (onRenderAll) onRenderAll();
+          showActionToast(`${res.goalIcon} ${res.goalLabel} ${res.durationMin}분으로 조정됨`, "되돌리기", () => {
+            if (store.restoreHomePlanUndo()) {
+              if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
+              if (sync) sync.scheduleAutoPush(300);
+              if (onRenderAll) onRenderAll();
+              showToast("↩ 이전 루틴으로 복구되었습니다.");
+            }
+          });
+        } else {
+          renderDashboard({ store, sync, onRenderAll, onSelectExercise, showToast });
+        }
+      });
+    });
+
+    planBar.querySelectorAll("[data-plan-goal]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const goalId = btn.dataset.planGoal;
+        const res = store.applyHomeGoalPlan(goalId, curDur);
+        if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
+        if (sync) sync.scheduleAutoPush(300);
+        if (onRenderAll) onRenderAll();
+        const extraNote = res.keptStrengthCount > 0 ? ` · 완료 ${res.keptStrengthCount}종목 유지` : "";
+        const msg = res.isRetap
+          ? `🎲 ${res.goalIcon} ${res.goalLabel} ${res.durationMin}분 새 조합 적용${extraNote}`
+          : `${res.goalIcon} ${res.goalLabel} ${res.durationMin}분 플랜 생성 완료${extraNote}`;
+        showActionToast(msg, "되돌리기", () => {
+          if (store.restoreHomePlanUndo()) {
+            if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
+            if (sync) sync.scheduleAutoPush(300);
+            if (onRenderAll) onRenderAll();
+            showToast("↩ 이전 루틴으로 복구되었습니다.");
+          }
+        });
+      });
+    });
+
+    document.getElementById("dashPlanUndoBtn")?.addEventListener("click", () => {
+      if (store.restoreHomePlanUndo()) {
+        if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
+        if (sync) sync.scheduleAutoPush(300);
+        if (onRenderAll) onRenderAll();
+        showToast("↩ 이전 루틴으로 복구되었습니다.");
+      }
+    });
   }
 
   // Today AI Briefing Card (yesterdayRecap / cyclingGuide / bonusTip)

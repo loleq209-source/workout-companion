@@ -3569,6 +3569,125 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
   }
 }
 
+/* v14.11 One-Click Goal-Based Home Workout Plan Bar */
+.home-plan-bar {
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  border-radius: 14px;
+}
+.home-plan-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.home-plan-label {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--text-soft);
+  white-space: nowrap;
+}
+.home-plan-dur-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 2px;
+}
+.home-plan-dur-btn {
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 7px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  white-space: nowrap;
+}
+.home-plan-dur-btn.active {
+  background: var(--accent);
+  color: #090b0f;
+}
+.home-plan-goal-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+.home-plan-goal-btn {
+  height: 34px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: var(--card-2);
+  border: 1px solid var(--border);
+  color: var(--text-soft);
+  font-size: 11px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.home-plan-goal-btn.active {
+  background: rgba(163, 230, 53, 0.16);
+  border-color: rgba(163, 230, 53, 0.6);
+  color: var(--accent);
+}
+.home-plan-shuffle {
+  font-size: 10px;
+  opacity: 0.9;
+}
+.home-plan-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-top: 5px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+.home-plan-status-text {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--accent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.home-plan-undo-btn {
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border);
+  color: #f8fafc;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+@media (min-width: 740px) {
+  .home-plan-goal-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .home-plan-goal-btn {
+    font-size: 11px;
+    padding: 0 4px;
+  }
+}
+@media (max-width: 390px) {
+  .home-plan-goal-btn {
+    font-size: 10.2px;
+    padding: 0 3px;
+  }
+}
+
   </style>
 </head>
 <body>
@@ -3632,6 +3751,9 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           </div>
           <button id="dashBulkPainBtn" type="button" class="btn-tap swap-bulk-pain-btn hidden"></button>
         </div>
+
+        <!-- One-Click Goal-Based Home Workout Plan Bar (v14.11) -->
+        <div id="dashHomePlanBar" class="card-surface home-plan-bar"></div>
 
         <!-- Today AI Briefing Card (renders when yesterdayRecap / cyclingGuide / bonusTip exist) -->
         <div id="dashBriefingCard" class="card-surface ai-briefing-card hidden">
@@ -8315,6 +8437,421 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     
   };
 
+  __mods["js/homePlanEngine.mjs"] = function(__req, __exp) {
+    /**
+     * One-Click Goal-Based Home Workout Plan Generator (v14.11).
+     * Builds balanced, pain-safe, freshness-aware home strength + stretch plans in 1 click.
+     */
+    const { getAllExercises, getMuscleGroup, isWarmupOrStretch, getExerciseTags, getExerciseEffect, findPainAlertAlternative } = __req("js/data.mjs");
+    const { mapExerciseToMuscleRegions } = __req("js/muscleMap.mjs");
+    const { calculateWorkoutMetrics } = __req("js/metrics.mjs");
+    
+    const HOME_PLAN_GOALS = [
+      { id: "balanced", icon: "🎯", label: "맞춤 균형", title: "맞춤 균형 홈트", desc: "회복도·주간 볼륨 기반 균형 구성" },
+      { id: "riding", icon: "🚴", label: "라이딩 파워", title: "라이딩 파워 홈트", desc: "둔근·햄스트링·코어·페달 안정화" },
+      { id: "lower", icon: "🦵", label: "하체 강화", title: "하체 집중 홈트", desc: "스쿼트·힌지·런지·종아리 밸런스" },
+      { id: "upper", icon: "💪", label: "상체·등·어깨", title: "상체 집중 홈트", desc: "밀기·당기기·후면어깨 균형" },
+      { id: "posture", icon: "🧘", label: "코어·체형교정", title: "코어·체형교정 홈트", desc: "견갑·흉추·코어 안정화" },
+      { id: "quiet", icon: "🔇", label: "무소음·회복", title: "무소음·회복 홈트", desc: "층간소음 0 · 저부담 홈 케어" }
+    ];
+    
+    const HOME_PLAN_DURATIONS = [15, 30, 45];
+    
+    const DURATION_CONFIG = {
+      15: { strengthCount: 3, stretchCount: 2, sets: 2, compoundSets: 2, restSec: 45, stretchRounds: 1, stretchSec: 30 },
+      30: { strengthCount: 5, stretchCount: 2, sets: 3, compoundSets: 3, restSec: 60, stretchRounds: 2, stretchSec: 45 },
+      45: { strengthCount: 6, stretchCount: 2, sets: 3, compoundSets: 4, restSec: 70, stretchRounds: 2, stretchSec: 45 }
+    };
+    
+    const GOAL_STRETCH_POOLS = {
+      balanced: ["home_smr_glute", "home_smr_thoracic", "home_smr_suboccipital", "home_smr_chest_open", "home_hip_90_90", "home_downdog_calf"],
+      riding: ["home_hip_flexor_stretch", "home_smr_quad_itb", "home_calf_stretch", "home_smr_glute", "home_hip_90_90", "home_downdog_calf"],
+      lower: ["home_smr_glute", "home_smr_quad_itb", "home_hip_90_90", "home_downdog_calf", "home_calf_stretch", "home_hip_flexor_stretch"],
+      upper: ["home_smr_chest_open", "home_smr_thoracic", "home_dead_hang", "home_thoracic_rot", "home_smr", "home_smr_suboccipital"],
+      posture: ["home_smr_suboccipital", "home_smr_chest_open", "home_smr_thoracic", "home_thoracic_rot", "home_smr_glute", "home_dead_hang"],
+      quiet: ["home_smr_glute", "home_smr_suboccipital", "home_hip_90_90", "home_smr_chest_open", "home_smr_thoracic", "home_calf_stretch"]
+    };
+    
+    const QUIET_SAFE_IDS = new Set([
+      "home_deadbug", "home_bird_dog", "home_forearm_plank", "home_side_plank", "home_hollow_hold",
+      "home_prone_ytw", "home_pushup_scapula", "home_kb_glute_bridge", "home_kb_hip_thrust",
+      "home_side_lying_abduction", "home_band_rdl", "home_band_good_morning", "home_kb_calf_raise",
+      "home_kb_single_calf_raise", "home_kb_curl", "home_kb_triceps", "home_kb_halo",
+      "home_gyro_ball", "home_side_bend", "home_wall_sit", "home_scapular_pullup", "home_deep_pushup",
+      "home_kb_floor_2arm", "home_kb_row"
+    ]);
+    
+    const COMPOUND_IDS = new Set([
+      "home_goblet_squat", "home_kb_pause_goblet_squat", "home_kb_heel_elevated_squat",
+      "home_kb_b_stance_squat", "home_bulgarian", "home_kb_sumo_deadlift",
+      "home_kb_single_rdl", "home_kb_stiff_rdl", "home_band_squat", "home_band_rdl",
+      "home_band_pullup", "home_band_chinup", "home_negative_pullup", "home_inverted_row",
+      "home_kb_row", "home_deep_pushup", "home_decline_pushup", "home_dips",
+      "home_pike_pushup", "home_kb_press", "home_kb_clean_press", "home_kb_hip_thrust"
+    ]);
+    
+    const SLOT_RULES = {
+      balanced: [
+        { key: "legs", groups: ["legs"], label: "하체 핵심" },
+        { key: "push", groups: ["push"], label: "상체 밀기" },
+        { key: "pull", groups: ["pull"], label: "등·당기기" },
+        { key: "core", groups: ["core"], label: "코어 안정화" },
+        { key: "legs_or_pull", groups: ["legs", "pull"], label: "밸런스 보강" },
+        { key: "push_or_core", groups: ["push", "core"], label: "마무리 자극" }
+      ],
+      riding: [
+        { key: "hinge", groups: ["legs"], regions: ["glutes", "hamstrings"], label: "둔근·후면사슬" },
+        { key: "single_leg", groups: ["legs"], regions: ["quads_hip", "glutes"], preferUnilateral: true, label: "페달 편측 파워" },
+        { key: "core", groups: ["core"], label: "페달링 코어 안정" },
+        { key: "posture_pull", groups: ["pull"], regions: ["traps_rear_delts", "lats"], label: "드롭바 자세 유지" },
+        { key: "calf_or_glute", groups: ["legs"], regions: ["calves", "glutes"], label: "발목·둔근 보강" },
+        { key: "upper_push", groups: ["push"], label: "상체 지지 균형" }
+      ],
+      lower: [
+        { key: "quad", groups: ["legs"], regions: ["quads_hip"], label: "대퇴사두 메인" },
+        { key: "hinge", groups: ["legs"], regions: ["hamstrings", "glutes"], label: "후면사슬 힌지" },
+        { key: "lunge", groups: ["legs"], preferUnilateral: true, label: "편측 균형 강화" },
+        { key: "glute", groups: ["legs"], regions: ["glutes"], label: "둔근 집중" },
+        { key: "calf", groups: ["legs"], regions: ["calves"], label: "종아리·발목 지지" },
+        { key: "core", groups: ["core"], label: "하체 지지 코어" }
+      ],
+      upper: [
+        { key: "pull1", groups: ["pull"], regions: ["lats"], label: "등·광배 메인" },
+        { key: "push1", groups: ["push"], regions: ["chest"], label: "가슴 메인" },
+        { key: "pull2", groups: ["pull"], regions: ["traps_rear_delts"], label: "후면어깨·견갑" },
+        { key: "push2", groups: ["push"], regions: ["front_delts"], label: "어깨 집중" },
+        { key: "arm_pull", groups: ["pull", "push"], regions: ["biceps", "triceps", "forearms"], label: "팔·악력 보강" },
+        { key: "core", groups: ["core"], label: "상체 연결 코어" }
+      ],
+      posture: [
+        { key: "rear", groups: ["pull"], regions: ["traps_rear_delts"], label: "거북목·후면어깨 교정" },
+        { key: "core1", groups: ["core"], label: "심부 코어·허리 중립" },
+        { key: "pull", groups: ["pull"], regions: ["lats", "traps_rear_delts"], label: "등 정렬 강화" },
+        { key: "glute_act", groups: ["legs"], regions: ["glutes"], label: "골반·둔근 안정" },
+        { key: "scap_push", groups: ["push"], label: "견갑·흉추 지지" },
+        { key: "core2", groups: ["core"], label: "측면 코어 밸런스" }
+      ],
+      quiet: [
+        { key: "core1", groups: ["core"], label: "무소음 코어" },
+        { key: "glute", groups: ["legs"], regions: ["glutes", "hamstrings"], label: "저충격 둔근" },
+        { key: "pull", groups: ["pull"], label: "무소음 등·자세" },
+        { key: "push", groups: ["push"], label: "저부담 밀기" },
+        { key: "legs2", groups: ["legs"], label: "저충격 하체" },
+        { key: "core2", groups: ["core"], label: "이완 연결 코어" }
+      ]
+    };
+    
+    function pseudoNoise(id, seed) {
+      let h = seed * 2654435761;
+      const s = String(id || "");
+      for (let i = 0; i < s.length; i++) {
+        h = Math.imul(h ^ s.charCodeAt(i), 1597334677);
+      }
+      return ((h >>> 0) % 1000) / 1000;
+    }
+    
+    function isQuietExercise(ex) {
+      if (!ex) return false;
+      if (QUIET_SAFE_IDS.has(ex.id)) return true;
+      const tags = getExerciseTags(ex);
+      return tags.some(t => t.includes("무소음"));
+    }
+    
+    function isUnilateralName(ex) {
+      const txt = `${ex.name || ""} ${ex.defaultReps || ""} ${ex.targetMuscle || ""}`;
+      return /싱글|편측|원암|불가리안|런지|스플릿|B-스탠스|킥스탠드|슈림프|사이드/.test(txt);
+    }
+    
+    function getRecentDoneIds(history, todayStr) {
+      const recent = new Set();
+      const sorted = (Array.isArray(history) ? history : [])
+        .filter(h => h && h.date && h.date < todayStr)
+        .sort((a, b) => b.date.localeCompare(a.date));
+      if (sorted.length > 0) {
+        for (const item of sorted[0].exercises || sorted[0].items || []) {
+          if (item && item.id && (item.isCompleted || Number(item.completedSets) > 0)) {
+            recent.add(item.id);
+          }
+        }
+      }
+      return recent;
+    }
+    
+    function normalizeDuration(durationMin) {
+      const n = Number(durationMin);
+      if (n <= 20) return 15;
+      if (n >= 40) return 45;
+      return 30;
+    }
+    
+    function adaptStretchReps(defaultReps, targetSec, rounds) {
+      const raw = String(defaultReps || "45초");
+      if (!raw.includes("초")) return raw;
+      const hasBilateral = raw.includes("좌우") || raw.includes("각");
+      if (rounds <= 1) {
+        return hasBilateral ? `좌우 각 ${targetSec}초` : `${targetSec}초`;
+      }
+      return raw;
+    }
+    
+    /**
+     * Generates a balanced goal-based home workout plan while preserving today's completed exercises.
+     */
+    function buildHomeGoalPlan({
+      goalId = "balanced",
+      durationMin = 30,
+      allExercises = null,
+      customExercises = [],
+      records = {},
+      history = [],
+      wellness = null,
+      painAreas = [],
+      keptStrengthItems = [],
+      keptStretchItems = [],
+      avoidIds = [],
+      shuffleSeed = 0,
+      todayStr = ""
+    } = {}) {
+      const goal = HOME_PLAN_GOALS.find(g => g.id === goalId) || HOME_PLAN_GOALS[0];
+      const dur = normalizeDuration(durationMin);
+      const cfg = DURATION_CONFIG[dur];
+      const catalog = Array.isArray(allExercises) && allExercises.length > 0
+        ? allExercises
+        : getAllExercises(customExercises);
+      const homePoolAll = catalog.filter(ex => ex && ex.mode === "home");
+      const strengthPoolAll = homePoolAll.filter(ex => !isWarmupOrStretch(ex));
+      const stretchPoolAll = homePoolAll.filter(ex => isWarmupOrStretch(ex));
+    
+      const metrics = calculateWorkoutMetrics(history, wellness, todayStr ? { today: todayStr } : {});
+      const freshness = metrics.muscleFreshness || { push: 100, pull: 100, legs: 100, core: 100 };
+      const weekly = metrics.weeklyHardSets || { push: 0, pull: 0, legs: 0, core: 0 };
+      const cyclingTsb = metrics.cycling && typeof metrics.cycling.tsb === "number" ? metrics.cycling.tsb : null;
+      const fatiguedRider = Boolean(
+        goal.id === "riding" && ((cyclingTsb !== null && cyclingTsb < -15) || (freshness.legs || 100) < 45)
+      );
+    
+      const recentIds = getRecentDoneIds(history, todayStr || "9999-12-31");
+      const avoidSet = new Set(Array.isArray(avoidIds) ? avoidIds : []);
+      const painList = Array.isArray(painAreas) ? painAreas.filter(Boolean) : [];
+      const dislikedIds = new Set(
+        Object.entries(records || {})
+          .filter(([, r]) => r && r.preference === "dislike")
+          .map(([id]) => id)
+      );
+      const likedIds = new Set(
+        Object.entries(records || {})
+          .filter(([, r]) => r && r.preference === "like")
+          .map(([id]) => id)
+      );
+    
+      // Filter strength pool strictly first, tracking how many were filtered for pain
+      let painFilteredCount = 0;
+      const usedIds = new Set(keptStrengthItems.map(it => it.id));
+      const strictCandidates = strengthPoolAll.filter(ex => {
+        if (usedIds.has(ex.id)) return false;
+        if (dislikedIds.has(ex.id)) return false;
+        if (painList.length > 0 && findPainAlertAlternative(ex, painList)) {
+          painFilteredCount++;
+          return false;
+        }
+        if (goal.id === "quiet" && !isQuietExercise(ex)) return false;
+        return true;
+      });
+    
+      // Fallback pool if strict filtering (e.g., quiet + many pain areas) leaves too few options
+      const relaxedCandidates = strengthPoolAll.filter(ex => {
+        if (usedIds.has(ex.id)) return false;
+        if (painList.length > 0 && findPainAlertAlternative(ex, painList)) return false;
+        return true;
+      });
+    
+      const baseCandidates = strictCandidates.length >= cfg.strengthCount ? strictCandidates : relaxedCandidates;
+    
+      const slotDefs = fatiguedRider
+        ? [
+            { key: "core1", groups: ["core"], label: "피로 낮은 코어" },
+            { key: "glute_act", groups: ["legs"], regions: ["glutes"], label: "저피로 둔근 활성" },
+            { key: "posture_pull", groups: ["pull"], regions: ["traps_rear_delts", "lats"], label: "상체 자세 유지" },
+            { key: "push_light", groups: ["push"], label: "상체 균형" },
+            { key: "core2", groups: ["core"], label: "안정화 마무리" },
+            { key: "pull2", groups: ["pull"], label: "등 보조" }
+          ]
+        : (SLOT_RULES[goal.id] || SLOT_RULES.balanced);
+    
+      function scoreExercise(ex, slot) {
+        const grp = getMuscleGroup(ex);
+        const mapped = mapExerciseToMuscleRegions(ex);
+        const tags = getExerciseTags(ex);
+        const effect = getExerciseEffect(ex);
+        let score = 0;
+    
+        // 1. Slot group match
+        if (slot.groups && grp && slot.groups.includes(grp)) score += 38;
+        else if (goal.id === "balanced") score += 12;
+        else score -= 8;
+    
+        // 2. Slot region match
+        if (Array.isArray(slot.regions) && slot.regions.length > 0) {
+          const hitPrimary = mapped.primary.some(r => slot.regions.includes(r));
+          const hitSecondary = mapped.secondary.some(r => slot.regions.includes(r));
+          if (hitPrimary) score += 26;
+          else if (hitSecondary) score += 10;
+        }
+    
+        // 3. Goal-specific affinity
+        if (goal.id === "riding") {
+          if (tags.some(t => t.includes("라이딩")) || effect.includes("라이딩")) score += 20;
+          if (fatiguedRider && COMPOUND_IDS.has(ex.id) && grp === "legs") score -= 24;
+        } else if (goal.id === "posture") {
+          if (tags.some(t => /자세|교정|거북목|흉추|견갑|척추|코어/.test(t)) || /자세|거북목|흉추|견갑|척추/.test(effect)) score += 22;
+        } else if (goal.id === "quiet") {
+          if (isQuietExercise(ex)) score += 24;
+          if (tags.some(t => t.includes("무소음"))) score += 14;
+        } else if (goal.id === "balanced" && grp) {
+          const f = freshness[grp] ?? 100;
+          const w = weekly[grp] ?? 0;
+          score += Math.round((f - 50) * 0.45);
+          score += Math.max(0, 14 - w) * 1.1;
+        } else if (COMPOUND_IDS.has(ex.id)) {
+          score += 10;
+        }
+    
+        if (slot.preferUnilateral && isUnilateralName(ex)) score += 14;
+        if (likedIds.has(ex.id)) score += 12;
+        if (dislikedIds.has(ex.id)) score -= 40;
+        if (recentIds.has(ex.id)) score -= 12;
+    
+        // Freshness light tie-breaker across non-balanced goals too
+        if (goal.id !== "balanced" && grp) {
+          score += Math.round(((freshness[grp] ?? 100) - 60) * 0.12);
+        }
+    
+        // Strong penalty against previously shown uncompleted exercises when re-tapping same goal
+        if (shuffleSeed > 0 && avoidSet.has(ex.id)) {
+          score -= 36;
+        }
+    
+        // Deterministic jitter driven by shuffleSeed so re-tapping produces genuine variety
+        score += pseudoNoise(ex.id, shuffleSeed + 1) * (shuffleSeed > 0 ? 18 : 6);
+        return score;
+      }
+    
+      const pickedStrength = [];
+      const needStrength = Math.max(0, cfg.strengthCount - keptStrengthItems.length);
+      const keptGroups = new Set(
+        keptStrengthItems
+          .map(it => {
+            const found = catalog.find(x => x.id === it.id);
+            return found ? getMuscleGroup(found) : null;
+          })
+          .filter(Boolean)
+      );
+    
+      for (let i = 0; i < needStrength; i++) {
+        const slot = slotDefs[(i + (keptStrengthItems.length % slotDefs.length)) % slotDefs.length];
+        let ranked = baseCandidates
+          .filter(ex => !usedIds.has(ex.id))
+          .map(ex => {
+            let s = scoreExercise(ex, slot);
+            if (goal.id === "balanced") {
+              const g = getMuscleGroup(ex);
+              if (g && keptGroups.has(g)) s -= 9;
+            }
+            return { ex, score: s };
+          })
+          .sort((a, b) => b.score - a.score);
+    
+        if (ranked.length === 0) {
+          ranked = strengthPoolAll
+            .filter(ex => !usedIds.has(ex.id))
+            .map(ex => ({ ex, score: scoreExercise(ex, slot) }))
+            .sort((a, b) => b.score - a.score);
+        }
+        if (ranked.length === 0) break;
+    
+        const chosen = ranked[0].ex;
+        usedIds.add(chosen.id);
+        const g = getMuscleGroup(chosen);
+        if (g) keptGroups.add(g);
+    
+        const isCompound = COMPOUND_IDS.has(chosen.id);
+        const itemSets = isCompound ? cfg.compoundSets : cfg.sets;
+        const grpFresh = g ? (freshness[g] ?? 100) : 100;
+        const reasonParts = [slot.label];
+        if (goal.id === "balanced" && g) reasonParts.push(`회복도 ${grpFresh}%`);
+        else if (fatiguedRider) reasonParts.push("피로 고려 저부담");
+        else if (goal.id === "quiet") reasonParts.push("무소음");
+    
+        pickedStrength.push({
+          id: chosen.id,
+          label: chosen.name,
+          sets: itemSets,
+          reps: chosen.defaultReps || "10회",
+          weightKg: typeof chosen.defaultWeightKg === "number" ? chosen.defaultWeightKg : undefined,
+          restSec: goal.id === "quiet" ? Math.min(cfg.restSec, 45) : (chosen.restSec ? Math.min(chosen.restSec, cfg.restSec + 15) : cfg.restSec),
+          reason: reasonParts.join(" · ")
+        });
+      }
+    
+      // Pick goal-matched stretches (preserving completed stretches today)
+      const usedStretchIds = new Set(keptStretchItems.map(it => it.id));
+      const stretchOrder = GOAL_STRETCH_POOLS[goal.id] || GOAL_STRETCH_POOLS.balanced;
+      const needStretch = Math.max(0, cfg.stretchCount - keptStretchItems.length);
+      const pickedStretch = [];
+    
+      const stretchCandidates = [
+        ...stretchOrder.map(id => stretchPoolAll.find(x => x.id === id)).filter(Boolean),
+        ...stretchPoolAll.filter(x => !stretchOrder.includes(x.id))
+      ].filter(ex => !usedStretchIds.has(ex.id) && !dislikedIds.has(ex.id) && !(painList.length > 0 && findPainAlertAlternative(ex, painList)));
+    
+      const offset = shuffleSeed > 0 ? (shuffleSeed * 2) % Math.max(1, stretchCandidates.length) : 0;
+      for (let k = 0; k < stretchCandidates.length && pickedStretch.length < needStretch; k++) {
+        const ex = stretchCandidates[(k + offset) % stretchCandidates.length];
+        if (usedStretchIds.has(ex.id)) continue;
+        usedStretchIds.add(ex.id);
+        pickedStretch.push({
+          id: ex.id,
+          label: ex.name,
+          sets: cfg.stretchRounds,
+          reps: adaptStretchReps(ex.defaultReps, cfg.stretchSec, cfg.stretchRounds),
+          restSec: 15,
+          reason: `${goal.label} 연계 이완`
+        });
+      }
+    
+      const finalItems = [...keptStrengthItems, ...pickedStrength];
+      const finalStretches = [...keptStretchItems, ...pickedStretch];
+      const totalSets = finalItems.reduce((acc, it) => acc + (Number(it.sets) || 3), 0);
+      const estMins = Math.max(10, Math.round(totalSets * 2.15 + 1));
+    
+      const noteParts = [goal.desc];
+      if (fatiguedRider) noteParts.push("하체/라이딩 피로 감지 → 저부담 전환");
+      if (painList.length > 0 && painFilteredCount > 0) noteParts.push(`${painList.join("·")} 주의 ${painFilteredCount}종 제외`);
+      if (keptStrengthItems.length > 0) noteParts.push(`완료 종목 ${keptStrengthItems.length}개 유지`);
+    
+      return {
+        goalId: goal.id,
+        goalLabel: goal.label,
+        goalIcon: goal.icon,
+        durationMin: dur,
+        title: `${goal.icon} ${goal.title} (${dur}분)`,
+        note: noteParts.join(" · "),
+        estimatedMinutes: estMins,
+        painFilteredCount,
+        keptStrengthCount: keptStrengthItems.length,
+        keptStretchCount: keptStretchItems.length,
+        fatiguedRider,
+        items: finalItems,
+        stretchItems: finalStretches
+      };
+    }
+    
+    __exp.buildHomeGoalPlan = buildHomeGoalPlan;
+    __exp.HOME_PLAN_GOALS = HOME_PLAN_GOALS;
+    __exp.HOME_PLAN_DURATIONS = HOME_PLAN_DURATIONS;
+    
+  };
+
   __mods["js/uiHistory.mjs"] = function(__req, __exp) {
     /**
      * Browser & Android WebView Back-Button History Coordinator.
@@ -9989,6 +10526,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     const { getTodayStr, getWorkoutDateStr, addDaysLocal, parseLocalDateNoon } = __req("js/date.mjs");
     const { EXERCISES, getAllExercises, isWarmupOrStretch, resolveExerciseId, getLegacyAliasForNewId, findPainAlertAlternative, getExerciseTags, getExerciseEffect, matchesTagFilter } = __req("js/data.mjs");
     const { pickModeConversionTarget } = __req("js/swapEngine.mjs");
+    const { buildHomeGoalPlan } = __req("js/homePlanEngine.mjs");
     const { calculateWorkoutMetrics } = __req("js/metrics.mjs");
     const { createIssueReportStore } = __req("js/issueReports.mjs");
     
@@ -10040,6 +10578,12 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         weightStepKg: saved && typeof saved.weightStepKg === "number" ? saved.weightStepKg : 2,
         autoCompleteWorkTimer: saved && typeof saved.autoCompleteWorkTimer === "boolean" ? saved.autoCompleteWorkTimer : false,
         bilateralWorkTimer: saved && typeof saved.bilateralWorkTimer === "boolean" ? saved.bilateralWorkTimer : true,
+        homePlanDurationMin: saved && [15, 30, 45].includes(Number(saved.homePlanDurationMin)) ? Number(saved.homePlanDurationMin) : 30,
+        homePlanUndoBackup:
+          saved && saved.homePlanUndoBackup && typeof saved.homePlanUndoBackup === "object" && saved.homePlanUndoBackup.date === today
+            ? saved.homePlanUndoBackup
+            : null,
+        homePlanShuffleCount: saved && typeof saved.homePlanShuffleCount === "number" ? saved.homePlanShuffleCount : 0,
         customExercises: Array.isArray(saved && saved.customExercises) ? saved.customExercises : [],
         todayRoutine: (saved && saved.todayRoutine) || null,
         extraTodayIds: Array.isArray(saved && saved.extraTodayIds) ? saved.extraTodayIds : [],
@@ -10146,6 +10690,9 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
               weightStepKg: state.weightStepKg,
               autoCompleteWorkTimer: state.autoCompleteWorkTimer,
               bilateralWorkTimer: state.bilateralWorkTimer,
+              homePlanDurationMin: state.homePlanDurationMin,
+              homePlanUndoBackup: state.homePlanUndoBackup,
+              homePlanShuffleCount: state.homePlanShuffleCount,
               gasUrl: state.gasUrl,
               lastSyncAt: state.lastSyncAt,
               pendingSync: state.pendingSync,
@@ -10197,6 +10744,8 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         });
         state.extraTodayIds = [];
         state.extraStretchIds = [];
+        state.homePlanUndoBackup = null;
+        state.homePlanShuffleCount = 0;
         state.todayCardIndex = 0;
         state.stretchCardIndex = 0;
         state.sessionDate = newDate;
@@ -11479,6 +12028,134 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         persistState();
       }
     
+      function setHomePlanDuration(durationMin) {
+        const clean = Number(durationMin) <= 20 ? 15 : Number(durationMin) >= 40 ? 45 : 30;
+        state.homePlanDurationMin = clean;
+        persistState();
+        return clean;
+      }
+    
+      function applyHomeGoalPlan(goalId, durationMin = state.homePlanDurationMin) {
+        const todayStr = getWorkoutDateStr();
+        const curStrength = getTodayStrengthExercises();
+        const curStretch = getTodayStretchExercises();
+    
+        if (!state.homePlanUndoBackup || state.homePlanUndoBackup.date !== todayStr) {
+          state.homePlanUndoBackup = {
+            date: todayStr,
+            todayRoutine: state.todayRoutine ? JSON.parse(JSON.stringify(state.todayRoutine)) : null,
+            extraTodayIds: Array.isArray(state.extraTodayIds) ? state.extraTodayIds.slice() : [],
+            extraStretchIds: Array.isArray(state.extraStretchIds) ? state.extraStretchIds.slice() : []
+          };
+        }
+    
+        const isKeptRecord = ex => {
+          const r = getRecord(ex);
+          if (r.skipped) return false;
+          return Boolean(r.isCompleted || (Array.isArray(r.sets) && r.sets.some(s => s && s.done)));
+        };
+        const keptStrength = curStrength.filter(isKeptRecord).map(x => toRoutineSpecItem(x, false));
+        const keptStretch = curStretch.filter(isKeptRecord).map(x => toRoutineSpecItem(x, true));
+    
+        const prevGoal = state.todayRoutine && state.todayRoutine.generatedGoal;
+        const isRetap = prevGoal === goalId;
+        const nextSeed = isRetap ? (Number(state.homePlanShuffleCount) || 0) + 1 : 0;
+        const avoidIds = isRetap
+          ? curStrength.filter(x => !isKeptRecord(x)).map(x => x.id)
+          : [];
+    
+        const painAreas =
+          state.bodyCondition && Array.isArray(state.bodyCondition.painAreas)
+            ? state.bodyCondition.painAreas
+            : [];
+        const built = buildHomeGoalPlan({
+          goalId,
+          durationMin,
+          allExercises: getAllExercises(state.customExercises),
+          customExercises: state.customExercises,
+          records: state.records,
+          history: state.history,
+          wellness: state.wellness,
+          painAreas,
+          keptStrengthItems: keptStrength,
+          keptStretchItems: keptStretch,
+          avoidIds,
+          shuffleSeed: nextSeed,
+          todayStr
+        });
+    
+        const prevHero = state.todayRoutine || {};
+        state.homePlanDurationMin = built.durationMin;
+        state.homePlanShuffleCount = nextSeed;
+        state.todayRoutine = {
+          date: todayStr,
+          mode: "home",
+          title: built.title,
+          note: built.note,
+          estimatedMinutes: built.estimatedMinutes,
+          yesterdayRecap: prevHero.yesterdayRecap || "",
+          cyclingGuide: prevHero.cyclingGuide || "",
+          bonusTip: prevHero.bonusTip || "",
+          generatedBy: "one_click_plan",
+          generatedGoal: built.goalId,
+          generatedDurationMin: built.durationMin,
+          items: built.items,
+          stretchItems: built.stretchItems
+        };
+        state.extraTodayIds = [];
+        state.extraStretchIds = [];
+        state.todayCardIndex = 0;
+        state.stretchCardIndex = 0;
+    
+        const syncUncompletedSets = (specList, isStretchList) => {
+          for (const spec of specList) {
+            if (!spec || !spec.id) continue;
+            const existing = state.records[spec.id];
+            const hasDone = Boolean(
+              existing &&
+              (existing.isCompleted || (Array.isArray(existing.sets) && existing.sets.some(s => s && s.done)))
+            );
+            if (hasDone) continue;
+            const nSets = Math.max(1, Number(spec.sets) || (isStretchList ? 2 : 3));
+            const reps = spec.reps || (isStretchList ? "45초" : "10회");
+            const wKg = isStretchList ? 0 : (typeof spec.weightKg === "number" ? spec.weightKg : 0);
+            const pref = (existing && existing.preference) || null;
+            const prefNote = (existing && existing.preferenceNote) || "";
+            state.records[spec.id] = {
+              sets: Array.from({ length: nSets }, () => ({ weightKg: wKg, reps, done: false })),
+              isCompleted: false,
+              skipped: false,
+              rpe: null,
+              preference: pref,
+              preferenceNote: prefNote,
+              lastUpdatedDate: ""
+            };
+          }
+        };
+        syncUncompletedSets(built.items, false);
+        syncUncompletedSets(built.stretchItems, true);
+    
+        markUserInteractedToday(todayStr);
+        persistState();
+        return { ...built, isRetap };
+      }
+    
+      function restoreHomePlanUndo() {
+        const todayStr = getWorkoutDateStr();
+        const bak = state.homePlanUndoBackup;
+        if (!bak || bak.date !== todayStr) return false;
+        state.todayRoutine = bak.todayRoutine ? JSON.parse(JSON.stringify(bak.todayRoutine)) : null;
+        state.extraTodayIds = Array.isArray(bak.extraTodayIds) ? bak.extraTodayIds.slice() : [];
+        state.extraStretchIds = Array.isArray(bak.extraStretchIds) ? bak.extraStretchIds.slice() : [];
+        state.homePlanUndoBackup = null;
+        state.homePlanShuffleCount = 0;
+        state.todayCardIndex = 0;
+        state.stretchCardIndex = 0;
+        markUserInteractedToday(todayStr);
+        persistState();
+        return true;
+      }
+    
       const issueReports = createIssueReportStore(storage);
     
       // Run rollover check immediately upon store creation
@@ -11495,6 +12172,9 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         clearPendingSync,
         setBodyCondition,
         setNextDayPlan,
+        setHomePlanDuration,
+        applyHomeGoalPlan,
+        restoreHomePlanUndo,
         setManualRidingLog,
         clearManualRidingLog,
         syncDislikedList,
@@ -15796,6 +16476,8 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     const { getKoreanDateTitle, getWorkoutDateStr } = __req("js/date.mjs");
     const { hasRideMateBridge, openRideMateFromApp } = __req("js/bridge.mjs");
     const { findPainAlertAlternative, getTrainingProfile, renderExerciseThumbHtml, escHtml } = __req("js/data.mjs");
+    const { HOME_PLAN_GOALS, HOME_PLAN_DURATIONS } = __req("js/homePlanEngine.mjs");
+    const { showActionToast } = __req("js/ui/toast.mjs");
     
     let editOrderMode = false;
     const escDashHtml = escHtml;
@@ -15839,6 +16521,12 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           : (hero.estimatedMinutes || 30);
         if (timeEl) timeEl.textContent = `⏱️ 약 ${estMins}분`;
         if (badgeEl) badgeEl.textContent = `⭐ ${hero.mode === "gym" ? "헬스장 머신" : "홈트레이닝"} · ${hero.date || state.sessionDate}`;
+      } else {
+        if (titleEl) titleEl.textContent = "오늘의 추천 루틴";
+        if (noteEl) noteEl.textContent = "※ 오늘 컨디션에 맞춘 기본 홈트 루틴입니다. 위 원클릭 플랜으로 바로 재구성할 수 있습니다.";
+        const estMins = typeof store.getStrengthEstimatedMinutes === "function" ? store.getStrengthEstimatedMinutes() : 30;
+        if (timeEl) timeEl.textContent = `⏱️ 약 ${estMins}분`;
+        if (badgeEl) badgeEl.textContent = `⭐ 홈트레이닝 · ${state.sessionDate || getWorkoutDateStr()}`;
       }
     
       // Workout Extra Banner (from Drive workout_extra_YYYY-MM-DD.json if present)
@@ -15873,6 +16561,97 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         } else {
           extraBox.classList.add("hidden");
         }
+      }
+    
+      // One-Click Goal-Based Home Workout Plan Bar (v14.11)
+      const planBar = document.getElementById("dashHomePlanBar");
+      if (planBar && typeof store.applyHomeGoalPlan === "function") {
+        const curDur = [15, 30, 45].includes(Number(state.homePlanDurationMin)) ? Number(state.homePlanDurationMin) : 30;
+        const activeGoalId = hero && hero.generatedBy === "one_click_plan" ? hero.generatedGoal : null;
+        const hasUndo = Boolean(state.homePlanUndoBackup && state.homePlanUndoBackup.date === state.sessionDate);
+        const activeGoalObj = activeGoalId ? HOME_PLAN_GOALS.find(g => g.id === activeGoalId) : null;
+    
+        planBar.innerHTML = `
+          <div class="home-plan-top">
+            <span class="home-plan-label">⚡ 원클릭 홈트 플랜</span>
+            <div class="home-plan-dur-group" role="group" aria-label="운동 시간 선택">
+              ${HOME_PLAN_DURATIONS.map(d => `
+                <button type="button" class="btn-tap home-plan-dur-btn${curDur === d ? " active" : ""}" data-plan-dur="${d}" aria-pressed="${curDur === d ? "true" : "false"}">${d}분</button>
+              `).join("")}
+            </div>
+          </div>
+          <div class="home-plan-goal-grid">
+            ${HOME_PLAN_GOALS.map(g => {
+              const isAct = activeGoalId === g.id;
+              return `<button type="button" class="btn-tap home-plan-goal-btn${isAct ? " active" : ""}" data-plan-goal="${g.id}" aria-pressed="${isAct ? "true" : "false"}" title="${escDashHtml(g.desc)}">${g.icon} ${escDashHtml(g.label)}${isAct ? `<span class="home-plan-shuffle">🎲</span>` : ""}</button>`;
+            }).join("")}
+          </div>
+          ${
+            hasUndo
+              ? `
+            <div class="home-plan-status-row">
+              <span class="home-plan-status-text">${activeGoalObj ? `${activeGoalObj.icon} ${escDashHtml(activeGoalObj.label)} · ${curDur}분 (재클릭=새 조합)` : "커스텀 플랜 적용됨"}</span>
+              <button type="button" id="dashPlanUndoBtn" class="btn-tap home-plan-undo-btn">↩ 이전 루틴 복구</button>
+            </div>
+          `
+              : ""
+          }
+        `;
+    
+        planBar.querySelectorAll("[data-plan-dur]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const nextDur = Number(btn.dataset.planDur);
+            if (typeof store.setHomePlanDuration === "function") store.setHomePlanDuration(nextDur);
+            // If a one-click goal plan is already active, immediately re-scale duration while keeping completed items
+            if (activeGoalId) {
+              const res = store.applyHomeGoalPlan(activeGoalId, nextDur);
+              if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
+              if (sync) sync.scheduleAutoPush(300);
+              if (onRenderAll) onRenderAll();
+              showActionToast(`${res.goalIcon} ${res.goalLabel} ${res.durationMin}분으로 조정됨`, "되돌리기", () => {
+                if (store.restoreHomePlanUndo()) {
+                  if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
+                  if (sync) sync.scheduleAutoPush(300);
+                  if (onRenderAll) onRenderAll();
+                  showToast("↩ 이전 루틴으로 복구되었습니다.");
+                }
+              });
+            } else {
+              renderDashboard({ store, sync, onRenderAll, onSelectExercise, showToast });
+            }
+          });
+        });
+    
+        planBar.querySelectorAll("[data-plan-goal]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const goalId = btn.dataset.planGoal;
+            const res = store.applyHomeGoalPlan(goalId, curDur);
+            if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
+            if (sync) sync.scheduleAutoPush(300);
+            if (onRenderAll) onRenderAll();
+            const extraNote = res.keptStrengthCount > 0 ? ` · 완료 ${res.keptStrengthCount}종목 유지` : "";
+            const msg = res.isRetap
+              ? `🎲 ${res.goalIcon} ${res.goalLabel} ${res.durationMin}분 새 조합 적용${extraNote}`
+              : `${res.goalIcon} ${res.goalLabel} ${res.durationMin}분 플랜 생성 완료${extraNote}`;
+            showActionToast(msg, "되돌리기", () => {
+              if (store.restoreHomePlanUndo()) {
+                if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
+                if (sync) sync.scheduleAutoPush(300);
+                if (onRenderAll) onRenderAll();
+                showToast("↩ 이전 루틴으로 복구되었습니다.");
+              }
+            });
+          });
+        });
+    
+        document.getElementById("dashPlanUndoBtn")?.addEventListener("click", () => {
+          if (store.restoreHomePlanUndo()) {
+            if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
+            if (sync) sync.scheduleAutoPush(300);
+            if (onRenderAll) onRenderAll();
+            showToast("↩ 이전 루틴으로 복구되었습니다.");
+          }
+        });
       }
     
       // Today AI Briefing Card (yesterdayRecap / cyclingGuide / bonusTip)
