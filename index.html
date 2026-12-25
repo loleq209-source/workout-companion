@@ -7805,7 +7805,56 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     }
     
     __exp.unlockWebAudio = unlockWebAudio;
+    function hasRideMateBridge() {
+      return hasAndroidBridge() && typeof window.AndroidBridge.openRideMate === "function";
+    }
+
+    function buildRideMateIndoorUri(cyclingGuideText) {
+      const raw = String(cyclingGuideText || "").trim();
+      if (!raw) return "ridemate://indoor";
+      const lower = raw.toLowerCase();
+      const durMatch = raw.match(/(?:총\s*)?(\d{1,3})\s*(?:~\s*\d{1,3}\s*)?분/);
+      let mins = durMatch ? Number(durMatch[1]) : 0;
+      if (!Number.isFinite(mins) || mins <= 0) {
+        if (lower.includes("인터벌") || lower.includes("vo2") || lower.includes("hiit")) mins = 20;
+        else if (raw.includes("회복") || raw.includes("리커버리")) mins = 25;
+        else if (raw.includes("z2") || raw.includes("지구력") || raw.includes("지방")) mins = 40;
+        else mins = 30;
+      }
+      mins = Math.max(10, Math.min(120, Math.round(mins)));
+      const snappedMin = mins <= 15 ? 10 : (mins >= 16 && mins <= 24 ? 20 : Math.round(mins / 10) * 10);
+      let goal = "FAT_BURN";
+      if (lower.includes("vo2") || lower.includes("hiit") || raw.includes("인터벌") || raw.includes("고강도")) goal = "VO2_MAX";
+      else if (lower.includes("threshold") || raw.includes("역치")) goal = "THRESHOLD";
+      else if (lower.includes("sweet") || lower.includes("sst") || raw.includes("스위트스팟")) goal = "SWEET_SPOT";
+      else if (raw.includes("회복") || raw.includes("리커버리") || raw.includes("z1")) goal = "RECOVERY";
+      else if (raw.includes("지방") || lower.includes("fat")) goal = "FAT_BURN";
+      else if (raw.includes("z2") || raw.includes("유산소") || raw.includes("지구력")) goal = "ENDURANCE";
+      return `ridemate://indoor?mode=workout&goal=${encodeURIComponent(goal)}&minutes=${encodeURIComponent(snappedMin)}&source=workout_companion`;
+    }
+
+    function openRideMateFromApp(cyclingGuideText) {
+      if (!hasRideMateBridge()) return false;
+      const uri = buildRideMateIndoorUri(cyclingGuideText);
+      let logJson = null;
+      try {
+        if (typeof store !== "undefined" && typeof store.buildWorkoutLogPayload === "function") {
+          const serialized = JSON.stringify(store.buildWorkoutLogPayload());
+          if (serialized && serialized.length <= 180000) logJson = serialized;
+        }
+      } catch (e) {}
+      try {
+        window.AndroidBridge.openRideMate(uri, logJson);
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
     __exp.hasAndroidBridge = hasAndroidBridge;
+    __exp.hasRideMateBridge = hasRideMateBridge;
+    __exp.buildRideMateIndoorUri = buildRideMateIndoorUri;
+    __exp.openRideMateFromApp = openRideMateFromApp;
     __exp.hasGasBridge = hasGasBridge;
     __exp.syncNativeSoundEnabled = syncNativeSoundEnabled;
     __exp.syncNativePowerSave = syncNativePowerSave;
@@ -14147,13 +14196,23 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           rows.push(`<div class="ai-briefing-row"><span class="ai-briefing-label">📌 전날 결산</span><span class="ai-briefing-val">${escDashHtml(hero.yesterdayRecap)}</span></div>`);
         }
         if (hero.cyclingGuide) {
-          rows.push(`<div class="ai-briefing-row"><span class="ai-briefing-label">🚴 오늘 라이딩 가이드</span><span class="ai-briefing-val">${escDashHtml(hero.cyclingGuide)}</span></div>`);
+          const canJumpRideMate = hasRideMateBridge();
+          const jumpBtn = canJumpRideMate
+            ? ` <button type="button" id="btnJumpRideMateGuide" style="margin-left:6px;padding:2px 8px;border-radius:6px;border:1px solid rgba(163,230,53,0.45);background:rgba(163,230,53,0.14);color:#bef264;font-size:10.5px;font-weight:700;cursor:pointer;vertical-align:middle;">🚴 RideMate 시작 ›</button>`
+            : "";
+          rows.push(`<div class="ai-briefing-row"><span class="ai-briefing-label">🚴 오늘 라이딩 가이드</span><span class="ai-briefing-val">${escDashHtml(hero.cyclingGuide)}${jumpBtn}</span></div>`);
         }
         if (hero.bonusTip) {
           rows.push(`<div class="ai-briefing-row"><span class="ai-briefing-label">💡 보조 팁</span><span class="ai-briefing-val">${escDashHtml(hero.bonusTip)}</span></div>`);
         }
         if (rows.length > 0) {
           briefingRows.innerHTML = rows.join("");
+          const jumpEl = document.getElementById("btnJumpRideMateGuide");
+          if (jumpEl) {
+            jumpEl.addEventListener("click", () => {
+              openRideMateFromApp(hero.cyclingGuide);
+            });
+          }
           briefingCard.classList.remove("hidden");
         } else {
           briefingRows.innerHTML = "";
@@ -16597,13 +16656,21 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
       const atlStr = m.cycling && m.cycling.atl != null ? m.cycling.atl.toFixed(1) : "--";
       const strengthAtlStr = m.strengthAtl7d != null ? m.strengthAtl7d.toFixed(1) : "0.0";
     
+      const rmIsLive = store.state.wellness && store.state.wellness.source === "ridemate-intent";
+      const rmLiveBadge = rmIsLive ? "RideMate 실시간" : "RideMate 연동";
+      const rmJumpChip = hasRideMateBridge()
+        ? `<button type="button" id="btnJumpRideMateMetrics" style="padding:2px 7px;border-radius:6px;border:1px solid rgba(163,230,53,0.45);background:rgba(163,230,53,0.12);color:#bef264;font-size:10px;font-weight:700;cursor:pointer;">🚴 RideMate ›</button>`
+        : `<span class="badge badge-muted" style="font-size:10px; font-family:monospace; background:rgba(255,255,255,0.06);">${rmLiveBadge}</span>`;
       container1.innerHTML = `
         <div class="row-between">
           <div style="display:flex; align-items:center; gap:6px;">
             <span style="font-size:15px;">⚡</span>
             <strong style="color:#ffffff; font-size:13.5px; font-weight:800;">통합 컨디션 & 피로도</strong>
           </div>
-          <span class="badge badge-muted" style="font-size:10px; font-family:monospace; background:rgba(255,255,255,0.06);">RideMate 연동</span>
+          <div style="display:flex; align-items:center; gap:5px;">
+            ${rmIsLive ? `<span class="badge badge-muted" style="font-size:9.5px; font-family:monospace; color:#bef264; background:rgba(163,230,53,0.12);">실시간</span>` : ""}
+            ${rmJumpChip}
+          </div>
         </div>
     
         <div class="grid-3" style="margin-top:2px;">
@@ -16629,6 +16696,13 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           <span style="color:#ffffff; font-weight:700; font-family:monospace;">CTL ${ctlStr} · ATL ${atlStr} <span style="color:var(--text-muted); font-weight:400;">(근력 ATL ${strengthAtlStr})</span></span>
         </div>
       `;
+      const jumpMetricsBtn = document.getElementById("btnJumpRideMateMetrics");
+      if (jumpMetricsBtn) {
+        jumpMetricsBtn.addEventListener("click", () => {
+          const hero = store.state.todayRoutine;
+          openRideMateFromApp(hero && hero.cyclingGuide ? hero.cyclingGuide : "");
+        });
+      }
     
       const groups = [
         { key: "push", label: "상체 밀기", desc: "가슴·어깨·삼두" },
@@ -17232,12 +17306,47 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     }
     
     if (typeof window !== "undefined") {
+      window.onRideMateContext = function (rawJson) {
+        try {
+          const parsed = typeof rawJson === "string" ? JSON.parse(rawJson) : rawJson;
+          if (!parsed || typeof parsed !== "object" || Number(parsed.schemaVer) < 1) return;
+          const ctl = Number(parsed.ctl);
+          const atl = Number(parsed.atl);
+          const tsb = Number(parsed.tsb);
+          if (!Number.isFinite(ctl) && !Number.isFinite(atl) && !Number.isFinite(tsb)) return;
+          const prev = (store.state.wellness && typeof store.state.wellness === "object") ? store.state.wellness : {};
+          const incomingMs = Number(parsed.updatedAtMs) || Date.now();
+          const prevMs = Number(prev.updatedAtMs) || 0;
+          if (prevMs > 0 && incomingMs < prevMs) return;
+          store.state.wellness = Object.assign({}, prev, {
+            ctl: Number.isFinite(ctl) ? Number(ctl.toFixed(1)) : prev.ctl,
+            atl: Number.isFinite(atl) ? Number(atl.toFixed(1)) : prev.atl,
+            tsb: Number.isFinite(tsb) ? Number(tsb.toFixed(1)) : prev.tsb,
+            ftp: Number.isFinite(Number(parsed.ftpW)) && Number(parsed.ftpW) > 0 ? Math.round(Number(parsed.ftpW)) : prev.ftp,
+            restingHr: Number.isFinite(Number(parsed.restingHr)) && Number(parsed.restingHr) > 0 ? Math.round(Number(parsed.restingHr)) : prev.restingHr,
+            todayKm: Number.isFinite(Number(parsed.todayKm)) ? Number(parsed.todayKm) : prev.todayKm,
+            todayTss: Number.isFinite(Number(parsed.todayTss)) ? Math.round(Number(parsed.todayTss)) : prev.todayTss,
+            recent7dKm: Number.isFinite(Number(parsed.recent7dKm)) ? Number(parsed.recent7dKm) : prev.recent7dKm,
+            recent7dRides: Number.isFinite(Number(parsed.recent7dRides)) ? Math.round(Number(parsed.recent7dRides)) : prev.recent7dRides,
+            updatedAtMs: incomingMs,
+            source: "ridemate-intent"
+          });
+          store.persistState();
+          renderMetricsCards(store);
+        } catch (e) {}
+      };
       window.onNativeResume = triggerThrottledAutoSync;
       window.__workoutCompanionPersist = () => store.persistState();
       window.__workoutCompanionIsSyncInFlight = () => sync.isSyncInFlight();
     }
     
     document.addEventListener("DOMContentLoaded", () => {
+      try {
+        if (hasAndroidBridge() && typeof window.AndroidBridge.getRideMateContextJson === "function") {
+          const initialCtx = window.AndroidBridge.getRideMateContextJson();
+          if (initialCtx) window.onRideMateContext(initialCtx);
+        }
+      } catch (e) {}
       cardCtrl.initSwipeGesture();
       modals.bindModalEvents();
       uiHistory.attach();
