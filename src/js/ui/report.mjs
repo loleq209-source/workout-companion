@@ -5,6 +5,7 @@
  */
 import { buildTodayReportData, REGION_ELLIPSES } from "../muscleMap.mjs";
 import { resolveAssetBase } from "../data.mjs";
+import { hasRideMateBridge } from "../bridge.mjs";
 
 const LEVEL_OPACITY = {
   primary: 0.85,
@@ -157,5 +158,12 @@ export function renderCompletionReportModal(store) {
     <button id="reportOpenExtraBtn" type="button" class="btn-tap report-extra-cta-btn">
       ⚡ 에너지가 남았다면? 추가운동 추천받기
     </button>
+    ${
+      hasRideMateBridge()
+        ? `<button id="reportOpenRideMateBtn" type="button" class="btn-tap btn-secondary" style="height:40px; width:100%; border-color:rgba(163,230,53,0.45); background:rgba(163,230,53,0.12); color:#bef264; font-size:12.5px; font-weight:800;">
+             🚴 RideMate에서 쿨다운/연계 라이딩
+           </button>`
+        : ""
+    }
   `;
 }

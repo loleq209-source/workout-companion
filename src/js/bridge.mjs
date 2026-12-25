@@ -269,3 +269,58 @@ export function triggerCompletionFeedback(soundEnabled = true) {
 export function triggerRestCompletionFeedback(soundEnabled = true) {
   playRestCompleteSound(soundEnabled);
 }
+
+export function hasRideMateBridge() {
+  return hasAndroidBridge() && typeof window.AndroidBridge.openRideMate === "function";
+}
+
+export function buildRideMateIndoorUri(cyclingGuideText) {
+  const raw = String(cyclingGuideText || "").trim();
+  if (!raw) return "ridemate://indoor";
+  const lower = raw.toLowerCase();
+  const durMatch = raw.match(/(?:총\s*)?(\d{1,3})\s*(?:~\s*\d{1,3}\s*)?분/);
+  let mins = durMatch ? Number(durMatch[1]) : 0;
+  if (!Number.isFinite(mins) || mins <= 0) {
+    if (lower.includes("인터벌") || lower.includes("vo2") || lower.includes("hiit")) mins = 20;
+    else if (raw.includes("회복") || raw.includes("리커버리")) mins = 25;
+    else if (lower.includes("z2") || raw.includes("지구력") || raw.includes("지방")) mins = 40;
+    else mins = 30;
+  }
+  mins = Math.max(10, Math.min(120, Math.round(mins)));
+  const snappedMin = mins <= 15 ? 10 : (mins >= 16 && mins <= 24 ? 20 : Math.round(mins / 10) * 10);
+  let goal = "FAT_BURN";
+  if (lower.includes("vo2") || lower.includes("hiit") || raw.includes("인터벌") || raw.includes("고강도")) goal = "VO2_MAX";
+  else if (lower.includes("threshold") || raw.includes("역치")) goal = "THRESHOLD";
+  else if (lower.includes("sweet") || lower.includes("sst") || raw.includes("스위트스팟")) goal = "SWEET_SPOT";
+  else if (raw.includes("회복") || raw.includes("리커버리") || lower.includes("z1")) goal = "RECOVERY";
+  else if (raw.includes("지방") || lower.includes("fat")) goal = "FAT_BURN";
+  else if (lower.includes("z2") || raw.includes("유산소") || raw.includes("지구력")) goal = "ENDURANCE";
+  return `ridemate://indoor?mode=workout&goal=${encodeURIComponent(goal)}&minutes=${encodeURIComponent(snappedMin)}&source=workout_companion`;
+}
+
+export function openRideMateFromApp(cyclingGuideText, storeRef) {
+  if (!hasRideMateBridge()) return false;
+  const uri = buildRideMateIndoorUri(cyclingGuideText);
+  let logJson = null;
+  try {
+    let payload = null;
+    if (storeRef && typeof storeRef.buildWorkoutLogPayload === "function") {
+      payload = storeRef.buildWorkoutLogPayload();
+    } else if (typeof window !== "undefined" && typeof window.__workoutCompanionBuildLog === "function") {
+      payload = window.__workoutCompanionBuildLog();
+    }
+    if (payload) {
+      const serialized = JSON.stringify(payload);
+      const byteLen = typeof TextEncoder !== "undefined"
+        ? new TextEncoder().encode(serialized).length
+        : serialized.length * 2;
+      if (serialized && byteLen <= 200000) logJson = serialized;
+    }
+  } catch (e) {}
+  try {
+    window.AndroidBridge.openRideMate(uri, logJson);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}

@@ -5,9 +5,9 @@ import { createStore } from "./store.mjs";
 import { EXERCISES, getGuideMedia, resolveExerciseId } from "./data.mjs";
 import { getWorkoutDateStr } from "./date.mjs";
 import { createTimerController, createWorkTimerController } from "./timer.mjs";
-import { createSyncService } from "./sync.mjs";
+import { createSyncService, buildWorkoutLogPayload } from "./sync.mjs";
 import { createUiHistory } from "./uiHistory.mjs";
-import { hasGasBridge, syncNativeSoundEnabled, playTapSound, unlockWebAudio } from "./bridge.mjs";
+import { hasAndroidBridge, hasGasBridge, syncNativeSoundEnabled, playTapSound, unlockWebAudio } from "./bridge.mjs";
 import { createPowerSaveController } from "./powerSave.mjs";
 import { showToast, updateSyncBadge, setSyncStatusMsg } from "./ui/toast.mjs";
 import { createModalController } from "./ui/modals.mjs";
@@ -275,12 +275,48 @@ function triggerThrottledAutoSync() {
 }
 
 if (typeof window !== "undefined") {
+  window.onRideMateContext = function (rawJson) {
+    try {
+      const parsed = typeof rawJson === "string" ? JSON.parse(rawJson) : rawJson;
+      if (!parsed || typeof parsed !== "object" || Number(parsed.schemaVer) < 1) return;
+      const ctl = Number(parsed.ctl);
+      const atl = Number(parsed.atl);
+      const tsb = Number(parsed.tsb);
+      if (!Number.isFinite(ctl) && !Number.isFinite(atl) && !Number.isFinite(tsb)) return;
+      const prev = (store.state.wellness && typeof store.state.wellness === "object") ? store.state.wellness : {};
+      const incomingMs = Number(parsed.updatedAtMs) || Date.now();
+      const prevMs = Number(prev.updatedAtMs) || 0;
+      if (prevMs > 0 && incomingMs < prevMs) return;
+      store.state.wellness = Object.assign({}, prev, {
+        ctl: Number.isFinite(ctl) ? Number(ctl.toFixed(1)) : prev.ctl,
+        atl: Number.isFinite(atl) ? Number(atl.toFixed(1)) : prev.atl,
+        tsb: Number.isFinite(tsb) ? Number(tsb.toFixed(1)) : prev.tsb,
+        ftp: Number.isFinite(Number(parsed.ftpW)) && Number(parsed.ftpW) > 0 ? Math.round(Number(parsed.ftpW)) : prev.ftp,
+        restingHr: Number.isFinite(Number(parsed.restingHr)) && Number(parsed.restingHr) > 0 ? Math.round(Number(parsed.restingHr)) : prev.restingHr,
+        todayKm: Number.isFinite(Number(parsed.todayKm)) ? Number(parsed.todayKm) : prev.todayKm,
+        todayTss: Number.isFinite(Number(parsed.todayTss)) ? Math.round(Number(parsed.todayTss)) : prev.todayTss,
+        recent7dKm: Number.isFinite(Number(parsed.recent7dKm)) ? Number(parsed.recent7dKm) : prev.recent7dKm,
+        recent7dRides: Number.isFinite(Number(parsed.recent7dRides)) ? Math.round(Number(parsed.recent7dRides)) : prev.recent7dRides,
+        updatedAtMs: incomingMs,
+        source: "ridemate-intent"
+      });
+      store.persistState();
+      renderMetricsCards(store);
+    } catch (e) {}
+  };
   window.onNativeResume = triggerThrottledAutoSync;
   window.__workoutCompanionPersist = () => store.persistState();
   window.__workoutCompanionIsSyncInFlight = () => sync.isSyncInFlight();
+  window.__workoutCompanionBuildLog = () => buildWorkoutLogPayload(store);
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  try {
+    if (hasAndroidBridge() && typeof window.AndroidBridge.getRideMateContextJson === "function") {
+      const initialCtx = window.AndroidBridge.getRideMateContextJson();
+      if (initialCtx) window.onRideMateContext(initialCtx);
+    }
+  } catch (e) {}
   cardCtrl.initSwipeGesture();
   modals.bindModalEvents();
   uiHistory.attach();

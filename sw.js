@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v14.6"; // RideMate bidirectional deep-link & live wellness bridge
+const CACHE_NAME = "workout-companion-v14.7"; // 93-exercise visual/text audit, prone Y-T-W 4-cut regen, src RideMate backport, UI sizing polish
 const STATIC_ASSETS = [
   "./",
   "./index.html",

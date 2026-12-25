@@ -2,6 +2,7 @@
  * Tab 3: RideMate Integrated Condition & Fatigue Cards, Streak/Calendar/PR Analytics,
  * Sound & Timer Settings, and Expandable Session History.
  */
+import { hasRideMateBridge, openRideMateFromApp } from "../bridge.mjs";
 import { calculateWorkoutMetrics, computeSessionStss, computeHistoryAnalytics } from "../metrics.mjs";
 import { getAllExercises, isWarmupOrStretch } from "../data.mjs";
 import { formatLocalTimeHHMM, getWorkoutDateStr, addDaysLocal } from "../date.mjs";
@@ -219,13 +220,21 @@ export function renderMetricsCards(store) {
   const atlStr = m.cycling && m.cycling.atl != null ? m.cycling.atl.toFixed(1) : "--";
   const strengthAtlStr = m.strengthAtl7d != null ? m.strengthAtl7d.toFixed(1) : "0.0";
 
+  const rmIsLive = store.state.wellness && store.state.wellness.source === "ridemate-intent";
+  const rmLiveBadge = rmIsLive ? "RideMate 실시간" : "RideMate 연동";
+  const rmJumpChip = hasRideMateBridge()
+    ? `<button type="button" id="btnJumpRideMateMetrics" style="padding:2px 7px;border-radius:6px;border:1px solid rgba(163,230,53,0.45);background:rgba(163,230,53,0.12);color:#bef264;font-size:10px;font-weight:700;cursor:pointer;">🚴 RideMate ›</button>`
+    : `<span class="badge badge-muted" style="font-size:10px; font-family:monospace; background:rgba(255,255,255,0.06);">${rmLiveBadge}</span>`;
   container1.innerHTML = `
     <div class="row-between">
       <div style="display:flex; align-items:center; gap:6px;">
         <span style="font-size:15px;">⚡</span>
         <strong style="color:#ffffff; font-size:13.5px; font-weight:800;">통합 컨디션 & 피로도</strong>
       </div>
-      <span class="badge badge-muted" style="font-size:10px; font-family:monospace; background:rgba(255,255,255,0.06);">RideMate 연동</span>
+      <div style="display:flex; align-items:center; gap:5px;">
+        ${rmIsLive ? `<span class="badge badge-muted" style="font-size:9.5px; font-family:monospace; color:#bef264; background:rgba(163,230,53,0.12);">실시간</span>` : ""}
+        ${rmJumpChip}
+      </div>
     </div>
 
     <div class="grid-3" style="margin-top:2px;">
@@ -251,6 +260,13 @@ export function renderMetricsCards(store) {
       <span style="color:#ffffff; font-weight:700; font-family:monospace;">CTL ${ctlStr} · ATL ${atlStr} <span style="color:var(--text-muted); font-weight:400;">(근력 ATL ${strengthAtlStr})</span></span>
     </div>
   `;
+  const jumpMetricsBtn = document.getElementById("btnJumpRideMateMetrics");
+  if (jumpMetricsBtn) {
+    jumpMetricsBtn.addEventListener("click", () => {
+      const hero = store.state.todayRoutine;
+      openRideMateFromApp(hero && hero.cyclingGuide ? hero.cyclingGuide : "", store);
+    });
+  }
 
   const groups = [
     { key: "push", label: "상체 밀기", desc: "가슴·어깨·삼두" },

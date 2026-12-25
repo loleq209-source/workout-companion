@@ -2,6 +2,7 @@
  * Tab 1 — Screen 1: Today Mission Dashboard Renderer.
  */
 import { getKoreanDateTitle, getWorkoutDateStr } from "../date.mjs";
+import { hasRideMateBridge, openRideMateFromApp } from "../bridge.mjs";
 import { findPainAlertAlternative, getTrainingProfile, renderExerciseThumbHtml, escHtml } from "../data.mjs";
 
 let editOrderMode = false;
@@ -52,8 +53,30 @@ export function renderDashboard({ store, sync, onRenderAll, onSelectExercise, sh
   const extraBox = document.getElementById("dashExtraNotice");
   if (extraBox) {
     const extra = state.workoutExtra;
-    if (extra && (extra.summary || extra.title || extra.note)) {
-      extraBox.textContent = `🚲 추가 활동 반영: ${extra.title || extra.summary || extra.note}`;
+    const extraDate = extra && typeof extra.date === "string" ? extra.date.trim() : "";
+    const isCurrentDate = !extraDate || extraDate === String(state.sessionDate || "").trim();
+    let extraText = "";
+    if (extra && isCurrentDate) {
+      if (typeof extra.title === "string" && extra.title.trim()) {
+        extraText = extra.title.trim();
+      } else if (typeof extra.summary === "string" && extra.summary.trim()) {
+        extraText = extra.summary.trim();
+      } else if (extra.summary && typeof extra.summary === "object") {
+        const s = extra.summary;
+        const parts = [];
+        if (Number.isFinite(Number(s.completedExercises)) && Number.isFinite(Number(s.totalExercises))) {
+          parts.push(`${s.completedExercises}/${s.totalExercises}종목`);
+        }
+        if (Number.isFinite(Number(s.completedSets)) && Number.isFinite(Number(s.totalSets))) {
+          parts.push(`${s.completedSets}/${s.totalSets}세트`);
+        }
+        extraText = parts.length > 0 ? parts.join(" · ") : (typeof extra.routineTitle === "string" ? extra.routineTitle.trim() : "");
+      } else if (typeof extra.note === "string" && extra.note.trim()) {
+        extraText = extra.note.trim();
+      }
+    }
+    if (extraText) {
+      extraBox.textContent = `🚲 추가 활동 반영: ${extraText}`;
       extraBox.classList.remove("hidden");
     } else {
       extraBox.classList.add("hidden");
@@ -69,13 +92,23 @@ export function renderDashboard({ store, sync, onRenderAll, onSelectExercise, sh
       rows.push(`<div class="ai-briefing-row"><span class="ai-briefing-label">📌 전날 결산</span><span class="ai-briefing-val">${escDashHtml(hero.yesterdayRecap)}</span></div>`);
     }
     if (hero.cyclingGuide) {
-      rows.push(`<div class="ai-briefing-row"><span class="ai-briefing-label">🚴 오늘 라이딩 가이드</span><span class="ai-briefing-val">${escDashHtml(hero.cyclingGuide)}</span></div>`);
+      const canJumpRideMate = hasRideMateBridge();
+      const jumpBtn = canJumpRideMate
+        ? ` <button type="button" id="btnJumpRideMateGuide" style="margin-left:6px;padding:2px 8px;border-radius:6px;border:1px solid rgba(163,230,53,0.45);background:rgba(163,230,53,0.14);color:#bef264;font-size:10.5px;font-weight:700;cursor:pointer;vertical-align:middle;">🚴 RideMate 시작 ›</button>`
+        : "";
+      rows.push(`<div class="ai-briefing-row"><span class="ai-briefing-label">🚴 오늘 라이딩 가이드</span><span class="ai-briefing-val">${escDashHtml(hero.cyclingGuide)}${jumpBtn}</span></div>`);
     }
     if (hero.bonusTip) {
       rows.push(`<div class="ai-briefing-row"><span class="ai-briefing-label">💡 보조 팁</span><span class="ai-briefing-val">${escDashHtml(hero.bonusTip)}</span></div>`);
     }
     if (rows.length > 0) {
       briefingRows.innerHTML = rows.join("");
+      const jumpEl = document.getElementById("btnJumpRideMateGuide");
+      if (jumpEl) {
+        jumpEl.addEventListener("click", () => {
+          openRideMateFromApp(hero.cyclingGuide, store);
+        });
+      }
       briefingCard.classList.remove("hidden");
     } else {
       briefingRows.innerHTML = "";

@@ -26,7 +26,7 @@ import { mapExerciseToMuscleRegions, buildTodayReportData, MUSCLE_REGIONS, BODY_
 import { getSwapCandidates, pickModeConversionTarget, HOME_TO_GYM_MAP, GYM_TO_HOME_MAP } from "../src/js/swapEngine.mjs";
 import { getVolumePresetsForExercise, recommendExtraExercises, recommendExercisesByMuscleRegion } from "../src/js/recommendEngine.mjs";
 import { createUiHistory } from "../src/js/uiHistory.mjs";
-import { playTapSound, triggerNativeHaptic, playCountdownBeep, triggerCompletionFeedback, playRestCompleteSound, triggerRestCompletionFeedback, syncNativeSoundEnabled, syncNativePowerSave, syncNativeScreenDim } from "../src/js/bridge.mjs";
+import { playTapSound, triggerNativeHaptic, playCountdownBeep, triggerCompletionFeedback, playRestCompleteSound, triggerRestCompletionFeedback, syncNativeSoundEnabled, syncNativePowerSave, syncNativeScreenDim, buildRideMateIndoorUri } from "../src/js/bridge.mjs";
 import { evaluateShouldKeepScreenOn, evaluatePowerSaveStage, IDLE_BLACKOUT_PRESETS, DEFAULT_TIMER_ZOMBIE_CAP_MS, createPowerSaveController } from "../src/js/powerSave.mjs";
 
 function makeMemoryStorage(initial = null) {
@@ -2812,7 +2812,7 @@ test("v14.0 Dedicated Stretch tab separation, care fallback rotation, scoped mut
   assert.ok(tpl.includes('id="tabStretch"'));
   assert.ok(tpl.indexOf("navTodayBtn") < tpl.indexOf("navStretchBtn"));
   assert.ok(tpl.indexOf("navStretchBtn") < tpl.indexOf("navCatalogBtn"));
-  assert.ok(swSrc.includes("workout-companion-v14.3"));
+  assert.ok(swSrc.includes("workout-companion-v14.7"));
 
   const audited15 = [
     "home_pike_pushup", "home_kb_press", "home_core_twist", "home_dips",
@@ -2974,7 +2974,61 @@ test("v14.3 audit remediation: escaping, P0 sync guards, cross-scope safety, Cod
     assert.ok(!mainKt.includes('host.contains("loleq209-source.github.io")'));
     assert.ok(mainKt.includes("window.__workoutCompanionIsSyncInFlight"));
     assert.ok(mainKt.includes("playedNativeChime"));
-    assert.ok(mainKt.includes("WorkoutCompanionApp/3.19"));
+    assert.ok(mainKt.includes("WorkoutCompanionApp/3.21"));
+    assert.ok(mainKt.includes("getRideMateContextJson"));
+    assert.ok(mainKt.includes("openRideMate"));
     assert.ok(!mainKt.includes("MotionEvent.ACTION_MOVE"));
   }
+});
+
+test("v14.7 audit & RideMate schemaVer=1 contract: src backport, report CTA, zero stale painAlternatives & Y-T-W alignment", () => {
+  // 1. RideMate buildRideMateIndoorUri rules (case-insensitive z1/z2, 10-min snap, priority)
+  assert.equal(
+    buildRideMateIndoorUri("Z2 지구력 40분"),
+    "ridemate://indoor?mode=workout&goal=ENDURANCE&minutes=40&source=workout_companion"
+  );
+  assert.equal(
+    buildRideMateIndoorUri("z1 회복 18분"),
+    "ridemate://indoor?mode=workout&goal=RECOVERY&minutes=20&source=workout_companion"
+  );
+  assert.equal(
+    buildRideMateIndoorUri("인터벌(VO2) 18분"),
+    "ridemate://indoor?mode=workout&goal=VO2_MAX&minutes=20&source=workout_companion"
+  );
+  assert.equal(
+    buildRideMateIndoorUri("스위트스팟(SST) 35분"),
+    "ridemate://indoor?mode=workout&goal=SWEET_SPOT&minutes=40&source=workout_companion"
+  );
+  assert.equal(
+    buildRideMateIndoorUri("역치(Threshold) 25분"),
+    "ridemate://indoor?mode=workout&goal=THRESHOLD&minutes=30&source=workout_companion"
+  );
+
+  // 2. Zero stale painAlternatives altName entries vs live EXERCISES catalog
+  const nameMap = Object.fromEntries(EXERCISES.map(e => [e.id, e.name]));
+  const db = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../data/exercises_enriched_34.json"), "utf8")).exercises;
+  for (const [eid, ex] of Object.entries(db)) {
+    for (const a of (ex.painAlternatives || [])) {
+      assert.equal(nameMap[a.altId], a.altName, `Stale altName on ${eid} -> ${a.altId}`);
+    }
+  }
+
+  // 3. Key v14.7 content fixes preserved
+  assert.ok(db.home_prone_ytw.phases[1].title.includes("Y자"));
+  assert.ok(db.home_prone_ytw.phases[2].title.includes("T자"));
+  assert.ok(db.home_prone_ytw.phases[3].title.includes("W자"));
+  assert.ok(!db.home_kb_press.phases[0].title.includes("더블 랙"));
+  assert.equal(db.gym_inner_thigh.tempo, "1-2-2");
+
+  // 4. src/ backport + reportModal RideMate CTA present in source modules
+  const dashSrc = fs.readFileSync(path.resolve(__dirname, "../src/js/ui/dashboard.mjs"), "utf8");
+  const syncTabSrc = fs.readFileSync(path.resolve(__dirname, "../src/js/ui/syncTab.mjs"), "utf8");
+  const reportSrc = fs.readFileSync(path.resolve(__dirname, "../src/js/ui/report.mjs"), "utf8");
+  const mainSrc = fs.readFileSync(path.resolve(__dirname, "../src/js/main.mjs"), "utf8");
+  assert.ok(dashSrc.includes("btnJumpRideMateGuide"));
+  assert.ok(dashSrc.includes("extra.summary && typeof extra.summary === \"object\""));
+  assert.ok(syncTabSrc.includes("btnJumpRideMateMetrics"));
+  assert.ok(reportSrc.includes("reportOpenRideMateBtn"));
+  assert.ok(mainSrc.includes("window.onRideMateContext"));
+  assert.ok(mainSrc.includes("window.__workoutCompanionBuildLog"));
 });

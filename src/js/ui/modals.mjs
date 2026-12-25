@@ -5,7 +5,8 @@ import { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, parseTimedSeconds, isBil
 import { getTodayStr, getWorkoutDateStr } from "../date.mjs";
 import { getSwapCandidates } from "../swapEngine.mjs";
 import { EXTRA_MODES, getVolumePresetsForExercise, recommendExtraExercises, recommendExercisesByMuscleRegion } from "../recommendEngine.mjs";
-import { MUSCLE_REGIONS, BODY_MAP_PICKER_ORDER, REGION_ELLIPSES } from "../muscleMap.mjs";
+import { MUSCLE_REGIONS, BODY_MAP_PICKER_ORDER, REGION_ELLIPSES, buildTodayReportData } from "../muscleMap.mjs";
+import { openRideMateFromApp } from "../bridge.mjs";
 import { renderCompletionReportModal } from "./report.mjs";
 import {
   renderFlagButtonHtml,
@@ -1260,6 +1261,14 @@ export function createModalController({ store, sync, timerCtrl = null, workTimer
       } else if (e.target.closest("#reportOpenExtraBtn")) {
         document.getElementById("reportModal")?.classList.add("hidden");
         openQuickAddModal(null, { replaceLayer: "reportModal" });
+      } else if (e.target.closest("#reportOpenRideMateBtn")) {
+        const rep = buildTodayReportData(store);
+        const legsHeavy = Boolean(
+          rep && rep.strengthBreakdown && rep.strengthBreakdown.some(r => r.level === "primary" && ["quads_hip", "glutes", "hamstrings", "calves"].includes(r.regionId))
+        );
+        const hero = store.state.todayRoutine;
+        const guideText = (hero && hero.cyclingGuide) || (legsHeavy ? "Z1 회복 20분" : "Z2 지구력 30분");
+        openRideMateFromApp(guideText, store);
       }
     });
 
