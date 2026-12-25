@@ -7833,13 +7833,13 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
       return `ridemate://indoor?mode=workout&goal=${encodeURIComponent(goal)}&minutes=${encodeURIComponent(snappedMin)}&source=workout_companion`;
     }
 
-    function openRideMateFromApp(cyclingGuideText) {
+    function openRideMateFromApp(cyclingGuideText, storeRef) {
       if (!hasRideMateBridge()) return false;
       const uri = buildRideMateIndoorUri(cyclingGuideText);
       let logJson = null;
       try {
-        if (typeof store !== "undefined" && typeof store.buildWorkoutLogPayload === "function") {
-          const serialized = JSON.stringify(store.buildWorkoutLogPayload());
+        if (storeRef && typeof storeRef.buildWorkoutLogPayload === "function") {
+          const serialized = JSON.stringify(storeRef.buildWorkoutLogPayload());
           if (serialized && serialized.length <= 180000) logJson = serialized;
         }
       } catch (e) {}
@@ -14107,6 +14107,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
      * Tab 1 — Screen 1: Today Mission Dashboard Renderer.
      */
     const { getKoreanDateTitle, getWorkoutDateStr } = __req("js/date.mjs");
+    const { hasRideMateBridge, openRideMateFromApp } = __req("js/bridge.mjs");
     const { findPainAlertAlternative, getTrainingProfile, renderExerciseThumbHtml, escHtml } = __req("js/data.mjs");
     
     let editOrderMode = false;
@@ -14210,7 +14211,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           const jumpEl = document.getElementById("btnJumpRideMateGuide");
           if (jumpEl) {
             jumpEl.addEventListener("click", () => {
-              openRideMateFromApp(hero.cyclingGuide);
+              openRideMateFromApp(hero.cyclingGuide, store);
             });
           }
           briefingCard.classList.remove("hidden");
@@ -14490,6 +14491,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
      * Dedicated Tab — Stretching, SMR & Mobility Routine Renderer.
      */
     const { getKoreanDateTitle, getWorkoutDateStr } = __req("js/date.mjs");
+    const { hasRideMateBridge, openRideMateFromApp } = __req("js/bridge.mjs");
     const { getTrainingProfile, renderExerciseThumbHtml, escHtml } = __req("js/data.mjs");
     
     let editStretchOrderMode = false;
@@ -16439,6 +16441,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
      * Tab 3: RideMate Integrated Condition & Fatigue Cards, Streak/Calendar/PR Analytics,
      * Sound & Timer Settings, and Expandable Session History.
      */
+    const { hasRideMateBridge, openRideMateFromApp } = __req("js/bridge.mjs");
     const { calculateWorkoutMetrics, computeSessionStss, computeHistoryAnalytics } = __req("js/metrics.mjs");
     const { getAllExercises, isWarmupOrStretch } = __req("js/data.mjs");
     const { formatLocalTimeHHMM, getWorkoutDateStr, addDaysLocal } = __req("js/date.mjs");
@@ -16700,7 +16703,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
       if (jumpMetricsBtn) {
         jumpMetricsBtn.addEventListener("click", () => {
           const hero = store.state.todayRoutine;
-          openRideMateFromApp(hero && hero.cyclingGuide ? hero.cyclingGuide : "");
+          openRideMateFromApp(hero && hero.cyclingGuide ? hero.cyclingGuide : "", store);
         });
       }
     
@@ -17038,7 +17041,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     const { createTimerController, createWorkTimerController } = __req("js/timer.mjs");
     const { createSyncService } = __req("js/sync.mjs");
     const { createUiHistory } = __req("js/uiHistory.mjs");
-    const { hasGasBridge, syncNativeSoundEnabled, playTapSound, unlockWebAudio } = __req("js/bridge.mjs");
+    const { hasAndroidBridge, hasGasBridge, syncNativeSoundEnabled, playTapSound, unlockWebAudio } = __req("js/bridge.mjs");
     const { createPowerSaveController } = __req("js/powerSave.mjs");
     const { showToast, updateSyncBadge, setSyncStatusMsg } = __req("js/ui/toast.mjs");
     const { createModalController } = __req("js/ui/modals.mjs");
