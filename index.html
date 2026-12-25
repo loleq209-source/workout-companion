@@ -7827,9 +7827,9 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
       if (lower.includes("vo2") || lower.includes("hiit") || raw.includes("인터벌") || raw.includes("고강도")) goal = "VO2_MAX";
       else if (lower.includes("threshold") || raw.includes("역치")) goal = "THRESHOLD";
       else if (lower.includes("sweet") || lower.includes("sst") || raw.includes("스위트스팟")) goal = "SWEET_SPOT";
-      else if (raw.includes("회복") || raw.includes("리커버리") || raw.includes("z1")) goal = "RECOVERY";
+      else if (raw.includes("회복") || raw.includes("리커버리") || lower.includes("z1")) goal = "RECOVERY";
       else if (raw.includes("지방") || lower.includes("fat")) goal = "FAT_BURN";
-      else if (raw.includes("z2") || raw.includes("유산소") || raw.includes("지구력")) goal = "ENDURANCE";
+      else if (lower.includes("z2") || raw.includes("유산소") || raw.includes("지구력")) goal = "ENDURANCE";
       return `ridemate://indoor?mode=workout&goal=${encodeURIComponent(goal)}&minutes=${encodeURIComponent(snappedMin)}&source=workout_companion`;
     }
 
