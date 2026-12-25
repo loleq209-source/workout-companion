@@ -6,7 +6,7 @@ import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 
 import { formatLocalDate, addDaysLocal, parseLocalDateNoon, getWorkoutDateStr } from "../src/js/date.mjs";
-import { EXERCISES, ENRICHED_DB, VIDEO_GUIDE_IDS, getGuideMedia, getMuscleGroup, isWarmupOrStretch, resolveAssetBase, parseTimedSeconds, isBilateralTimedExercise, getExerciseTags, getExerciseEffect, getTagTone, renderTagBadgesHtml, matchesTagFilter, getTrainingProfile, summarizeBreathFlow, hasDistinctTipText, renderExerciseThumbHtml, LIGHT_RPE, DEFAULT_MODERATE_RPE, HARD_RPE, resolveStrengthCompletionRpe, getIntensityMeta, escHtml, resolveExerciseId } from "../src/js/data.mjs";
+import { EXERCISES, ENRICHED_DB, VIDEO_GUIDE_IDS, getGuideMedia, getMuscleGroup, isWarmupOrStretch, resolveAssetBase, parseTimedSeconds, isBilateralTimedExercise, getExerciseTags, getExerciseEffect, getTagTone, renderTagBadgesHtml, matchesTagFilter, getTrainingProfile, summarizeBreathFlow, hasDistinctTipText, renderExerciseThumbHtml, LIGHT_RPE, DEFAULT_MODERATE_RPE, HARD_RPE, resolveStrengthCompletionRpe, getIntensityMeta, getAnimationTimingProfile, getAnimationKindLabel, sampleAnimationPhase, escHtml, resolveExerciseId } from "../src/js/data.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const enrichedJson = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../data/exercises_enriched_34.json"), "utf8"));
@@ -2812,7 +2812,7 @@ test("v14.0 Dedicated Stretch tab separation, care fallback rotation, scoped mut
   assert.ok(tpl.includes('id="tabStretch"'));
   assert.ok(tpl.indexOf("navTodayBtn") < tpl.indexOf("navStretchBtn"));
   assert.ok(tpl.indexOf("navStretchBtn") < tpl.indexOf("navCatalogBtn"));
-  assert.ok(swSrc.includes("workout-companion-v14.8"));
+  assert.ok(swSrc.includes("workout-companion-v14.9"));
 
   const audited15 = [
     "home_pike_pushup", "home_kb_press", "home_core_twist", "home_dips",
@@ -3031,4 +3031,79 @@ test("v14.7 audit & RideMate schemaVer=1 contract: src backport, report CTA, zer
   assert.ok(reportSrc.includes("reportOpenRideMateBtn"));
   assert.ok(mainSrc.includes("window.onRideMateContext"));
   assert.ok(mainSrc.includes("window.__workoutCompanionBuildLog"));
+});
+
+test("v14.9 Enhanced optical-flow animations, tempo-synced timing profiles, and live briefing step sync", () => {
+  // 1. Tempo profile classification matches Python build_guide_animations.py rules
+  const squat = getAnimationTimingProfile("home_goblet_squat", 4);
+  assert.equal(squat.kind, "tempo_ecc");
+  assert.ok(squat.transMs[1] > squat.transMs[2], "3-1-1 descent should take longer than concentric drive");
+
+  const legCurl = getAnimationTimingProfile("gym_leg_curl", 4);
+  assert.equal(legCurl.kind, "tempo_con");
+  assert.ok(legCurl.transMs[2] > legCurl.transMs[0], "1-1-3 eccentric return should take longer than pull");
+
+  const pauseSq = getAnimationTimingProfile("home_kb_pause_goblet_squat", 4);
+  assert.equal(pauseSq.kind, "pause");
+  assert.ok(pauseSq.holdMs[2] >= 1000, "Pause squat P3 bottom hold must be clearly extended");
+
+  const swing = getAnimationTimingProfile("home_kb_swing", 4);
+  assert.equal(swing.kind, "explosive");
+  assert.ok(swing.transMs[1] < swing.transMs[2], "Swing snap should be faster than controlled hinge return");
+
+  const negPull = getAnimationTimingProfile("home_negative_pullup", 4);
+  assert.equal(negPull.kind, "slow_neg");
+  assert.ok(negPull.transMs[1] >= 500, "4s negative pullup eccentric drop must be slow");
+
+  const smr = getAnimationTimingProfile("home_smr_glute", 4);
+  assert.equal(smr.kind, "stretch");
+  assert.ok(smr.cycleMs >= 4000, "Stretch/SMR cycle should be calm and unhurried");
+
+  const plank = getAnimationTimingProfile("home_forearm_plank", 4);
+  assert.equal(plank.kind, "isometric");
+  assert.ok(plank.cycleMs >= 4500, "Isometric hold cadence should breathe calmly");
+
+  // 2. Phase sampler wraps cleanly & exposes smooth transition progress
+  const s0 = sampleAnimationPhase(smr, 0);
+  assert.equal(s0.phaseIdx, 0);
+  assert.equal(s0.isTransition, false);
+  const sHold = sampleAnimationPhase(smr, smr.holdMs[0] + Math.round(smr.transMs[0] / 2));
+  assert.equal(sHold.phaseIdx, 0);
+  assert.equal(sHold.isTransition, true);
+  assert.ok(sHold.transProgress > 0.4 && sHold.transProgress < 0.6);
+  const sWrap = sampleAnimationPhase(smr, smr.cycleMs + smr.segStartMs[2] + 50);
+  assert.equal(sWrap.phaseIdx, 2);
+  assert.equal(getAnimationKindLabel("stretch"), "이완 리듬");
+
+  // 3. UI modules wire live progress bar, speed/pause controls, and briefing step sync
+  const cardCode = fs.readFileSync(path.resolve(__dirname, "../src/js/ui/card.mjs"), "utf8");
+  const modalCode = fs.readFileSync(path.resolve(__dirname, "../src/js/ui/modals.mjs"), "utf8");
+  const mainCode = fs.readFileSync(path.resolve(__dirname, "../src/js/main.mjs"), "utf8");
+  const cssCode = fs.readFileSync(path.resolve(__dirname, "../src/styles/main.css"), "utf8");
+  assert.ok(cardCode.includes("startAnimPhaseSync"));
+  assert.ok(cardCode.includes("data-card-hero-speed"));
+  assert.ok(cardCode.includes("data-card-hero-pause"));
+  assert.ok(cardCode.includes("renderAnimProgressBarHtml"));
+  assert.ok(modalCode.includes("startAnimPhaseSync"));
+  assert.ok(modalCode.includes("toggle-speed"));
+  assert.ok(mainCode.includes("syncAnimPhaseVisibility"));
+  assert.ok(cssCode.includes(".hero-anim-progress"));
+  assert.ok(cssCode.includes(".card-briefing-step.is-anim-active"));
+
+  // 4. All 93 _anim.webp assets exist and contain upgraded multi-frame ANMF chunks (>= 20 frames)
+  const animDir = path.resolve(__dirname, "../assets/guides");
+  const animFiles = fs.readdirSync(animDir).filter(f => f.endsWith("_anim.webp"));
+  assert.equal(animFiles.length, 93);
+  for (const fn of animFiles) {
+    const buf = fs.readFileSync(path.join(animDir, fn));
+    let anmfCount = 0;
+    let off = 12;
+    while (off + 8 <= buf.length) {
+      const tag = buf.toString("ascii", off, off + 4);
+      const sz = buf.readUInt32LE(off + 4);
+      if (tag === "ANMF") anmfCount++;
+      off += 8 + sz + (sz % 2);
+    }
+    assert.ok(anmfCount >= 20, `Expected >=20 frames in ${fn}, got ${anmfCount}`);
+  }
 });

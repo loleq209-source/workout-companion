@@ -421,6 +421,177 @@ export function getIntensityMeta(rpe) {
   return { code: n < 7 ? "light" : "hard", label: n < 7 ? "약함" : "강함", rpe: n, isCustom: true };
 }
 
+const ISOMETRIC_IDS = new Set([
+  "home_wall_sit",
+  "home_forearm_plank",
+  "gym_plank",
+  "home_dead_hang",
+  "home_hollow_hold",
+  "home_dip_l_sit",
+  "home_side_plank"
+]);
+
+/**
+ * Deterministic tempo-synced animation timing profile matching scripts/build_guide_animations.py.
+ */
+export function getAnimationTimingProfile(exId, frameCount = 4, enriched = null) {
+  const count = Math.max(1, Math.min(6, Math.round(Number(frameCount) || 4)));
+  const info = enriched || ENRICHED_DB[exId] || null;
+  const tempo = String((info && info.tempo) || "").trim();
+  const isStretch =
+    STRETCH_IDS.has(exId) ||
+    tempo.includes("롤링") ||
+    tempo.includes("정적 이완") ||
+    tempo.includes("열기") ||
+    tempo.includes("교차");
+  const isIso =
+    ISOMETRIC_IDS.has(exId) ||
+    tempo.includes("등척성") ||
+    tempo.includes("정적 유지") ||
+    tempo.includes("정지 유지");
+
+  function finalize(kind, hold, steps, stepDurs) {
+    const holdMs = [];
+    const fadeSteps = [];
+    const stepMs = [];
+    const transMs = [];
+    const segMs = [];
+    const segStartMs = [];
+    let acc = 0;
+    for (let i = 0; i < count; i++) {
+      const h = Math.round(hold[i] != null ? hold[i] : 620);
+      const fs = Math.round(steps[i] != null ? steps[i] : 6);
+      const sm = Math.round(stepDurs[i] != null ? stepDurs[i] : 48);
+      const tr = fs * sm;
+      holdMs.push(h);
+      fadeSteps.push(fs);
+      stepMs.push(sm);
+      transMs.push(tr);
+      segStartMs.push(acc);
+      segMs.push(h + tr);
+      acc += h + tr;
+    }
+    const segPct = segMs.map(v => (acc > 0 ? Math.round((v / acc) * 10000) / 100 : 100 / count));
+    return { kind, holdMs, fadeSteps, stepMs, transMs, segMs, segStartMs, segPct, cycleMs: acc };
+  }
+
+  if (count <= 2) {
+    return finalize(
+      isStretch ? "stretch" : "standard",
+      new Array(count).fill(950),
+      new Array(count).fill(6),
+      new Array(count).fill(52)
+    );
+  }
+  if (isIso && count === 4) {
+    return finalize("isometric", [900, 820, 1020, 820], [6, 6, 6, 6], [60, 60, 62, 60]);
+  }
+  if (isStretch && count === 4) {
+    return finalize("stretch", [700, 660, 960, 700], [6, 6, 6, 6], [56, 58, 62, 58]);
+  }
+  if ((tempo.includes("폭발적") || tempo.includes("스냅")) && count === 4) {
+    return finalize("explosive", [460, 260, 520, 360], [4, 4, 6, 6], [40, 40, 54, 52]);
+  }
+  if (
+    ((tempo.includes("4초") && (tempo.includes("네거티브") || tempo.includes("하강") || tempo.includes("신장성"))) ||
+      String(exId || "").includes("negative")) &&
+    count === 4
+  ) {
+    return finalize("slow_neg", [520, 600, 700, 540], [6, 7, 6, 5], [52, 82, 68, 44]);
+  }
+  if (
+    ((tempo.includes("3초") && tempo.includes("정지")) || tempo.includes("펄스") || tempo.includes("1.5")) &&
+    count === 4
+  ) {
+    return finalize("pause", [480, 460, 1120, 440], [6, 6, 5, 5], [54, 56, 48, 44]);
+  }
+  if ((tempo.includes("회전") || tempo.includes("행진")) && count === 4) {
+    return finalize("rhythm", [520, 480, 560, 480], [6, 6, 6, 6], [50, 50, 50, 50]);
+  }
+
+  const mDash = tempo.match(/^(\d)\s*-\s*(\d)\s*-\s*(\d)$/);
+  if (mDash && count === 4) {
+    const a = Number(mDash[1]);
+    const b = Number(mDash[2]);
+    const c = Number(mDash[3]);
+    if (b >= 2) {
+      return finalize("tempo_pause", [480, 420, 980, 420], [5, 5, 6, 6], [44, 44, 56, 52]);
+    }
+    if (a > c) {
+      return finalize("tempo_ecc", [480, 500, 720, 420], [6, 7, 5, 5], [64, 68, 42, 42]);
+    }
+    if (c > a) {
+      return finalize("tempo_con", [460, 380, 740, 500], [5, 5, 7, 6], [42, 42, 68, 62]);
+    }
+    return finalize("tempo_bal", [500, 460, 680, 460], [6, 6, 6, 6], [52, 52, 52, 52]);
+  }
+
+  const mDown = tempo.match(/(\d+(?:\.\d+)?)\s*초\s*(?:하강|제어\s*하강|전진\s*하강|신장성|뻗기|모으기|수축|당기기|상승)/);
+  const mHold = tempo.match(/(\d+(?:\.\d+)?)\s*초\s*(?:하단\s*정지|하단\s*고정|바닥\s*터치|정지|정점|터치)/);
+  if ((mDown || mHold) && count === 4) {
+    const downS = mDown ? Number(mDown[1]) : 2.0;
+    const holdS = mHold ? Number(mHold[1]) : 1.0;
+    if (tempo.includes("1초 수축") || tempo.includes("1초 상승") || tempo.includes("1초 당기기")) {
+      return finalize("tempo_con", [460, 380, 760, 480], [5, 5, 6, 6], [42, 42, 62, 58]);
+    }
+    if (downS >= 2.8) {
+      return finalize("tempo_ecc", [480, 500, holdS >= 1 ? 760 : 620, 420], [6, 7, 5, 5], [64, 68, 42, 42]);
+    }
+    if (holdS >= 1.8) {
+      return finalize("tempo_pause", [480, 440, 960, 420], [6, 6, 6, 6], [50, 50, 52, 50]);
+    }
+    return finalize("tempo_bal", [500, 460, 700, 460], [6, 6, 6, 6], [50, 52, 50, 50]);
+  }
+
+  return finalize("standard", [520, 460, 720, 460], [6, 6, 6, 6], [48, 50, 48, 48]);
+}
+
+export function getAnimationKindLabel(kind) {
+  switch (kind) {
+    case "isometric": return "등척 호흡";
+    case "stretch": return "이완 리듬";
+    case "explosive": return "폭발 템포";
+    case "slow_neg": return "4초 하강";
+    case "pause":
+    case "tempo_pause": return "정지 강화";
+    case "tempo_ecc": return "느린 하강";
+    case "tempo_con": return "느린 복귀";
+    case "rhythm": return "리듬 템포";
+    default: return "";
+  }
+}
+
+export function sampleAnimationPhase(profile, elapsedMs) {
+  if (!profile || !profile.cycleMs || profile.cycleMs <= 0) {
+    return { phaseIdx: 0, phasePct: 0, cyclePct: 0, isTransition: false, nextPhaseIdx: 0, transProgress: 0 };
+  }
+  const n = profile.segMs.length;
+  const mod = ((elapsedMs % profile.cycleMs) + profile.cycleMs) % profile.cycleMs;
+  let phaseIdx = 0;
+  for (let i = 0; i < n; i++) {
+    const start = profile.segStartMs[i];
+    if (mod >= start && mod < start + profile.segMs[i]) {
+      phaseIdx = i;
+      break;
+    }
+  }
+  const localMs = mod - profile.segStartMs[phaseIdx];
+  const segDur = Math.max(1, profile.segMs[phaseIdx]);
+  const holdDur = profile.holdMs[phaseIdx];
+  const transDur = Math.max(1, profile.transMs[phaseIdx]);
+  const isTransition = localMs >= holdDur;
+  const rawTrans = isTransition ? Math.min(1, Math.max(0, (localMs - holdDur) / transDur)) : 0;
+  const transProgress = rawTrans * rawTrans * (3 - 2 * rawTrans);
+  return {
+    phaseIdx,
+    phasePct: Math.min(100, Math.max(0, (localMs / segDur) * 100)),
+    cyclePct: Math.min(100, Math.max(0, (mod / profile.cycleMs) * 100)),
+    isTransition,
+    nextPhaseIdx: (phaseIdx + 1) % n,
+    transProgress
+  };
+}
+
 /**
  * Renders a compact representative thumbnail box for dashboard & catalog exercise cards.
  */

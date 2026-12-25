@@ -1,7 +1,16 @@
 /**
  * Modals controller: RPE Bottom Sheet, Rich 3-Step Guide & Frame Player Modal, and Custom Exercise Modal.
  */
-import { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, parseTimedSeconds, isBilateralTimedExercise, getAllExercises, findPainAlertAlternative, getExerciseEffect, getTrainingProfile, resolveAssetBase, summarizeBreathFlow, hasDistinctTipText, resolveStrengthCompletionRpe, getIntensityMeta, escHtml } from "../data.mjs";
+import { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, parseTimedSeconds, isBilateralTimedExercise, getAllExercises, findPainAlertAlternative, getExerciseEffect, getTrainingProfile, resolveAssetBase, summarizeBreathFlow, hasDistinctTipText, resolveStrengthCompletionRpe, getIntensityMeta, getAnimationTimingProfile, getAnimationKindLabel, escHtml } from "../data.mjs";
+import {
+  renderAnimProgressBarHtml,
+  renderAnimControlsHtml,
+  renderSlowMoLayerStackHtml,
+  formatAnimBadgeText,
+  startAnimPhaseSync,
+  stopAnimPhaseSync,
+  getAnimElapsedMs
+} from "./animPlayer.mjs";
 import { getTodayStr, getWorkoutDateStr } from "../date.mjs";
 import { getSwapCandidates } from "../swapEngine.mjs";
 import { EXTRA_MODES, getVolumePresetsForExercise, recommendExtraExercises, recommendExercisesByMuscleRegion } from "../recommendEngine.mjs";
@@ -23,6 +32,9 @@ export function createModalController({ store, sync, timerCtrl = null, workTimer
   let guideViewMode = "anim"; // "anim" | "full" | "frame"
   let guideFrameIdx = 0; // 0 | 1 | 2
   let guidePlaying = false;
+  let guideAnimSpeed = 1;
+  let guideAnimPaused = false;
+  let guideAnimResumeMs = 0;
   let activeGuideEx = null;
   let swapTargetIdx = 0;
   let swapScope = "strength";
@@ -48,6 +60,9 @@ export function createModalController({ store, sync, timerCtrl = null, workTimer
 
   function closeGuideModal(fromPopState = false, syncHistory = true) {
     stopGuideAutoPlay();
+    stopAnimPhaseSync("modal");
+    guideAnimPaused = false;
+    guideAnimResumeMs = 0;
     activeGuideEx = null;
     const modal = document.getElementById("zoomModal");
     if (modal) {
@@ -90,6 +105,19 @@ export function createModalController({ store, sync, timerCtrl = null, workTimer
     }
 
     const isAnimMode = guideViewMode === "anim" && hasHybridAnim;
+    const isStretchExModal = isWarmupOrStretch(ex);
+    const modalAnimProfile = isAnimMode && frameCount > 1 ? getAnimationTimingProfile(ex.id, frameCount, enriched) : null;
+    const useModalSlowStack = isAnimMode && !media.video && (guideAnimSpeed < 1 || guideAnimPaused) && frameCount > 1;
+    const modalInitBadge = modalAnimProfile
+      ? formatAnimBadgeText({
+          phaseIdx: 0,
+          frameCount,
+          phases,
+          speed: guideAnimSpeed,
+          paused: guideAnimPaused,
+          kindLabel: getAnimationKindLabel(modalAnimProfile.kind)
+        })
+      : "🎞️ 애니메이션";
     const currentMediaSrc = media
       ? isAnimMode
         ? (media.video || media.anim || media.full)
@@ -119,9 +147,15 @@ export function createModalController({ store, sync, timerCtrl = null, workTimer
     const zoomMediaInner = isAnimMode
       ? media.video
         ? `<video data-guide-video="1" data-fallback-anim="${escHtml(media.anim || media.full)}" data-fallback-full="${escHtml(media.full)}" src="${escHtml(media.video)}" poster="${escHtml(media.frames[0] || media.full)}" autoplay loop muted playsinline preload="metadata" style="width:100%; height:100%; object-fit:contain; display:block; background:#15181c;"></video>
-           <span style="position:absolute; top:8px; left:8px; background:rgba(0,0,0,0.78); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:8px; padding:2px 8px; font-size:10.5px; font-weight:800;">🎬 AI 영상</span>`
-        : `<img data-ex-media-img="1" data-guide-anim="1" data-fallback-full="${escHtml(media.full)}" src="${escHtml(media.anim)}" alt="${escHtml(ex.name)} 애니메이션 가이드" loading="eager" style="width:100%; height:100%; object-fit:contain; display:block; background:#15181c;">
-           <span style="position:absolute; top:8px; left:8px; background:rgba(0,0,0,0.78); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:8px; padding:2px 8px; font-size:10.5px; font-weight:800;">🎞️ 애니메이션</span>`
+           <span class="hero-step-badge" data-anim-phase-badge="1">🎬 AI 영상</span>`
+        : `${
+            useModalSlowStack
+              ? renderSlowMoLayerStackHtml(media, ex.name)
+              : `<img data-ex-media-img="1" data-guide-anim="1" data-fallback-full="${escHtml(media.full)}" src="${escHtml(media.anim)}" alt="${escHtml(ex.name)} 애니메이션 가이드" loading="eager" style="width:100%; height:100%; object-fit:contain; display:block; background:#15181c;">`
+          }
+           <span class="hero-step-badge" data-anim-phase-badge="1">${escHtml(modalInitBadge)}</span>
+           ${frameCount > 1 ? renderAnimControlsHtml({ speed: guideAnimSpeed, paused: guideAnimPaused, speedAttr: 'data-gm-action="toggle-speed"', pauseAttr: 'data-gm-action="toggle-anim-pause"' }) : ""}
+           ${modalAnimProfile ? renderAnimProgressBarHtml(modalAnimProfile, { isStretch: isStretchExModal }) : ""}`
       : `<img data-ex-media-img="1" src="${escHtml(currentMediaSrc)}" alt="${escHtml(ex.name)}" style="width:100%; height:100%; object-fit:contain; display:block; background:#15181c;">
          <span style="position:absolute; top:8px; left:8px; background:rgba(0,0,0,0.78); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:8px; padding:2px 8px; font-size:10.5px; font-weight:800;">
            ${frameCount <= 1 ? (activePhase ? `1단계 · ${escHtml(activePhase.title)}` : "핵심 자세") : guideViewMode === "full" ? `전체 ${frameCount}컷 보기` : `${guideFrameIdx + 1}/${frameCount}단계${activePhase ? ` · ${escHtml(activePhase.title)}` : ""}`}
@@ -182,7 +216,7 @@ export function createModalController({ store, sync, timerCtrl = null, workTimer
       ${
         phases.length > 0
           ? `
-        <div class="card-briefing-box">
+        <div class="card-briefing-box${isStretchExModal ? " is-stretch-briefing" : ""}">
           <div class="card-briefing-list">
             ${phases
               .map(
@@ -229,6 +263,25 @@ export function createModalController({ store, sync, timerCtrl = null, workTimer
     `;
 
     const zoomMediaBox = document.getElementById("zoomGuideMediaBox");
+    if (isAnimMode && !media.video && frameCount > 1 && zoomMediaBox) {
+      const startMs = guideAnimResumeMs;
+      guideAnimResumeMs = 0;
+      startAnimPhaseSync({
+        scopeKey: "modal",
+        containerEl: zoomMediaBox,
+        stepListEl: body.querySelector(".card-briefing-list"),
+        stepSelector: ".modal-briefing-step",
+        exId: ex.id,
+        frameCount,
+        phases,
+        enriched,
+        speed: guideAnimSpeed,
+        paused: guideAnimPaused,
+        initialElapsedMs: startMs
+      });
+    } else {
+      stopAnimPhaseSync("modal");
+    }
     if (zoomMediaBox) {
       if (currentMediaSrc) {
         attachMediaErrorDetector(zoomMediaBox, {
@@ -262,14 +315,30 @@ export function createModalController({ store, sync, timerCtrl = null, workTimer
         const act = btn.dataset.gmAction;
         if (act === "view-anim") {
           stopGuideAutoPlay();
+          guideAnimPaused = false;
+          guideAnimResumeMs = 0;
           guideViewMode = "anim";
+          renderGuideModalBody();
+        } else if (act === "toggle-speed") {
+          guideAnimResumeMs = getAnimElapsedMs("modal");
+          guideAnimSpeed = guideAnimSpeed < 1 ? 1 : 0.5;
+          renderGuideModalBody();
+        } else if (act === "toggle-anim-pause") {
+          guideAnimResumeMs = getAnimElapsedMs("modal");
+          guideAnimPaused = !guideAnimPaused;
           renderGuideModalBody();
         } else if (act === "view-full") {
           stopGuideAutoPlay();
+          stopAnimPhaseSync("modal");
+          guideAnimPaused = false;
+          guideAnimResumeMs = 0;
           guideViewMode = "full";
           renderGuideModalBody();
         } else if (act === "view-frame") {
           stopGuideAutoPlay();
+          stopAnimPhaseSync("modal");
+          guideAnimPaused = false;
+          guideAnimResumeMs = 0;
           guideViewMode = "frame";
           guideFrameIdx = Number(btn.dataset.step) || 0;
           renderGuideModalBody();
@@ -339,6 +408,10 @@ export function createModalController({ store, sync, timerCtrl = null, workTimer
   function openExerciseGuideModal(ex, initialMode = "anim") {
     if (!ex) return;
     stopGuideAutoPlay();
+    stopAnimPhaseSync("modal");
+    guideAnimSpeed = 1;
+    guideAnimPaused = false;
+    guideAnimResumeMs = 0;
     activeGuideEx = ex;
     const media = getGuideMedia(ex.id);
     const hasHybrid = Boolean(media && (media.video || media.anim));

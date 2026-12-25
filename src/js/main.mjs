@@ -14,6 +14,7 @@ import { createModalController } from "./ui/modals.mjs";
 import { renderDashboard } from "./ui/dashboard.mjs";
 import { renderStretchTab } from "./ui/stretchTab.mjs";
 import { createCardController, updateTimerDom, updateWorkTimerDom } from "./ui/card.mjs";
+import { stopAnimPhaseSync, syncAnimPhaseVisibility } from "./ui/animPlayer.mjs";
 import { renderCatalog } from "./ui/catalog.mjs";
 import { renderSyncTab, renderMetricsCards } from "./ui/syncTab.mjs";
 
@@ -103,6 +104,7 @@ function renderAll() {
     cardCtrl.renderCardStepBar();
     cardCtrl.renderFocusedCard();
   } else if (state.activeTab === "today") {
+    stopAnimPhaseSync("card");
     state.cardScope = "strength";
     renderDashboard({
       store,
@@ -120,6 +122,7 @@ function renderAll() {
       }
     });
   } else if (state.activeTab === "stretch") {
+    stopAnimPhaseSync("card");
     state.cardScope = "stretch";
     renderStretchTab({
       store,
@@ -139,8 +142,10 @@ function renderAll() {
       }
     });
   } else if (state.activeTab === "catalog") {
+    stopAnimPhaseSync("card");
     renderCatalog({ store, sync, modals, uiHistory, onRenderAll: renderAll, showToast });
   } else if (state.activeTab === "sync") {
+    stopAnimPhaseSync("card");
     renderSyncTab(store, { sync, showToast });
   }
 
@@ -694,6 +699,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
 document.addEventListener("visibilitychange", () => {
   syncGuideVideosPlayback();
+  syncAnimPhaseVisibility();
   if (document.visibilityState === "visible") {
     triggerThrottledAutoSync();
   }

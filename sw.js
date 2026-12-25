@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v14.8"; // Clean bottom-right corner seams on 4 guides & resolve Drive issue reports
+const CACHE_NAME = "workout-companion-v14.9"; // Optical-flow tempo-synced animations & live phase-sync UI
 const STATIC_ASSETS = [
   "./",
   "./index.html",

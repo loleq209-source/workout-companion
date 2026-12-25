@@ -2670,6 +2670,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
   color: var(--text-soft);
   padding: 4px 6px;
   border-radius: 8px;
+  border: 1px solid transparent;
 }
 .modal-briefing-step strong {
   color: #ffffff;
@@ -2992,4 +2993,145 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
   .card-viewport-shell .card-utility-bar {
     padding-top: 1px;
   }
+}
+
+/* v14.9 Enhanced Tempo-Synced Animation Progress Bar, Controls & Briefing Step Sync */
+.hero-step-badge {
+  max-width: calc(100% - 142px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hero-anim-stage .hero-zoom-badge {
+  bottom: 10px;
+}
+.hero-anim-controls {
+  position: absolute;
+  left: 7px;
+  bottom: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  z-index: 4;
+}
+.hero-anim-ctrl-btn {
+  min-width: 28px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 6px;
+  background: rgba(12, 14, 18, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #e2e8f0;
+  font-size: 10px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+.hero-anim-ctrl-btn.is-on {
+  background: rgba(163, 230, 53, 0.22);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.hero-anim-stage.is-stretch .hero-anim-ctrl-btn.is-on {
+  background: rgba(56, 189, 248, 0.22);
+  border-color: #38bdf8;
+  color: #7dd3fc;
+}
+.hero-anim-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  display: flex;
+  gap: 2px;
+  padding: 0 2px;
+  background: rgba(0, 0, 0, 0.52);
+  z-index: 5;
+  pointer-events: none;
+}
+.hero-anim-seg {
+  position: relative;
+  height: 100%;
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.hero-anim-seg-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0%;
+  background: linear-gradient(90deg, #84cc16, #bef264);
+  border-radius: 2px;
+}
+.hero-anim-progress.is-stretch .hero-anim-seg-fill {
+  background: linear-gradient(90deg, #0ea5e9, #7dd3fc);
+}
+.hero-slowmo-stack {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: #15181c;
+}
+.hero-slowmo-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #15181c;
+  pointer-events: none;
+  will-change: opacity;
+}
+.card-briefing-step,
+.modal-briefing-step {
+  position: relative;
+  overflow: hidden;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+.card-briefing-step::after,
+.modal-briefing-step::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  width: var(--anim-step-prog, 0%);
+  background: linear-gradient(90deg, rgba(163, 230, 53, 0.45), var(--accent));
+  pointer-events: none;
+}
+.card-briefing-box.is-stretch-briefing .card-briefing-step::after,
+.card-briefing-box.is-stretch-briefing .modal-briefing-step::after {
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.45), #38bdf8);
+}
+.card-briefing-step.is-anim-active,
+.modal-briefing-step.is-anim-active {
+  background: rgba(163, 230, 53, 0.11);
+  border-color: rgba(163, 230, 53, 0.42);
+  color: #f8fafc;
+}
+.card-briefing-step.is-anim-active .card-briefing-text strong,
+.modal-briefing-step.is-anim-active strong {
+  color: var(--accent);
+}
+.card-briefing-step.is-anim-active .card-briefing-num {
+  background: var(--accent);
+  color: #090b0f;
+}
+.card-briefing-box.is-stretch-briefing .card-briefing-step.is-anim-active,
+.card-briefing-box.is-stretch-briefing .modal-briefing-step.is-anim-active {
+  background: rgba(56, 189, 248, 0.12);
+  border-color: rgba(56, 189, 248, 0.44);
+}
+.card-briefing-box.is-stretch-briefing .card-briefing-step.is-anim-active .card-briefing-text strong,
+.card-briefing-box.is-stretch-briefing .modal-briefing-step.is-anim-active strong {
+  color: #7dd3fc;
+}
+.card-briefing-box.is-stretch-briefing .card-briefing-step.is-anim-active .card-briefing-num {
+  background: #38bdf8;
+  color: #061018;
 }

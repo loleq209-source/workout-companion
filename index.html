@@ -2682,6 +2682,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
   color: var(--text-soft);
   padding: 4px 6px;
   border-radius: 8px;
+  border: 1px solid transparent;
 }
 .modal-briefing-step strong {
   color: #ffffff;
@@ -3004,6 +3005,147 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
   .card-viewport-shell .card-utility-bar {
     padding-top: 1px;
   }
+}
+
+/* v14.9 Enhanced Tempo-Synced Animation Progress Bar, Controls & Briefing Step Sync */
+.hero-step-badge {
+  max-width: calc(100% - 142px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hero-anim-stage .hero-zoom-badge {
+  bottom: 10px;
+}
+.hero-anim-controls {
+  position: absolute;
+  left: 7px;
+  bottom: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  z-index: 4;
+}
+.hero-anim-ctrl-btn {
+  min-width: 28px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 6px;
+  background: rgba(12, 14, 18, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #e2e8f0;
+  font-size: 10px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+.hero-anim-ctrl-btn.is-on {
+  background: rgba(163, 230, 53, 0.22);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.hero-anim-stage.is-stretch .hero-anim-ctrl-btn.is-on {
+  background: rgba(56, 189, 248, 0.22);
+  border-color: #38bdf8;
+  color: #7dd3fc;
+}
+.hero-anim-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  display: flex;
+  gap: 2px;
+  padding: 0 2px;
+  background: rgba(0, 0, 0, 0.52);
+  z-index: 5;
+  pointer-events: none;
+}
+.hero-anim-seg {
+  position: relative;
+  height: 100%;
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.hero-anim-seg-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0%;
+  background: linear-gradient(90deg, #84cc16, #bef264);
+  border-radius: 2px;
+}
+.hero-anim-progress.is-stretch .hero-anim-seg-fill {
+  background: linear-gradient(90deg, #0ea5e9, #7dd3fc);
+}
+.hero-slowmo-stack {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: #15181c;
+}
+.hero-slowmo-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #15181c;
+  pointer-events: none;
+  will-change: opacity;
+}
+.card-briefing-step,
+.modal-briefing-step {
+  position: relative;
+  overflow: hidden;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+.card-briefing-step::after,
+.modal-briefing-step::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  width: var(--anim-step-prog, 0%);
+  background: linear-gradient(90deg, rgba(163, 230, 53, 0.45), var(--accent));
+  pointer-events: none;
+}
+.card-briefing-box.is-stretch-briefing .card-briefing-step::after,
+.card-briefing-box.is-stretch-briefing .modal-briefing-step::after {
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.45), #38bdf8);
+}
+.card-briefing-step.is-anim-active,
+.modal-briefing-step.is-anim-active {
+  background: rgba(163, 230, 53, 0.11);
+  border-color: rgba(163, 230, 53, 0.42);
+  color: #f8fafc;
+}
+.card-briefing-step.is-anim-active .card-briefing-text strong,
+.modal-briefing-step.is-anim-active strong {
+  color: var(--accent);
+}
+.card-briefing-step.is-anim-active .card-briefing-num {
+  background: var(--accent);
+  color: #090b0f;
+}
+.card-briefing-box.is-stretch-briefing .card-briefing-step.is-anim-active,
+.card-briefing-box.is-stretch-briefing .modal-briefing-step.is-anim-active {
+  background: rgba(56, 189, 248, 0.12);
+  border-color: rgba(56, 189, 248, 0.44);
+}
+.card-briefing-box.is-stretch-briefing .card-briefing-step.is-anim-active .card-briefing-text strong,
+.card-briefing-box.is-stretch-briefing .modal-briefing-step.is-anim-active strong {
+  color: #7dd3fc;
+}
+.card-briefing-box.is-stretch-briefing .card-briefing-step.is-anim-active .card-briefing-num {
+  background: #38bdf8;
+  color: #061018;
 }
 
   </style>
@@ -6430,6 +6572,177 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
       return { code: n < 7 ? "light" : "hard", label: n < 7 ? "약함" : "강함", rpe: n, isCustom: true };
     }
     
+    const ISOMETRIC_IDS = new Set([
+      "home_wall_sit",
+      "home_forearm_plank",
+      "gym_plank",
+      "home_dead_hang",
+      "home_hollow_hold",
+      "home_dip_l_sit",
+      "home_side_plank"
+    ]);
+    
+    /**
+     * Deterministic tempo-synced animation timing profile matching scripts/build_guide_animations.py.
+     */
+    function getAnimationTimingProfile(exId, frameCount = 4, enriched = null) {
+      const count = Math.max(1, Math.min(6, Math.round(Number(frameCount) || 4)));
+      const info = enriched || ENRICHED_DB[exId] || null;
+      const tempo = String((info && info.tempo) || "").trim();
+      const isStretch =
+        STRETCH_IDS.has(exId) ||
+        tempo.includes("롤링") ||
+        tempo.includes("정적 이완") ||
+        tempo.includes("열기") ||
+        tempo.includes("교차");
+      const isIso =
+        ISOMETRIC_IDS.has(exId) ||
+        tempo.includes("등척성") ||
+        tempo.includes("정적 유지") ||
+        tempo.includes("정지 유지");
+    
+      function finalize(kind, hold, steps, stepDurs) {
+        const holdMs = [];
+        const fadeSteps = [];
+        const stepMs = [];
+        const transMs = [];
+        const segMs = [];
+        const segStartMs = [];
+        let acc = 0;
+        for (let i = 0; i < count; i++) {
+          const h = Math.round(hold[i] != null ? hold[i] : 620);
+          const fs = Math.round(steps[i] != null ? steps[i] : 6);
+          const sm = Math.round(stepDurs[i] != null ? stepDurs[i] : 48);
+          const tr = fs * sm;
+          holdMs.push(h);
+          fadeSteps.push(fs);
+          stepMs.push(sm);
+          transMs.push(tr);
+          segStartMs.push(acc);
+          segMs.push(h + tr);
+          acc += h + tr;
+        }
+        const segPct = segMs.map(v => (acc > 0 ? Math.round((v / acc) * 10000) / 100 : 100 / count));
+        return { kind, holdMs, fadeSteps, stepMs, transMs, segMs, segStartMs, segPct, cycleMs: acc };
+      }
+    
+      if (count <= 2) {
+        return finalize(
+          isStretch ? "stretch" : "standard",
+          new Array(count).fill(950),
+          new Array(count).fill(6),
+          new Array(count).fill(52)
+        );
+      }
+      if (isIso && count === 4) {
+        return finalize("isometric", [900, 820, 1020, 820], [6, 6, 6, 6], [60, 60, 62, 60]);
+      }
+      if (isStretch && count === 4) {
+        return finalize("stretch", [700, 660, 960, 700], [6, 6, 6, 6], [56, 58, 62, 58]);
+      }
+      if ((tempo.includes("폭발적") || tempo.includes("스냅")) && count === 4) {
+        return finalize("explosive", [460, 260, 520, 360], [4, 4, 6, 6], [40, 40, 54, 52]);
+      }
+      if (
+        ((tempo.includes("4초") && (tempo.includes("네거티브") || tempo.includes("하강") || tempo.includes("신장성"))) ||
+          String(exId || "").includes("negative")) &&
+        count === 4
+      ) {
+        return finalize("slow_neg", [520, 600, 700, 540], [6, 7, 6, 5], [52, 82, 68, 44]);
+      }
+      if (
+        ((tempo.includes("3초") && tempo.includes("정지")) || tempo.includes("펄스") || tempo.includes("1.5")) &&
+        count === 4
+      ) {
+        return finalize("pause", [480, 460, 1120, 440], [6, 6, 5, 5], [54, 56, 48, 44]);
+      }
+      if ((tempo.includes("회전") || tempo.includes("행진")) && count === 4) {
+        return finalize("rhythm", [520, 480, 560, 480], [6, 6, 6, 6], [50, 50, 50, 50]);
+      }
+    
+      const mDash = tempo.match(/^(\d)\s*-\s*(\d)\s*-\s*(\d)$/);
+      if (mDash && count === 4) {
+        const a = Number(mDash[1]);
+        const b = Number(mDash[2]);
+        const c = Number(mDash[3]);
+        if (b >= 2) {
+          return finalize("tempo_pause", [480, 420, 980, 420], [5, 5, 6, 6], [44, 44, 56, 52]);
+        }
+        if (a > c) {
+          return finalize("tempo_ecc", [480, 500, 720, 420], [6, 7, 5, 5], [64, 68, 42, 42]);
+        }
+        if (c > a) {
+          return finalize("tempo_con", [460, 380, 740, 500], [5, 5, 7, 6], [42, 42, 68, 62]);
+        }
+        return finalize("tempo_bal", [500, 460, 680, 460], [6, 6, 6, 6], [52, 52, 52, 52]);
+      }
+    
+      const mDown = tempo.match(/(\d+(?:\.\d+)?)\s*초\s*(?:하강|제어\s*하강|전진\s*하강|신장성|뻗기|모으기|수축|당기기|상승)/);
+      const mHold = tempo.match(/(\d+(?:\.\d+)?)\s*초\s*(?:하단\s*정지|하단\s*고정|바닥\s*터치|정지|정점|터치)/);
+      if ((mDown || mHold) && count === 4) {
+        const downS = mDown ? Number(mDown[1]) : 2.0;
+        const holdS = mHold ? Number(mHold[1]) : 1.0;
+        if (tempo.includes("1초 수축") || tempo.includes("1초 상승") || tempo.includes("1초 당기기")) {
+          return finalize("tempo_con", [460, 380, 760, 480], [5, 5, 6, 6], [42, 42, 62, 58]);
+        }
+        if (downS >= 2.8) {
+          return finalize("tempo_ecc", [480, 500, holdS >= 1 ? 760 : 620, 420], [6, 7, 5, 5], [64, 68, 42, 42]);
+        }
+        if (holdS >= 1.8) {
+          return finalize("tempo_pause", [480, 440, 960, 420], [6, 6, 6, 6], [50, 50, 52, 50]);
+        }
+        return finalize("tempo_bal", [500, 460, 700, 460], [6, 6, 6, 6], [50, 52, 50, 50]);
+      }
+    
+      return finalize("standard", [520, 460, 720, 460], [6, 6, 6, 6], [48, 50, 48, 48]);
+    }
+    
+    function getAnimationKindLabel(kind) {
+      switch (kind) {
+        case "isometric": return "등척 호흡";
+        case "stretch": return "이완 리듬";
+        case "explosive": return "폭발 템포";
+        case "slow_neg": return "4초 하강";
+        case "pause":
+        case "tempo_pause": return "정지 강화";
+        case "tempo_ecc": return "느린 하강";
+        case "tempo_con": return "느린 복귀";
+        case "rhythm": return "리듬 템포";
+        default: return "";
+      }
+    }
+    
+    function sampleAnimationPhase(profile, elapsedMs) {
+      if (!profile || !profile.cycleMs || profile.cycleMs <= 0) {
+        return { phaseIdx: 0, phasePct: 0, cyclePct: 0, isTransition: false, nextPhaseIdx: 0, transProgress: 0 };
+      }
+      const n = profile.segMs.length;
+      const mod = ((elapsedMs % profile.cycleMs) + profile.cycleMs) % profile.cycleMs;
+      let phaseIdx = 0;
+      for (let i = 0; i < n; i++) {
+        const start = profile.segStartMs[i];
+        if (mod >= start && mod < start + profile.segMs[i]) {
+          phaseIdx = i;
+          break;
+        }
+      }
+      const localMs = mod - profile.segStartMs[phaseIdx];
+      const segDur = Math.max(1, profile.segMs[phaseIdx]);
+      const holdDur = profile.holdMs[phaseIdx];
+      const transDur = Math.max(1, profile.transMs[phaseIdx]);
+      const isTransition = localMs >= holdDur;
+      const rawTrans = isTransition ? Math.min(1, Math.max(0, (localMs - holdDur) / transDur)) : 0;
+      const transProgress = rawTrans * rawTrans * (3 - 2 * rawTrans);
+      return {
+        phaseIdx,
+        phasePct: Math.min(100, Math.max(0, (localMs / segDur) * 100)),
+        cyclePct: Math.min(100, Math.max(0, (mod / profile.cycleMs) * 100)),
+        isTransition,
+        nextPhaseIdx: (phaseIdx + 1) % n,
+        transProgress
+      };
+    }
+    
     /**
      * Renders a compact representative thumbnail box for dashboard & catalog exercise cards.
      */
@@ -6467,6 +6780,9 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     __exp.hasDistinctTipText = hasDistinctTipText;
     __exp.resolveStrengthCompletionRpe = resolveStrengthCompletionRpe;
     __exp.getIntensityMeta = getIntensityMeta;
+    __exp.getAnimationTimingProfile = getAnimationTimingProfile;
+    __exp.getAnimationKindLabel = getAnimationKindLabel;
+    __exp.sampleAnimationPhase = sampleAnimationPhase;
     __exp.renderExerciseThumbHtml = renderExerciseThumbHtml;
     __exp.ENRICHED_DB = ENRICHED_DB;
     __exp.PRESETS = PRESETS;
@@ -12495,6 +12811,295 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     
   };
 
+  __mods["js/ui/animPlayer.mjs"] = function(__req, __exp) {
+    /**
+     * Shared live animation phase-sync controller, tempo progress bar,
+     * briefing step highlight sync, and 1x / 0.5x / pause layered frame player.
+     */
+    const { getAnimationTimingProfile, getAnimationKindLabel, sampleAnimationPhase, escHtml } = __req("js/data.mjs");
+    
+    const activeSessions = new Map();
+    
+    function renderAnimProgressBarHtml(profile, { isStretch = false } = {}) {
+      if (!profile || !Array.isArray(profile.segPct) || profile.segPct.length <= 1) return "";
+      return `
+        <div class="hero-anim-progress${isStretch ? " is-stretch" : ""}" data-anim-progress="1" aria-hidden="true">
+          ${profile.segPct
+            .map(
+              (pct, idx) =>
+                `<span class="hero-anim-seg" style="width:${pct}%;"><span class="hero-anim-seg-fill" data-anim-seg-fill="${idx}" style="width:${idx === 0 ? "15%" : "0%"};"></span></span>`
+            )
+            .join("")}
+        </div>
+      `;
+    }
+    
+    function renderAnimControlsHtml({
+      speed = 1,
+      paused = false,
+      speedAttr = "data-card-hero-speed=\"1\"",
+      pauseAttr = "data-card-hero-pause=\"1\""
+    } = {}) {
+      const isSlow = speed < 1;
+      return `
+        <div class="hero-anim-controls" role="group" aria-label="애니메이션 재생 제어">
+          <button type="button" ${speedAttr} class="btn-tap hero-anim-ctrl-btn${isSlow ? " is-on" : ""}" aria-pressed="${isSlow ? "true" : "false"}" title="재생 속도 전환 (1x / 0.5x)">${isSlow ? "0.5×" : "1×"}</button>
+          <button type="button" ${pauseAttr} class="btn-tap hero-anim-ctrl-btn${paused ? " is-on" : ""}" aria-pressed="${paused ? "true" : "false"}" aria-label="${paused ? "애니메이션 재생" : "애니메이션 일시정지"}">${paused ? "▶" : "⏸"}</button>
+        </div>
+      `;
+    }
+    
+    function renderSlowMoLayerStackHtml(media, exName = "") {
+      if (!media || !Array.isArray(media.frames) || media.frames.length === 0) return "";
+      return `
+        <div class="hero-slowmo-stack" data-slowmo-stack="1">
+          ${media.frames
+            .map(
+              (url, i) =>
+                `<img class="hero-slowmo-frame" data-slowmo-frame="${i}" data-ex-media-img="1" src="${escHtml(url)}" alt="${escHtml(exName)} ${i + 1}단계" style="opacity:${i === 0 ? "1" : "0"};" loading="eager">`
+            )
+            .join("")}
+        </div>
+      `;
+    }
+    
+    function formatAnimBadgeText({ phaseIdx, frameCount, phases, speed = 1, paused = false, kindLabel = "" }) {
+      const num = phaseIdx + 1;
+      const p = Array.isArray(phases) ? phases[phaseIdx] : null;
+      const title = p && p.title ? String(p.title).trim() : "";
+      const prefix = paused ? "⏸ " : speed < 1 ? "0.5× · " : "";
+      if (title) return `${prefix}${num}/${frameCount} · ${title}`;
+      return `${prefix}${num}/${frameCount}${kindLabel ? ` · ${kindLabel}` : ""}`;
+    }
+    
+    function stopAnimPhaseSync(scopeKey) {
+      const s = activeSessions.get(scopeKey);
+      if (!s) return;
+      if (s.rafId && typeof cancelAnimationFrame === "function") {
+        cancelAnimationFrame(s.rafId);
+      }
+      s.rafId = 0;
+      if (s.imgEl && s.onLoad) {
+        s.imgEl.removeEventListener("load", s.onLoad);
+      }
+      activeSessions.delete(scopeKey);
+    }
+    
+    function clearBriefingAnimHighlight(stepEls) {
+      if (!stepEls) return;
+      stepEls.forEach(el => {
+        el.classList.remove("is-anim-active");
+        el.style.removeProperty("--anim-step-prog");
+      });
+    }
+    
+    function paintSessionFrame(s) {
+      const sample = sampleAnimationPhase(s.profile, s.elapsedMs);
+      const { phaseIdx, phasePct, isTransition, nextPhaseIdx, transProgress } = sample;
+    
+      if (s.segFills && s.segFills.length > 0) {
+        for (let i = 0; i < s.segFills.length; i++) {
+          const fill = s.segFills[i];
+          if (!fill) continue;
+          fill.style.width = i < phaseIdx ? "100%" : i === phaseIdx ? `${phasePct.toFixed(1)}%` : "0%";
+        }
+      }
+    
+      if (s.slowFrames && s.slowFrames.length > 0) {
+        for (let i = 0; i < s.slowFrames.length; i++) {
+          const fr = s.slowFrames[i];
+          if (!fr) continue;
+          let op = 0;
+          if (isTransition && i === phaseIdx) {
+            op = 1 - transProgress;
+          } else if (isTransition && i === nextPhaseIdx) {
+            op = transProgress;
+          } else if (!isTransition && i === phaseIdx) {
+            op = 1;
+          }
+          fr.style.opacity = op.toFixed(3);
+        }
+      }
+    
+      if (s.badgeEl && (s.lastPhaseIdx !== phaseIdx || !s.badgePainted)) {
+        s.badgeEl.textContent = formatAnimBadgeText({
+          phaseIdx,
+          frameCount: s.frameCount,
+          phases: s.phases,
+          speed: s.speed,
+          paused: s.paused,
+          kindLabel: s.kindLabel
+        });
+        s.badgePainted = true;
+      }
+    
+      if (s.stepEls && s.stepEls.length > 0) {
+        for (let i = 0; i < s.stepEls.length; i++) {
+          const el = s.stepEls[i];
+          if (!el) continue;
+          if (i === phaseIdx) {
+            if (!el.classList.contains("is-anim-active")) el.classList.add("is-anim-active");
+            el.style.setProperty("--anim-step-prog", `${phasePct.toFixed(1)}%`);
+          } else {
+            if (el.classList.contains("is-anim-active")) el.classList.remove("is-anim-active");
+            if (el.style.getPropertyValue("--anim-step-prog")) {
+              el.style.removeProperty("--anim-step-prog");
+            }
+          }
+        }
+      }
+      s.lastPhaseIdx = phaseIdx;
+    }
+    
+    function getAnimElapsedMs(scopeKey) {
+      const s = activeSessions.get(scopeKey);
+      return s ? s.elapsedMs : 0;
+    }
+    
+    function startAnimPhaseSync({
+      scopeKey,
+      containerEl,
+      stepListEl = null,
+      stepSelector = ".card-briefing-step",
+      exId,
+      frameCount = 4,
+      phases = [],
+      enriched = null,
+      speed = 1,
+      paused = false,
+      initialElapsedMs = 0
+    }) {
+      stopAnimPhaseSync(scopeKey);
+      if (!containerEl || frameCount <= 1) return null;
+    
+      const profile = getAnimationTimingProfile(exId, frameCount, enriched);
+      const kindLabel = getAnimationKindLabel(profile.kind);
+      const segFills = Array.from(containerEl.querySelectorAll("[data-anim-seg-fill]"));
+      const slowFrames = Array.from(containerEl.querySelectorAll("[data-slowmo-frame]"));
+      const badgeEl = containerEl.querySelector("[data-anim-phase-badge]");
+      const imgEl = containerEl.querySelector("img[data-guide-anim]");
+      const stepEls = stepListEl ? Array.from(stepListEl.querySelectorAll(stepSelector)) : [];
+    
+      const session = {
+        scopeKey,
+        containerEl,
+        stepEls,
+        segFills,
+        slowFrames,
+        badgeEl,
+        imgEl,
+        profile,
+        frameCount,
+        phases,
+        kindLabel,
+        speed: speed < 1 ? 0.5 : 1,
+        paused: Boolean(paused),
+        elapsedMs: Number(initialElapsedMs) || 0,
+        lastTs: 0,
+        lastPhaseIdx: -1,
+        badgePainted: false,
+        rafId: 0,
+        onLoad: null
+      };
+    
+      if (imgEl && !imgEl.complete && session.elapsedMs === 0) {
+        session.onLoad = () => {
+          if (activeSessions.get(scopeKey) !== session) return;
+          session.elapsedMs = 0;
+          session.lastTs = typeof performance !== "undefined" ? performance.now() : 0;
+          paintSessionFrame(session);
+        };
+        imgEl.addEventListener("load", session.onLoad, { once: true });
+      }
+    
+      activeSessions.set(scopeKey, session);
+      paintSessionFrame(session);
+    
+      const reducedMotion =
+        typeof window !== "undefined" &&
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    
+      if (session.paused || reducedMotion || typeof requestAnimationFrame !== "function") {
+        return session;
+      }
+    
+      const tick = ts => {
+        const cur = activeSessions.get(scopeKey);
+        if (cur !== session) return;
+        if (!session.containerEl.isConnected) {
+          clearBriefingAnimHighlight(session.stepEls);
+          stopAnimPhaseSync(scopeKey);
+          return;
+        }
+        if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+          session.lastTs = 0;
+          session.rafId = 0;
+          return;
+        }
+        if (session.lastTs > 0) {
+          const dt = Math.min(120, Math.max(0, ts - session.lastTs));
+          session.elapsedMs = (session.elapsedMs + dt * session.speed) % session.profile.cycleMs;
+        }
+        session.lastTs = ts;
+        paintSessionFrame(session);
+        session.rafId = requestAnimationFrame(tick);
+      };
+    
+      session.rafId = requestAnimationFrame(tick);
+      return session;
+    }
+    
+    function syncAnimPhaseVisibility() {
+      if (typeof document === "undefined" || typeof requestAnimationFrame !== "function") return;
+      const visible = document.visibilityState !== "hidden";
+      for (const [key, s] of Array.from(activeSessions.entries())) {
+        if (!s.containerEl || !s.containerEl.isConnected) {
+          stopAnimPhaseSync(key);
+          continue;
+        }
+        if (!visible) {
+          if (s.rafId) cancelAnimationFrame(s.rafId);
+          s.rafId = 0;
+          s.lastTs = 0;
+        } else if (!s.paused && !s.rafId) {
+          s.lastTs = 0;
+          const tick = ts => {
+            const cur = activeSessions.get(key);
+            if (cur !== s) return;
+            if (!s.containerEl.isConnected) {
+              stopAnimPhaseSync(key);
+              return;
+            }
+            if (document.visibilityState === "hidden") {
+              s.rafId = 0;
+              s.lastTs = 0;
+              return;
+            }
+            if (s.lastTs > 0) {
+              const dt = Math.min(120, Math.max(0, ts - s.lastTs));
+              s.elapsedMs = (s.elapsedMs + dt * s.speed) % s.profile.cycleMs;
+            }
+            s.lastTs = ts;
+            paintSessionFrame(s);
+            s.rafId = requestAnimationFrame(tick);
+          };
+          s.rafId = requestAnimationFrame(tick);
+        }
+      }
+    }
+    
+    __exp.renderAnimProgressBarHtml = renderAnimProgressBarHtml;
+    __exp.renderAnimControlsHtml = renderAnimControlsHtml;
+    __exp.renderSlowMoLayerStackHtml = renderSlowMoLayerStackHtml;
+    __exp.formatAnimBadgeText = formatAnimBadgeText;
+    __exp.stopAnimPhaseSync = stopAnimPhaseSync;
+    __exp.getAnimElapsedMs = getAnimElapsedMs;
+    __exp.startAnimPhaseSync = startAnimPhaseSync;
+    __exp.syncAnimPhaseVisibility = syncAnimPhaseVisibility;
+    
+  };
+
   __mods["js/ui/report.mjs"] = function(__req, __exp) {
     /**
      * Today Workout Completion Report Modal Renderer:
@@ -12674,7 +13279,8 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     /**
      * Modals controller: RPE Bottom Sheet, Rich 3-Step Guide & Frame Player Modal, and Custom Exercise Modal.
      */
-    const { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, parseTimedSeconds, isBilateralTimedExercise, getAllExercises, findPainAlertAlternative, getExerciseEffect, getTrainingProfile, resolveAssetBase, summarizeBreathFlow, hasDistinctTipText, resolveStrengthCompletionRpe, getIntensityMeta, escHtml } = __req("js/data.mjs");
+    const { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, parseTimedSeconds, isBilateralTimedExercise, getAllExercises, findPainAlertAlternative, getExerciseEffect, getTrainingProfile, resolveAssetBase, summarizeBreathFlow, hasDistinctTipText, resolveStrengthCompletionRpe, getIntensityMeta, getAnimationTimingProfile, getAnimationKindLabel, escHtml } = __req("js/data.mjs");
+    const { renderAnimProgressBarHtml, renderAnimControlsHtml, renderSlowMoLayerStackHtml, formatAnimBadgeText, startAnimPhaseSync, stopAnimPhaseSync, getAnimElapsedMs } = __req("js/ui/animPlayer.mjs");
     const { getTodayStr, getWorkoutDateStr } = __req("js/date.mjs");
     const { getSwapCandidates } = __req("js/swapEngine.mjs");
     const { EXTRA_MODES, getVolumePresetsForExercise, recommendExtraExercises, recommendExercisesByMuscleRegion } = __req("js/recommendEngine.mjs");
@@ -12690,6 +13296,9 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
       let guideViewMode = "anim"; // "anim" | "full" | "frame"
       let guideFrameIdx = 0; // 0 | 1 | 2
       let guidePlaying = false;
+      let guideAnimSpeed = 1;
+      let guideAnimPaused = false;
+      let guideAnimResumeMs = 0;
       let activeGuideEx = null;
       let swapTargetIdx = 0;
       let swapScope = "strength";
@@ -12715,6 +13324,9 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     
       function closeGuideModal(fromPopState = false, syncHistory = true) {
         stopGuideAutoPlay();
+        stopAnimPhaseSync("modal");
+        guideAnimPaused = false;
+        guideAnimResumeMs = 0;
         activeGuideEx = null;
         const modal = document.getElementById("zoomModal");
         if (modal) {
@@ -12757,6 +13369,19 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         }
     
         const isAnimMode = guideViewMode === "anim" && hasHybridAnim;
+        const isStretchExModal = isWarmupOrStretch(ex);
+        const modalAnimProfile = isAnimMode && frameCount > 1 ? getAnimationTimingProfile(ex.id, frameCount, enriched) : null;
+        const useModalSlowStack = isAnimMode && !media.video && (guideAnimSpeed < 1 || guideAnimPaused) && frameCount > 1;
+        const modalInitBadge = modalAnimProfile
+          ? formatAnimBadgeText({
+              phaseIdx: 0,
+              frameCount,
+              phases,
+              speed: guideAnimSpeed,
+              paused: guideAnimPaused,
+              kindLabel: getAnimationKindLabel(modalAnimProfile.kind)
+            })
+          : "🎞️ 애니메이션";
         const currentMediaSrc = media
           ? isAnimMode
             ? (media.video || media.anim || media.full)
@@ -12786,9 +13411,15 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         const zoomMediaInner = isAnimMode
           ? media.video
             ? `<video data-guide-video="1" data-fallback-anim="${escHtml(media.anim || media.full)}" data-fallback-full="${escHtml(media.full)}" src="${escHtml(media.video)}" poster="${escHtml(media.frames[0] || media.full)}" autoplay loop muted playsinline preload="metadata" style="width:100%; height:100%; object-fit:contain; display:block; background:#15181c;"></video>
-               <span style="position:absolute; top:8px; left:8px; background:rgba(0,0,0,0.78); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:8px; padding:2px 8px; font-size:10.5px; font-weight:800;">🎬 AI 영상</span>`
-            : `<img data-ex-media-img="1" data-guide-anim="1" data-fallback-full="${escHtml(media.full)}" src="${escHtml(media.anim)}" alt="${escHtml(ex.name)} 애니메이션 가이드" loading="eager" style="width:100%; height:100%; object-fit:contain; display:block; background:#15181c;">
-               <span style="position:absolute; top:8px; left:8px; background:rgba(0,0,0,0.78); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:8px; padding:2px 8px; font-size:10.5px; font-weight:800;">🎞️ 애니메이션</span>`
+               <span class="hero-step-badge" data-anim-phase-badge="1">🎬 AI 영상</span>`
+            : `${
+                useModalSlowStack
+                  ? renderSlowMoLayerStackHtml(media, ex.name)
+                  : `<img data-ex-media-img="1" data-guide-anim="1" data-fallback-full="${escHtml(media.full)}" src="${escHtml(media.anim)}" alt="${escHtml(ex.name)} 애니메이션 가이드" loading="eager" style="width:100%; height:100%; object-fit:contain; display:block; background:#15181c;">`
+              }
+               <span class="hero-step-badge" data-anim-phase-badge="1">${escHtml(modalInitBadge)}</span>
+               ${frameCount > 1 ? renderAnimControlsHtml({ speed: guideAnimSpeed, paused: guideAnimPaused, speedAttr: 'data-gm-action="toggle-speed"', pauseAttr: 'data-gm-action="toggle-anim-pause"' }) : ""}
+               ${modalAnimProfile ? renderAnimProgressBarHtml(modalAnimProfile, { isStretch: isStretchExModal }) : ""}`
           : `<img data-ex-media-img="1" src="${escHtml(currentMediaSrc)}" alt="${escHtml(ex.name)}" style="width:100%; height:100%; object-fit:contain; display:block; background:#15181c;">
              <span style="position:absolute; top:8px; left:8px; background:rgba(0,0,0,0.78); color:var(--accent); border:1px solid rgba(163,230,53,0.35); border-radius:8px; padding:2px 8px; font-size:10.5px; font-weight:800;">
                ${frameCount <= 1 ? (activePhase ? `1단계 · ${escHtml(activePhase.title)}` : "핵심 자세") : guideViewMode === "full" ? `전체 ${frameCount}컷 보기` : `${guideFrameIdx + 1}/${frameCount}단계${activePhase ? ` · ${escHtml(activePhase.title)}` : ""}`}
@@ -12849,7 +13480,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           ${
             phases.length > 0
               ? `
-            <div class="card-briefing-box">
+            <div class="card-briefing-box${isStretchExModal ? " is-stretch-briefing" : ""}">
               <div class="card-briefing-list">
                 ${phases
                   .map(
@@ -12896,6 +13527,25 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         `;
     
         const zoomMediaBox = document.getElementById("zoomGuideMediaBox");
+        if (isAnimMode && !media.video && frameCount > 1 && zoomMediaBox) {
+          const startMs = guideAnimResumeMs;
+          guideAnimResumeMs = 0;
+          startAnimPhaseSync({
+            scopeKey: "modal",
+            containerEl: zoomMediaBox,
+            stepListEl: body.querySelector(".card-briefing-list"),
+            stepSelector: ".modal-briefing-step",
+            exId: ex.id,
+            frameCount,
+            phases,
+            enriched,
+            speed: guideAnimSpeed,
+            paused: guideAnimPaused,
+            initialElapsedMs: startMs
+          });
+        } else {
+          stopAnimPhaseSync("modal");
+        }
         if (zoomMediaBox) {
           if (currentMediaSrc) {
             attachMediaErrorDetector(zoomMediaBox, {
@@ -12929,14 +13579,30 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
             const act = btn.dataset.gmAction;
             if (act === "view-anim") {
               stopGuideAutoPlay();
+              guideAnimPaused = false;
+              guideAnimResumeMs = 0;
               guideViewMode = "anim";
+              renderGuideModalBody();
+            } else if (act === "toggle-speed") {
+              guideAnimResumeMs = getAnimElapsedMs("modal");
+              guideAnimSpeed = guideAnimSpeed < 1 ? 1 : 0.5;
+              renderGuideModalBody();
+            } else if (act === "toggle-anim-pause") {
+              guideAnimResumeMs = getAnimElapsedMs("modal");
+              guideAnimPaused = !guideAnimPaused;
               renderGuideModalBody();
             } else if (act === "view-full") {
               stopGuideAutoPlay();
+              stopAnimPhaseSync("modal");
+              guideAnimPaused = false;
+              guideAnimResumeMs = 0;
               guideViewMode = "full";
               renderGuideModalBody();
             } else if (act === "view-frame") {
               stopGuideAutoPlay();
+              stopAnimPhaseSync("modal");
+              guideAnimPaused = false;
+              guideAnimResumeMs = 0;
               guideViewMode = "frame";
               guideFrameIdx = Number(btn.dataset.step) || 0;
               renderGuideModalBody();
@@ -13006,6 +13672,10 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
       function openExerciseGuideModal(ex, initialMode = "anim") {
         if (!ex) return;
         stopGuideAutoPlay();
+        stopAnimPhaseSync("modal");
+        guideAnimSpeed = 1;
+        guideAnimPaused = false;
+        guideAnimResumeMs = 0;
         activeGuideEx = ex;
         const media = getGuideMedia(ex.id);
         const hasHybrid = Boolean(media && (media.video || media.anim));
@@ -14868,7 +15538,8 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
      * Tab 1 — Screen 2: Ultra-Compact 1-Screen Sequential Workout Card,
      * Interactive Set Undo Dots, Swipe Navigation, and Step Bar.
      */
-    const { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, parseTimedSeconds, isBilateralTimedExercise, findPainAlertAlternative, getExerciseEffect, getTrainingProfile, resolveAssetBase, summarizeBreathFlow, LIGHT_RPE, DEFAULT_MODERATE_RPE, HARD_RPE, resolveStrengthCompletionRpe, getIntensityMeta, escHtml } = __req("js/data.mjs");
+    const { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, parseTimedSeconds, isBilateralTimedExercise, findPainAlertAlternative, getExerciseEffect, getTrainingProfile, resolveAssetBase, summarizeBreathFlow, LIGHT_RPE, DEFAULT_MODERATE_RPE, HARD_RPE, resolveStrengthCompletionRpe, getIntensityMeta, getAnimationTimingProfile, getAnimationKindLabel, escHtml } = __req("js/data.mjs");
+    const { renderAnimProgressBarHtml, renderAnimControlsHtml, renderSlowMoLayerStackHtml, formatAnimBadgeText, startAnimPhaseSync, stopAnimPhaseSync, getAnimElapsedMs } = __req("js/ui/animPlayer.mjs");
     const { resolveWarmupAutoFlowTransition } = __req("js/timer.mjs");
     const { getTodayStr, getWorkoutDateStr } = __req("js/date.mjs");
     const { playTapSound } = __req("js/bridge.mjs");
@@ -15057,6 +15728,9 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
       let cardGuideExId = null;
       let cardGuideMode = "anim"; // "anim" | "still"
       let cardStepIdx = -1; // -1 = full composite (all frames at once), >= 0 = focused step
+      let cardAnimSpeed = 1; // 1 | 0.5
+      let cardAnimPaused = false;
+      let cardAnimResumeMs = 0;
       let cardAutoPlayTimer = null;
       let cardAutoPlaying = false;
       let readyPulseExId = null;
@@ -15455,32 +16129,53 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         const frameCount = media ? (media.frameCount || (Array.isArray(media.frames) ? media.frames.length : 1)) : 0;
         if (cardGuideExId !== ex.id) {
           stopCardGuideAutoPlay();
+          stopAnimPhaseSync("card");
           cardGuideExId = ex.id;
           cardGuideMode = "anim";
           cardStepIdx = -1;
+          cardAnimSpeed = 1;
+          cardAnimPaused = false;
+          cardAnimResumeMs = 0;
         }
         if (frameCount > 0 && cardStepIdx >= frameCount) cardStepIdx = -1;
     
         let heroInnerHtml = "";
         let cardMediaUrl = "";
         const hasHybridAnim = Boolean(media && (media.video || media.anim));
+        const animProfile = hasHybridAnim && frameCount > 1 ? getAnimationTimingProfile(ex.id, frameCount, enriched) : null;
     
         if (media) {
           if (hasHybridAnim && cardGuideMode === "anim") {
+            const useSlowStack = !media.video && (cardAnimSpeed < 1 || cardAnimPaused) && frameCount > 1;
+            const initBadgeText = animProfile
+              ? formatAnimBadgeText({
+                  phaseIdx: 0,
+                  frameCount,
+                  phases,
+                  speed: cardAnimSpeed,
+                  paused: cardAnimPaused,
+                  kindLabel: getAnimationKindLabel(animProfile.kind)
+                })
+              : "🎞️ 애니메이션";
             const animStageMedia = media.video
               ? `<video class="guide-hero-video" data-guide-video="1" data-fallback-anim="${escHtml(media.anim || media.full)}" data-fallback-full="${escHtml(media.full)}" src="${escHtml(media.video)}" poster="${escHtml(media.frames[0] || media.full)}" autoplay loop muted playsinline preload="metadata"></video>
-                 <span class="hero-step-badge">🎬 AI 영상</span>`
-              : `<img data-ex-media-img="1" data-guide-anim="1" data-fallback-full="${escHtml(media.full)}" src="${escHtml(media.anim)}" alt="${escHtml(ex.name)} 애니메이션 가이드" loading="eager" class="img-contain">
-                 <span class="hero-step-badge">🎞️ 애니메이션</span>`;
+                 <span class="hero-step-badge" data-anim-phase-badge="1">🎬 AI 영상</span>`
+              : useSlowStack
+                ? `${renderSlowMoLayerStackHtml(media, ex.name)}
+                   <span class="hero-step-badge" data-anim-phase-badge="1">${escHtml(initBadgeText)}</span>`
+                : `<img data-ex-media-img="1" data-guide-anim="1" data-fallback-full="${escHtml(media.full)}" src="${escHtml(media.anim)}" alt="${escHtml(ex.name)} 애니메이션 가이드" loading="eager" class="img-contain">
+                   <span class="hero-step-badge" data-anim-phase-badge="1">${escHtml(initBadgeText)}</span>`;
             cardMediaUrl = media.video || media.anim;
     
             heroInnerHtml = `
               <div class="hero-anim-split" data-hero-split="1">
-                <div class="hero-anim-stage">
+                <div class="hero-anim-stage${isStretch ? " is-stretch" : ""}">
                   ${animStageMedia}
                   ${renderFlagButtonHtml(ex, store.issueReports, { screen: "card", imageUrlOrPath: media.full, extraClass: "flag-overlay-corner" })}
                   <button type="button" data-card-hero-mode="still" class="btn-tap hero-mode-toggle-btn">${frameCount > 1 ? `${frameCount}컷 보기` : "정지컷 보기"}</button>
+                  ${!media.video && frameCount > 1 ? renderAnimControlsHtml({ speed: cardAnimSpeed, paused: cardAnimPaused }) : ""}
                   <span class="hero-zoom-badge">🔍 확대</span>
+                  ${animProfile ? renderAnimProgressBarHtml(animProfile, { isStretch }) : ""}
                 </div>
               </div>
             `;
@@ -15575,7 +16270,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
               }
     
               <!-- 4. Unified Briefing Coaching Box (.card-briefing-box) -->
-              <div class="card-briefing-box">
+              <div class="card-briefing-box${isStretch ? " is-stretch-briefing" : ""}">
                 ${
                   phases.length > 0
                     ? `
@@ -15655,6 +16350,28 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         `;
     
         bindCardActions(ex, rec, media, isCustomEx);
+    
+        if (hasHybridAnim && cardGuideMode === "anim" && frameCount > 1 && media && !media.video) {
+          const stageEl = cardContainer.querySelector(".hero-anim-stage");
+          const listEl = cardContainer.querySelector(".card-briefing-list");
+          const startMs = cardAnimResumeMs;
+          cardAnimResumeMs = 0;
+          startAnimPhaseSync({
+            scopeKey: "card",
+            containerEl: stageEl,
+            stepListEl: listEl,
+            stepSelector: ".card-briefing-step",
+            exId: ex.id,
+            frameCount,
+            phases,
+            enriched,
+            speed: cardAnimSpeed,
+            paused: cardAnimPaused,
+            initialElapsedMs: startMs
+          });
+        } else {
+          stopAnimPhaseSync("card");
+        }
       }
     
       function bindCardActions(ex, rec, media = null, isCustomEx = false) {
@@ -15674,8 +16391,29 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           btn.addEventListener("click", e => {
             e.stopPropagation();
             stopCardGuideAutoPlay();
+            stopAnimPhaseSync("card");
+            cardAnimPaused = false;
+            cardAnimResumeMs = 0;
             cardGuideMode = btn.dataset.cardHeroMode === "still" ? "still" : "anim";
             if (cardGuideMode === "still") cardStepIdx = -1;
+            renderFocusedCard();
+          });
+        });
+    
+        container.querySelectorAll("[data-card-hero-speed]").forEach(btn => {
+          btn.addEventListener("click", e => {
+            e.stopPropagation();
+            cardAnimResumeMs = getAnimElapsedMs("card");
+            cardAnimSpeed = cardAnimSpeed < 1 ? 1 : 0.5;
+            renderFocusedCard();
+          });
+        });
+    
+        container.querySelectorAll("[data-card-hero-pause]").forEach(btn => {
+          btn.addEventListener("click", e => {
+            e.stopPropagation();
+            cardAnimResumeMs = getAnimElapsedMs("card");
+            cardAnimPaused = !cardAnimPaused;
             renderFocusedCard();
           });
         });
@@ -15684,6 +16422,9 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           btn.addEventListener("click", e => {
             e.stopPropagation();
             stopCardGuideAutoPlay();
+            stopAnimPhaseSync("card");
+            cardAnimPaused = false;
+            cardAnimResumeMs = 0;
             const nextStep = Number(btn.dataset.cardHeroStep);
             cardStepIdx = Number.isNaN(nextStep) ? -1 : nextStep;
             if (cardStepIdx >= 0) cardGuideMode = "still";
@@ -15748,7 +16489,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           }
     
           imgWrap.addEventListener("click", e => {
-            if (e.target.closest('[data-flag-btn="1"], [data-missing-img-save="1"], [data-card-hero-step], [data-card-hero-play], [data-card-hero-mode]')) return;
+            if (e.target.closest('[data-flag-btn="1"], [data-missing-img-save="1"], [data-card-hero-step], [data-card-hero-play], [data-card-hero-mode], [data-card-hero-speed], [data-card-hero-pause]')) return;
             const fc = media ? (media.frameCount || (Array.isArray(media.frames) ? media.frames.length : 1)) : 3;
             const hasHybrid = Boolean(media && (media.video || media.anim));
             const openMode = hasHybrid && cardGuideMode === "anim"
@@ -17212,6 +17953,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     const { renderDashboard } = __req("js/ui/dashboard.mjs");
     const { renderStretchTab } = __req("js/ui/stretchTab.mjs");
     const { createCardController, updateTimerDom, updateWorkTimerDom } = __req("js/ui/card.mjs");
+    const { stopAnimPhaseSync, syncAnimPhaseVisibility } = __req("js/ui/animPlayer.mjs");
     const { renderCatalog } = __req("js/ui/catalog.mjs");
     const { renderSyncTab, renderMetricsCards } = __req("js/ui/syncTab.mjs");
     
@@ -17301,6 +18043,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         cardCtrl.renderCardStepBar();
         cardCtrl.renderFocusedCard();
       } else if (state.activeTab === "today") {
+        stopAnimPhaseSync("card");
         state.cardScope = "strength";
         renderDashboard({
           store,
@@ -17318,6 +18061,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           }
         });
       } else if (state.activeTab === "stretch") {
+        stopAnimPhaseSync("card");
         state.cardScope = "stretch";
         renderStretchTab({
           store,
@@ -17337,8 +18081,10 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           }
         });
       } else if (state.activeTab === "catalog") {
+        stopAnimPhaseSync("card");
         renderCatalog({ store, sync, modals, uiHistory, onRenderAll: renderAll, showToast });
       } else if (state.activeTab === "sync") {
+        stopAnimPhaseSync("card");
         renderSyncTab(store, { sync, showToast });
       }
     
@@ -17892,6 +18638,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     
     document.addEventListener("visibilitychange", () => {
       syncGuideVideosPlayback();
+      syncAnimPhaseVisibility();
       if (document.visibilityState === "visible") {
         triggerThrottledAutoSync();
       }

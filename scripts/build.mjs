@@ -24,6 +24,7 @@ const MODULE_ORDER = [
   "js/sync.mjs",
   "js/ui/toast.mjs",
   "js/ui/flagButton.mjs",
+  "js/ui/animPlayer.mjs",
   "js/ui/report.mjs",
   "js/ui/modals.mjs",
   "js/ui/dashboard.mjs",

@@ -2,7 +2,16 @@
  * Tab 1 — Screen 2: Ultra-Compact 1-Screen Sequential Workout Card,
  * Interactive Set Undo Dots, Swipe Navigation, and Step Bar.
  */
-import { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, parseTimedSeconds, isBilateralTimedExercise, findPainAlertAlternative, getExerciseEffect, getTrainingProfile, resolveAssetBase, summarizeBreathFlow, LIGHT_RPE, DEFAULT_MODERATE_RPE, HARD_RPE, resolveStrengthCompletionRpe, getIntensityMeta, escHtml } from "../data.mjs";
+import { ENRICHED_DB, getGuideMedia, isWarmupOrStretch, parseTimedSeconds, isBilateralTimedExercise, findPainAlertAlternative, getExerciseEffect, getTrainingProfile, resolveAssetBase, summarizeBreathFlow, LIGHT_RPE, DEFAULT_MODERATE_RPE, HARD_RPE, resolveStrengthCompletionRpe, getIntensityMeta, getAnimationTimingProfile, getAnimationKindLabel, escHtml } from "../data.mjs";
+import {
+  renderAnimProgressBarHtml,
+  renderAnimControlsHtml,
+  renderSlowMoLayerStackHtml,
+  formatAnimBadgeText,
+  startAnimPhaseSync,
+  stopAnimPhaseSync,
+  getAnimElapsedMs
+} from "./animPlayer.mjs";
 import { resolveWarmupAutoFlowTransition } from "../timer.mjs";
 import { getTodayStr, getWorkoutDateStr } from "../date.mjs";
 import { playTapSound } from "../bridge.mjs";
@@ -196,6 +205,9 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
   let cardGuideExId = null;
   let cardGuideMode = "anim"; // "anim" | "still"
   let cardStepIdx = -1; // -1 = full composite (all frames at once), >= 0 = focused step
+  let cardAnimSpeed = 1; // 1 | 0.5
+  let cardAnimPaused = false;
+  let cardAnimResumeMs = 0;
   let cardAutoPlayTimer = null;
   let cardAutoPlaying = false;
   let readyPulseExId = null;
@@ -594,32 +606,53 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
     const frameCount = media ? (media.frameCount || (Array.isArray(media.frames) ? media.frames.length : 1)) : 0;
     if (cardGuideExId !== ex.id) {
       stopCardGuideAutoPlay();
+      stopAnimPhaseSync("card");
       cardGuideExId = ex.id;
       cardGuideMode = "anim";
       cardStepIdx = -1;
+      cardAnimSpeed = 1;
+      cardAnimPaused = false;
+      cardAnimResumeMs = 0;
     }
     if (frameCount > 0 && cardStepIdx >= frameCount) cardStepIdx = -1;
 
     let heroInnerHtml = "";
     let cardMediaUrl = "";
     const hasHybridAnim = Boolean(media && (media.video || media.anim));
+    const animProfile = hasHybridAnim && frameCount > 1 ? getAnimationTimingProfile(ex.id, frameCount, enriched) : null;
 
     if (media) {
       if (hasHybridAnim && cardGuideMode === "anim") {
+        const useSlowStack = !media.video && (cardAnimSpeed < 1 || cardAnimPaused) && frameCount > 1;
+        const initBadgeText = animProfile
+          ? formatAnimBadgeText({
+              phaseIdx: 0,
+              frameCount,
+              phases,
+              speed: cardAnimSpeed,
+              paused: cardAnimPaused,
+              kindLabel: getAnimationKindLabel(animProfile.kind)
+            })
+          : "🎞️ 애니메이션";
         const animStageMedia = media.video
           ? `<video class="guide-hero-video" data-guide-video="1" data-fallback-anim="${escHtml(media.anim || media.full)}" data-fallback-full="${escHtml(media.full)}" src="${escHtml(media.video)}" poster="${escHtml(media.frames[0] || media.full)}" autoplay loop muted playsinline preload="metadata"></video>
-             <span class="hero-step-badge">🎬 AI 영상</span>`
-          : `<img data-ex-media-img="1" data-guide-anim="1" data-fallback-full="${escHtml(media.full)}" src="${escHtml(media.anim)}" alt="${escHtml(ex.name)} 애니메이션 가이드" loading="eager" class="img-contain">
-             <span class="hero-step-badge">🎞️ 애니메이션</span>`;
+             <span class="hero-step-badge" data-anim-phase-badge="1">🎬 AI 영상</span>`
+          : useSlowStack
+            ? `${renderSlowMoLayerStackHtml(media, ex.name)}
+               <span class="hero-step-badge" data-anim-phase-badge="1">${escHtml(initBadgeText)}</span>`
+            : `<img data-ex-media-img="1" data-guide-anim="1" data-fallback-full="${escHtml(media.full)}" src="${escHtml(media.anim)}" alt="${escHtml(ex.name)} 애니메이션 가이드" loading="eager" class="img-contain">
+               <span class="hero-step-badge" data-anim-phase-badge="1">${escHtml(initBadgeText)}</span>`;
         cardMediaUrl = media.video || media.anim;
 
         heroInnerHtml = `
           <div class="hero-anim-split" data-hero-split="1">
-            <div class="hero-anim-stage">
+            <div class="hero-anim-stage${isStretch ? " is-stretch" : ""}">
               ${animStageMedia}
               ${renderFlagButtonHtml(ex, store.issueReports, { screen: "card", imageUrlOrPath: media.full, extraClass: "flag-overlay-corner" })}
               <button type="button" data-card-hero-mode="still" class="btn-tap hero-mode-toggle-btn">${frameCount > 1 ? `${frameCount}컷 보기` : "정지컷 보기"}</button>
+              ${!media.video && frameCount > 1 ? renderAnimControlsHtml({ speed: cardAnimSpeed, paused: cardAnimPaused }) : ""}
               <span class="hero-zoom-badge">🔍 확대</span>
+              ${animProfile ? renderAnimProgressBarHtml(animProfile, { isStretch }) : ""}
             </div>
           </div>
         `;
@@ -714,7 +747,7 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
           }
 
           <!-- 4. Unified Briefing Coaching Box (.card-briefing-box) -->
-          <div class="card-briefing-box">
+          <div class="card-briefing-box${isStretch ? " is-stretch-briefing" : ""}">
             ${
               phases.length > 0
                 ? `
@@ -794,6 +827,28 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
     `;
 
     bindCardActions(ex, rec, media, isCustomEx);
+
+    if (hasHybridAnim && cardGuideMode === "anim" && frameCount > 1 && media && !media.video) {
+      const stageEl = cardContainer.querySelector(".hero-anim-stage");
+      const listEl = cardContainer.querySelector(".card-briefing-list");
+      const startMs = cardAnimResumeMs;
+      cardAnimResumeMs = 0;
+      startAnimPhaseSync({
+        scopeKey: "card",
+        containerEl: stageEl,
+        stepListEl: listEl,
+        stepSelector: ".card-briefing-step",
+        exId: ex.id,
+        frameCount,
+        phases,
+        enriched,
+        speed: cardAnimSpeed,
+        paused: cardAnimPaused,
+        initialElapsedMs: startMs
+      });
+    } else {
+      stopAnimPhaseSync("card");
+    }
   }
 
   function bindCardActions(ex, rec, media = null, isCustomEx = false) {
@@ -813,8 +868,29 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
       btn.addEventListener("click", e => {
         e.stopPropagation();
         stopCardGuideAutoPlay();
+        stopAnimPhaseSync("card");
+        cardAnimPaused = false;
+        cardAnimResumeMs = 0;
         cardGuideMode = btn.dataset.cardHeroMode === "still" ? "still" : "anim";
         if (cardGuideMode === "still") cardStepIdx = -1;
+        renderFocusedCard();
+      });
+    });
+
+    container.querySelectorAll("[data-card-hero-speed]").forEach(btn => {
+      btn.addEventListener("click", e => {
+        e.stopPropagation();
+        cardAnimResumeMs = getAnimElapsedMs("card");
+        cardAnimSpeed = cardAnimSpeed < 1 ? 1 : 0.5;
+        renderFocusedCard();
+      });
+    });
+
+    container.querySelectorAll("[data-card-hero-pause]").forEach(btn => {
+      btn.addEventListener("click", e => {
+        e.stopPropagation();
+        cardAnimResumeMs = getAnimElapsedMs("card");
+        cardAnimPaused = !cardAnimPaused;
         renderFocusedCard();
       });
     });
@@ -823,6 +899,9 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
       btn.addEventListener("click", e => {
         e.stopPropagation();
         stopCardGuideAutoPlay();
+        stopAnimPhaseSync("card");
+        cardAnimPaused = false;
+        cardAnimResumeMs = 0;
         const nextStep = Number(btn.dataset.cardHeroStep);
         cardStepIdx = Number.isNaN(nextStep) ? -1 : nextStep;
         if (cardStepIdx >= 0) cardGuideMode = "still";
@@ -887,7 +966,7 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
       }
 
       imgWrap.addEventListener("click", e => {
-        if (e.target.closest('[data-flag-btn="1"], [data-missing-img-save="1"], [data-card-hero-step], [data-card-hero-play], [data-card-hero-mode]')) return;
+        if (e.target.closest('[data-flag-btn="1"], [data-missing-img-save="1"], [data-card-hero-step], [data-card-hero-play], [data-card-hero-mode], [data-card-hero-speed], [data-card-hero-pause]')) return;
         const fc = media ? (media.frameCount || (Array.isArray(media.frames) ? media.frames.length : 1)) : 3;
         const hasHybrid = Boolean(media && (media.video || media.anim));
         const openMode = hasHybrid && cardGuideMode === "anim"
