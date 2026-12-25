@@ -14108,8 +14108,30 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
       const extraBox = document.getElementById("dashExtraNotice");
       if (extraBox) {
         const extra = state.workoutExtra;
-        if (extra && (extra.summary || extra.title || extra.note)) {
-          extraBox.textContent = `🚲 추가 활동 반영: ${extra.title || extra.summary || extra.note}`;
+        const extraDate = extra && typeof extra.date === "string" ? extra.date.trim() : "";
+        const isCurrentDate = !extraDate || extraDate === String(state.sessionDate || "").trim();
+        let extraText = "";
+        if (extra && isCurrentDate) {
+          if (typeof extra.title === "string" && extra.title.trim()) {
+            extraText = extra.title.trim();
+          } else if (typeof extra.summary === "string" && extra.summary.trim()) {
+            extraText = extra.summary.trim();
+          } else if (extra.summary && typeof extra.summary === "object") {
+            const s = extra.summary;
+            const parts = [];
+            if (Number.isFinite(Number(s.completedExercises)) && Number.isFinite(Number(s.totalExercises))) {
+              parts.push(`${s.completedExercises}/${s.totalExercises}종목`);
+            }
+            if (Number.isFinite(Number(s.completedSets)) && Number.isFinite(Number(s.totalSets))) {
+              parts.push(`${s.completedSets}/${s.totalSets}세트`);
+            }
+            extraText = parts.length > 0 ? parts.join(" · ") : (typeof extra.routineTitle === "string" ? extra.routineTitle.trim() : "");
+          } else if (typeof extra.note === "string" && extra.note.trim()) {
+            extraText = extra.note.trim();
+          }
+        }
+        if (extraText) {
+          extraBox.textContent = `🚲 추가 활동 반영: ${extraText}`;
           extraBox.classList.remove("hidden");
         } else {
           extraBox.classList.add("hidden");

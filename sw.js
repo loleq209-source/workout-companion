@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v14.3"; // Full-app audit remediation (P0/P1/P2, watermark cleanup, layout fixes)
+const CACHE_NAME = "workout-companion-v14.4"; // Fix workoutExtra [object Object] banner & stale date guard
 const STATIC_ASSETS = [
   "./",
   "./index.html",
