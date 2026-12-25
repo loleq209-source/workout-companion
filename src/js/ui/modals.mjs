@@ -16,7 +16,7 @@ import { getSwapCandidates } from "../swapEngine.mjs";
 import { EXTRA_MODES, getVolumePresetsForExercise, recommendExtraExercises, recommendExercisesByMuscleRegion } from "../recommendEngine.mjs";
 import { MUSCLE_REGIONS, BODY_MAP_PICKER_ORDER, REGION_ELLIPSES, buildTodayReportData } from "../muscleMap.mjs";
 import { openRideMateFromApp } from "../bridge.mjs";
-import { renderCompletionReportModal } from "./report.mjs";
+import { renderCompletionReportModal, buildReportCopyText } from "./report.mjs";
 import {
   renderFlagButtonHtml,
   bindFlagGestureButtons,
@@ -1331,13 +1331,89 @@ export function createModalController({ store, sync, timerCtrl = null, workTimer
     document.getElementById("reportModal")?.addEventListener("click", e => {
       if (e.target.id === "reportModal") {
         closeCompletionReportModal();
-      } else if (e.target.closest("#reportOpenExtraBtn")) {
+        return;
+      }
+      const regBtn = e.target.closest("[data-report-region]");
+      if (regBtn) {
+        const regionId = regBtn.dataset.reportRegion;
+        const already = regBtn.classList.contains("active");
+        const root = document.getElementById("reportModalBody");
+        if (root) {
+          root.querySelectorAll("[data-report-region]").forEach(b => b.classList.toggle("active", !already && b === regBtn));
+          const svgGroups = root.querySelectorAll(".heatmap-overlay-svg g[data-region]");
+          svgGroups.forEach(g => {
+            const match = g.getAttribute("data-region") === regionId;
+            g.classList.toggle("is-focused", !already && match);
+            g.classList.toggle("is-dimmed", !already && !match);
+          });
+          const focusBadge = document.getElementById("reportFocusBadge");
+          if (focusBadge) {
+            if (already) {
+              focusBadge.classList.add("hidden");
+              focusBadge.textContent = "";
+            } else {
+              focusBadge.textContent = regBtn.dataset.reportRegionLabel || regionId;
+              focusBadge.classList.remove("hidden");
+            }
+          }
+        }
+        return;
+      }
+      const planBtn = e.target.closest("[data-report-next-plan]");
+      if (planBtn && typeof store.setNextDayPlan === "function") {
+        const updated = store.setNextDayPlan(planBtn.dataset.reportNextPlan);
+        const root = document.getElementById("reportModalBody");
+        if (root) {
+          root.querySelectorAll("[data-report-next-plan]").forEach(b => {
+            const on = b.dataset.reportNextPlan === updated.mode;
+            b.classList.toggle("active", on);
+            b.setAttribute("aria-pressed", on ? "true" : "false");
+          });
+          const hint = document.getElementById("reportNextPlanHint");
+          if (hint) hint.textContent = updated.mode ? "예약됨 · 탭해 해제" : "원탭 선택";
+        }
+        if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
+        if (sync && typeof sync.scheduleAutoPush === "function") sync.scheduleAutoPush(300);
+        if (typeof showToast === "function") {
+          const labels = { home_30: "홈트 30분", home_15: "15분 퀵", gym: "헬스장", riding_focus: "라이딩 우선" };
+          showToast(updated.mode ? `📅 내일(${updated.targetDate}) 모드 예약: ${labels[updated.mode] || updated.mode}` : "📅 내일 모드 예약이 해제되었습니다.");
+        }
+        return;
+      }
+      if (e.target.closest("#reportCopySummaryBtn")) {
+        const text = buildReportCopyText(buildTodayReportData(store));
+        const fallbackCopy = () => {
+          try {
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            ta.remove();
+            if (typeof showToast === "function") showToast("📋 오늘 운동 요약이 복사되었습니다!");
+          } catch (err) {
+            if (typeof showToast === "function") showToast("요약 복사에 실패했습니다.");
+          }
+        };
+        if (typeof navigator !== "undefined" && navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(
+            () => { if (typeof showToast === "function") showToast("📋 오늘 운동 요약이 복사되었습니다!"); },
+            fallbackCopy
+          );
+        } else {
+          fallbackCopy();
+        }
+        return;
+      }
+      if (e.target.closest("#reportOpenExtraBtn")) {
         document.getElementById("reportModal")?.classList.add("hidden");
         openQuickAddModal(null, { replaceLayer: "reportModal" });
       } else if (e.target.closest("#reportOpenRideMateBtn")) {
         const rep = buildTodayReportData(store);
         const legsHeavy = Boolean(
-          rep && rep.strengthBreakdown && rep.strengthBreakdown.some(r => r.level === "primary" && ["quads_hip", "glutes", "hamstrings", "calves"].includes(r.regionId))
+          rep && rep.strengthBreakdown && rep.strengthBreakdown.some(r => r.level === "primary" && ["quads_hip", "glutes", "hamstrings", "calves"].includes(r.id || r.regionId))
         );
         const hero = store.state.todayRoutine;
         const guideText = (hero && hero.cyclingGuide) || (legsHeavy ? "Z1 회복 20분" : "Z2 지구력 30분");

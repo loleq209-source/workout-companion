@@ -3148,6 +3148,427 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
   color: #061018;
 }
 
+/* v14.10 Upgraded Post-Workout Completion Report */
+.report-modal-panel {
+  max-width: 480px;
+  padding: 13px 14px;
+  gap: 8px;
+}
+.report-hero-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(163, 230, 53, 0.14), rgba(20, 22, 26, 0.96) 58%, rgba(56, 189, 248, 0.1));
+  border: 1px solid rgba(163, 230, 53, 0.34);
+}
+.report-hero-kicker {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--accent);
+  letter-spacing: 0.2px;
+}
+.report-hero-title {
+  font-size: 15.5px;
+  font-weight: 900;
+  color: #ffffff;
+  margin-top: 2px;
+  line-height: 1.25;
+  word-break: keep-all;
+}
+.report-hero-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 5px;
+}
+.report-stat-chip {
+  font-size: 9.8px;
+  font-weight: 800;
+  color: var(--text-soft);
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  padding: 1.5px 7px;
+  white-space: nowrap;
+}
+.report-stat-chip.is-accent {
+  background: rgba(163, 230, 53, 0.16);
+  border-color: rgba(163, 230, 53, 0.42);
+  color: var(--accent);
+}
+.report-stat-chip.is-pr {
+  background: rgba(250, 204, 21, 0.18);
+  border-color: rgba(250, 204, 21, 0.5);
+  color: #fde047;
+}
+.report-ring-wrap {
+  position: relative;
+  width: 50px;
+  height: 50px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.report-ring-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.report-ring-text {
+  position: absolute;
+  font-size: 11px;
+  font-weight: 900;
+  color: #ffffff;
+}
+.report-grid-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.report-col {
+  min-width: 0;
+}
+#reportModal .report-heatmap-box {
+  padding: 6px 6px 7px;
+  gap: 6px;
+}
+#reportModal .report-heatmap-stage {
+  max-height: 220px;
+  aspect-ratio: auto;
+  height: 220px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#reportModal .heatmap-base-img {
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+#reportModal .heatmap-overlay-svg {
+  left: 50%;
+  transform: translateX(-50%);
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  aspect-ratio: 1200 / 896;
+}
+.heatmap-region-group {
+  transition: opacity 180ms ease;
+}
+.heatmap-region-group.is-dimmed {
+  opacity: 0.14 !important;
+}
+.heatmap-region-group.is-focused {
+  opacity: 1 !important;
+  filter: url(#muscleGlow) brightness(1.3);
+}
+.report-focus-badge {
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 10px;
+  font-weight: 800;
+  color: #090b0f;
+  background: var(--accent);
+  border-radius: 999px;
+  padding: 2px 9px;
+  white-space: nowrap;
+  z-index: 4;
+}
+.report-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.report-kpi-tile {
+  background: var(--card-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 8px 9px;
+  min-width: 0;
+}
+.report-kpi-label {
+  font-size: 9.8px;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+.report-kpi-val {
+  font-size: 13.5px;
+  font-weight: 900;
+  color: #ffffff;
+  margin-top: 2px;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.report-kpi-val.is-lime {
+  color: var(--accent);
+}
+.report-kpi-val small {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+.report-kpi-sub {
+  font-size: 9.8px;
+  color: var(--text-muted);
+  font-weight: 700;
+  margin-top: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.report-kpi-sub.is-lime {
+  color: var(--accent);
+}
+.report-delta {
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 0 4px;
+  border-radius: 5px;
+}
+.report-delta.is-up {
+  color: var(--accent);
+  background: rgba(163, 230, 53, 0.14);
+}
+.report-delta.is-down {
+  color: var(--amber-bright);
+  background: rgba(251, 191, 36, 0.14);
+}
+.report-section-card {
+  background: var(--card-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.report-section-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: #ffffff;
+}
+.report-section-hint {
+  font-size: 9.5px;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+.report-freshness-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.report-fresh-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.report-fresh-pct.is-fresh { color: #a3e635; font-weight: 800; }
+.report-fresh-pct.is-mid { color: #fbbf24; font-weight: 800; }
+.report-fresh-pct.is-tired { color: #fb7185; font-weight: 800; }
+.report-fresh-track {
+  height: 5px;
+  border-radius: 999px;
+  background: #26262a;
+  overflow: hidden;
+}
+.report-fresh-fill {
+  height: 100%;
+  border-radius: 999px;
+}
+.report-fresh-fill.is-fresh { background: #a3e635; }
+.report-fresh-fill.is-mid { background: #fbbf24; }
+.report-fresh-fill.is-tired { background: #fb7185; }
+.report-region-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+.report-region-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  padding: 5px 7px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  text-align: left;
+  height: auto;
+}
+.report-region-btn.active {
+  background: rgba(163, 230, 53, 0.14);
+  border-color: rgba(163, 230, 53, 0.58);
+}
+.report-region-track {
+  width: 100%;
+  height: 4.5px;
+  border-radius: 999px;
+  background: #26262a;
+  overflow: hidden;
+}
+.report-stretch-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+}
+.report-ex-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+.report-ex-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 7px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+.report-ex-name {
+  font-size: 11px;
+  font-weight: 800;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.report-ex-meta {
+  font-size: 9.8px;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+.report-ex-chips {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+.report-ex-chip {
+  font-size: 9px;
+  font-weight: 800;
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-soft);
+  white-space: nowrap;
+}
+.report-ex-chip.is-pr { background: rgba(250, 204, 21, 0.2); color: #fde047; }
+.report-ex-chip.is-up, .report-ex-chip.is-accent { background: rgba(163, 230, 53, 0.16); color: var(--accent); }
+.report-ex-chip.is-stretch { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; }
+.report-ex-chip.is-int-light { background: rgba(56, 189, 248, 0.14); color: #7dd3fc; }
+.report-ex-chip.is-int-moderate { background: rgba(255, 255, 255, 0.08); color: #cbd5e1; }
+.report-ex-chip.is-int-hard { background: rgba(251, 146, 60, 0.2); color: #fdba74; }
+.report-next-plan-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+.report-next-plan-btn {
+  height: 30px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+  color: var(--text-soft);
+  font-size: 10px;
+  font-weight: 800;
+  justify-content: center;
+  white-space: nowrap;
+}
+.report-next-plan-btn.active {
+  background: rgba(163, 230, 53, 0.18);
+  border-color: rgba(163, 230, 53, 0.6);
+  color: var(--accent);
+}
+.report-cta-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px;
+}
+.report-copy-btn {
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border);
+  color: #f8fafc;
+  font-size: 11.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+#reportModal .report-extra-cta-btn {
+  height: 38px;
+  font-size: 12px;
+}
+.report-ridemate-btn {
+  height: 38px;
+  width: 100%;
+  border-color: rgba(163, 230, 53, 0.45);
+  background: rgba(163, 230, 53, 0.12);
+  color: #bef264;
+  font-size: 12px;
+  font-weight: 800;
+}
+@media (min-width: 740px) {
+  .modal-panel.report-modal-panel {
+    max-width: min(920px, calc(100vw - 32px)) !important;
+    padding: 14px 16px;
+  }
+  .report-grid-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr);
+    gap: 10px;
+    align-items: start;
+  }
+  #reportModal .report-heatmap-stage {
+    height: 256px;
+    max-height: 256px;
+  }
+  .report-ex-list {
+    max-height: 200px;
+  }
+}
+@media (min-width: 820px) and (max-height: 700px) {
+  .modal-panel.report-modal-panel {
+    padding: 10px 14px;
+    gap: 6px;
+  }
+  .report-hero-banner {
+    padding: 7px 10px;
+  }
+  #reportModal .report-heatmap-stage {
+    height: 185px;
+    max-height: 185px;
+  }
+  .report-kpi-tile {
+    padding: 6px 8px;
+  }
+  .report-section-card {
+    padding: 6px 8px;
+    gap: 4px;
+  }
+  .report-ex-list {
+    max-height: 130px;
+  }
+}
+
   </style>
 </head>
 <body>
@@ -3531,7 +3952,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
 
   <!-- Today Workout Completion Report Modal (Front/Back Muscle Heatmap + Breakdown) -->
   <div id="reportModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
-    <div class="modal-panel stack-3" style="max-width: 460px;">
+    <div class="modal-panel report-modal-panel stack-2">
       <div class="row-between">
         <div style="display:flex; align-items:center; gap:6px;">
           <span style="font-size: 17px;">🎉</span>
@@ -3539,7 +3960,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         </div>
         <button id="reportModalCloseBtn" type="button" class="btn-tap badge badge-muted" style="padding: 5px 10px; font-size: 11.5px;">닫기 ✕</button>
       </div>
-      <div id="reportModalBody" class="stack-3"></div>
+      <div id="reportModalBody" class="stack-2"></div>
     </div>
   </div>
 
@@ -8994,8 +9415,9 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
      * Maps all 48+ exercises to Front (6) & Back (7) anatomical muscle regions,
      * aggregates today's completion data, and computes heatmap intensity & recovery guidance.
      */
-    const { isWarmupOrStretch, getMuscleGroup } = __req("js/data.mjs");
-    const { computeExerciseLoad, computeSessionStss, calculateWorkoutMetrics } = __req("js/metrics.mjs");
+    const { isWarmupOrStretch, getMuscleGroup, getIntensityMeta } = __req("js/data.mjs");
+    const { computeExerciseLoad, computeSessionStss, calculateWorkoutMetrics, computeHistoryAnalytics } = __req("js/metrics.mjs");
+    const { getWorkoutDateStr } = __req("js/date.mjs");
     
     const MUSCLE_REGIONS = {
       // Front (6)
@@ -9262,12 +9684,55 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
       }
     
       let completedExercises = 0;
+      let completedStrengthCount = 0;
+      let completedStretchCount = 0;
       let skippedExercises = 0;
       let totalSetsDone = 0;
+      let strengthSetsDone = 0;
+      let stretchRoundsDone = 0;
       let totalVolumeKg = 0;
       let rpeSum = 0;
       let rpeCount = 0;
+      let prCount = 0;
+      const intensityCounts = { light: 0, moderate: 0, hard: 0 };
       const sessionExercises = [];
+      const exerciseSummaries = [];
+      const todayStr = (store.state && store.state.sessionDate) || getWorkoutDateStr();
+    
+      // Build prior-session analytics (excluding today so PR/delta comparisons compare fairly against history)
+      const rawHistory = Array.isArray(store.state && store.state.history) ? store.state.history : [];
+      const priorHistory = rawHistory.filter(h => h && h.date && h.date < todayStr).sort((a, b) => b.date.localeCompare(a.date));
+      const priorAnalytics = computeHistoryAnalytics(priorHistory, [], todayStr);
+      const priorPrById = new Map((priorAnalytics.exercisePrs || []).map(p => [p.id, p]));
+    
+      // Find most recent prior strength session for volume / sTSS comparison
+      let prevSessionVolumeKg = null;
+      let prevSessionStss = null;
+      for (const h of priorHistory) {
+        const hEx = h.exercises || h.items || [];
+        const hasStr = hEx.some(x => x && !x.skipped && !isWarmupOrStretch(x) && (x.isCompleted || Number(x.completedSets) > 0));
+        if (!hasStr) continue;
+        let pv = 0;
+        for (const hx of hEx) {
+          if (!hx || hx.skipped || isWarmupOrStretch(hx)) continue;
+          const logs = Array.isArray(hx.setLogs) ? hx.setLogs.filter(s => s && (!hx.setLogs.some(z => z && z.done) || s.done)) : [];
+          if (logs.length > 0) {
+            for (const s of logs) {
+              const w = Number(s.weightKg) || 0;
+              const m = String(s.reps || "").match(/(\d+)/);
+              if (w > 0 && !String(s.reps || "").includes("초")) pv += w * (m ? parseInt(m[1], 10) : 1);
+            }
+          } else {
+            const w = Number(hx.actualWeightKg ?? hx.plannedWeightKg) || 0;
+            const m = String(hx.plannedReps || "").match(/(\d+)/);
+            const cs = Number(hx.completedSets) || 0;
+            if (w > 0 && cs > 0 && !String(hx.plannedReps || "").includes("초")) pv += w * (m ? parseInt(m[1], 10) : 1) * cs;
+          }
+        }
+        prevSessionVolumeKg = Math.round(pv);
+        prevSessionStss = computeSessionStss(h);
+        break;
+      }
     
       for (const ex of items) {
         const rec = store.getRecord(ex);
@@ -9279,23 +9744,84 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         const doneSets = setsArr.filter(s => s && s.done);
         const doneCount = doneSets.length;
         const isDone = !!rec.isCompleted || (doneCount >= setsArr.length && setsArr.length > 0);
-        if (isDone) completedExercises++;
-        totalSetsDone += doneCount;
-    
         const isStretch = isWarmupOrStretch(ex);
+        if (isDone) {
+          completedExercises++;
+          if (isStretch) completedStretchCount++;
+          else completedStrengthCount++;
+        }
+        totalSetsDone += doneCount;
+        if (isStretch) stretchRoundsDone += doneCount;
+        else strengthSetsDone += doneCount;
+    
         const rpe = rec.rpe != null ? Number(rec.rpe) : null;
         if (!isStretch && rpe != null && rpe > 0) {
           rpeSum += rpe;
           rpeCount++;
+          const im = getIntensityMeta(rpe);
+          if (im.code === "light") intensityCounts.light++;
+          else if (im.code === "hard") intensityCounts.hard++;
+          else intensityCounts.moderate++;
         }
     
+        let exMaxW = 0;
+        let exBestReps = 0;
+        let exEst1Rm = 0;
         for (const s of doneSets) {
           const w = Number(s.weightKg) || 0;
-          const repsMatch = String(s.reps || "").match(/(\d+)/);
+          const repsStr = String(s.reps || "");
+          const repsMatch = repsStr.match(/(\d+)/);
           const repsNum = repsMatch ? parseInt(repsMatch[1], 10) : 1;
-          if (w > 0 && !String(s.reps || "").includes("초")) {
-            totalVolumeKg += w * repsNum;
+          if (w > exMaxW) exMaxW = w;
+          if (!repsStr.includes("초") && !repsStr.includes("분")) {
+            if (repsNum > exBestReps) exBestReps = repsNum;
+            if (w > 0) {
+              totalVolumeKg += w * repsNum;
+              const e1rm = repsNum > 1 ? Math.round(w * (1 + repsNum / 30) * 10) / 10 : w;
+              if (e1rm > exEst1Rm) exEst1Rm = e1rm;
+            }
           }
+        }
+    
+        const firstDone = doneSets[0] || setsArr[0] || {};
+        const repLabel = String(firstDone.reps || ex.defaultReps || "");
+        const weightVal = exMaxW > 0 ? exMaxW : Number(firstDone.weightKg ?? ex.defaultWeightKg ?? 0) || 0;
+        const prior = priorPrById.get(ex.id) || null;
+        let weightDelta = null;
+        let isPr = false;
+        if (!isStretch && (doneCount > 0 || isDone) && prior) {
+          if (weightVal > 0 && prior.lastWeightKg > 0 && weightVal !== prior.lastWeightKg) {
+            weightDelta = Math.round((weightVal - prior.lastWeightKg) * 10) / 10;
+          }
+          if (weightVal > 0 && (exMaxW > prior.maxWeightKg || (exEst1Rm > 0 && exEst1Rm > prior.bestEst1Rm))) {
+            isPr = true;
+            prCount++;
+          } else if (weightVal === 0 && exBestReps > 0 && prior.bestReps > 0 && exBestReps > prior.bestReps) {
+            isPr = true;
+            prCount++;
+          }
+        }
+    
+        if (doneCount > 0 || isDone) {
+          const iMeta = !isStretch ? getIntensityMeta(rpe) : null;
+          exerciseSummaries.push({
+            id: ex.id,
+            name: ex.name || ex.id,
+            isStretch,
+            isCompleted: isDone,
+            completedSets: doneCount > 0 ? doneCount : setsArr.length || 1,
+            plannedSets: setsArr.length || ex.defaultSets || 1,
+            weightKg: isStretch ? 0 : weightVal,
+            reps: repLabel,
+            rpe: !isStretch ? rpe : null,
+            intensityCode: iMeta ? iMeta.code : "stretch",
+            intensityLabel: iMeta ? iMeta.label : "이완",
+            swappedFrom: ex.swappedFrom || null,
+            isExtra: Boolean(ex.isExtra),
+            isProgression: Boolean(ex.isProgression),
+            weightDelta,
+            isPr
+          });
         }
     
         sessionExercises.push({
@@ -9344,7 +9870,18 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
       }
     
       const todayStss = computeSessionStss({ exercises: sessionExercises });
-      const metrics = calculateWorkoutMetrics(store.state.history, store.state.wellness);
+    
+      // Merge live today's exercises into history snapshot so muscleFreshness & streak reflect right now accurately
+      const mergedHistory = priorHistory.slice();
+      if (totalSetsDone > 0 || completedExercises > 0) {
+        mergedHistory.push({
+          date: todayStr,
+          timestamp: new Date().toISOString(),
+          exercises: sessionExercises
+        });
+      }
+      const metrics = calculateWorkoutMetrics(mergedHistory, store.state.wellness, { today: todayStr });
+      const liveAnalytics = computeHistoryAnalytics(mergedHistory, [], todayStr);
     
       // Assign heatmap levels: primary (#a3e635), secondary (#4d7c0f), stretch (#38bdf8), rest (#26262a)
       const activeStrengthRegions = Object.values(regionStats).filter(r => r.totalSets > 0);
@@ -9392,14 +9929,43 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         recoveryGuide = "이완·가동성 중심 세션 완료! 근육 피로가 낮아 내일 본 운동을 쾌적하게 시작할 수 있습니다.";
       }
     
+      const totalExercises = Math.max(0, items.length - skippedExercises);
+      const completionPct = totalExercises > 0 ? Math.min(100, Math.round((completedExercises / totalExercises) * 100)) : 0;
+      const roundedVol = Math.round(totalVolumeKg);
+      const estimatedActiveMin =
+        strengthSetsDone > 0 || stretchRoundsDone > 0
+          ? Math.max(5, Math.round(strengthSetsDone * 2.2 + stretchRoundsDone * 1.1))
+          : 0;
+    
       return {
-        totalExercises: Math.max(0, items.length - skippedExercises),
+        sessionDate: todayStr,
+        routineTitle: (store.state && store.state.todayRoutine && store.state.todayRoutine.title) || "오늘의 맞춤 루틴",
+        totalExercises,
+        completionPct,
         skippedExercises,
         completedExercises,
+        completedStrengthCount,
+        completedStretchCount,
         totalSetsDone,
+        strengthSetsDone,
+        stretchRoundsDone,
+        estimatedActiveMin,
         todayStss,
+        prevSessionStss,
+        stssDelta: prevSessionStss != null ? Math.round((todayStss - prevSessionStss) * 10) / 10 : null,
         avgRpe: rpeCount > 0 ? Math.round((rpeSum / rpeCount) * 10) / 10 : null,
-        totalVolumeKg: Math.round(totalVolumeKg),
+        intensityCounts,
+        totalVolumeKg: roundedVol,
+        prevSessionVolumeKg,
+        volumeDeltaKg: prevSessionVolumeKg != null && roundedVol > 0 ? Math.round(roundedVol - prevSessionVolumeKg) : null,
+        prCount,
+        streakDays: liveAnalytics.streakDays || 0,
+        activeLast7Days: liveAnalytics.activeLast7Days || 0,
+        totalAtl: metrics.totalAtl,
+        strengthAtl7d: metrics.strengthAtl7d,
+        cyclingAtl: metrics.cycling ? metrics.cycling.atl : 0,
+        muscleFreshness: metrics.muscleFreshness || { push: 100, pull: 100, legs: 100, core: 100 },
+        exerciseSummaries,
         regionStats,
         strengthBreakdown,
         stretchedOnly,
@@ -13102,19 +13668,40 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
 
   __mods["js/ui/report.mjs"] = function(__req, __exp) {
     /**
-     * Today Workout Completion Report Modal Renderer:
-     * Anatomical Base Image (1200x896) + Dual-Layer SVG Glow Overlay (mix-blend-mode: screen),
-     * 3-Column KPI, Region Breakdown Bars, & Recovery Guide.
+     * Today Workout Completion Report Modal Renderer (v14.10):
+     * - Celebration Hero (Title, Date, Completion Ring, Streak, Active Est. Time, PR Badge)
+     * - Anatomical Muscle Heatmap (interactive spotlight by region)
+     * - Accurate 4-Tile KPI Summary (Strength sets vs Stretch rounds, sTSS delta, Volume delta, Intensity mix)
+     * - Live 4-Part Recovery Freshness Gauges (Push/Pull/Legs/Core reflecting today's session immediately)
+     * - Compact 2-Column Region Breakdown (clickable to spotlight heatmap)
+     * - Completed Exercise Summary List (with PR / Weight Delta / Swap / Extra / Intensity chips)
+     * - 1-Tap Next-Day Mode Reservation (synced to nextDayPlan)
+     * - Summary Copy + Extra Exercise Recommendation + RideMate Cooldown CTA
      */
     const { buildTodayReportData, REGION_ELLIPSES } = __req("js/muscleMap.mjs");
-    const { resolveAssetBase } = __req("js/data.mjs");
+    const { resolveAssetBase, escHtml } = __req("js/data.mjs");
+    const { addDaysLocal, getWorkoutDateStr } = __req("js/date.mjs");
     const { hasRideMateBridge } = __req("js/bridge.mjs");
     
     const LEVEL_OPACITY = {
-      primary: 0.85,
-      secondary: 0.6,
-      stretch: 0.65
+      primary: 0.9,
+      secondary: 0.58,
+      stretch: 0.68
     };
+    
+    const NEXT_DAY_QUICK_OPTS = [
+      { id: "home_30", label: "홈트 30분" },
+      { id: "home_15", label: "15분 퀵" },
+      { id: "gym", label: "헬스장" },
+      { id: "riding_focus", label: "라이딩 우선" }
+    ];
+    
+    const FRESHNESS_ITEMS = [
+      { key: "push", label: "밀기" },
+      { key: "pull", label: "당기기" },
+      { key: "legs", label: "하체" },
+      { key: "core", label: "코어" }
+    ];
     
     function renderMuscleGlowOverlay(regionStats) {
       const groups = Object.entries(REGION_ELLIPSES)
@@ -13130,7 +13717,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
               return `<ellipse cx="${e.cx}" cy="${e.cy}" rx="${e.rx}" ry="${e.ry}" fill="url(#${gradId})"${tf} />`;
             })
             .join("");
-          return `<g data-region="${regionId}" data-level="${level}" opacity="${opacity}" filter="url(#muscleGlow)">${shapes}</g>`;
+          return `<g data-region="${escHtml(regionId)}" data-level="${escHtml(level)}" class="heatmap-region-group is-${escHtml(level)}" opacity="${opacity}" filter="url(#muscleGlow)">${shapes}</g>`;
         })
         .filter(Boolean)
         .join("");
@@ -13162,6 +13749,52 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
       `;
     }
     
+    function renderCompletionRingSvg(pct) {
+      const r = 19;
+      const circ = 2 * Math.PI * r;
+      const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
+      const offset = circ * (1 - clamped / 100);
+      const stroke = clamped >= 100 ? "#a3e635" : clamped >= 50 ? "#bef264" : "#38bdf8";
+      return `
+        <div class="report-ring-wrap" aria-label="완료율 ${clamped}%">
+          <svg viewBox="0 0 46 46" class="report-ring-svg">
+            <circle cx="23" cy="23" r="${r}" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="4.5" />
+            <circle cx="23" cy="23" r="${r}" fill="none" stroke="${stroke}" stroke-width="4.5" stroke-linecap="round"
+              stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"
+              transform="rotate(-90 23 23)" />
+          </svg>
+          <span class="report-ring-text tabular-nums">${clamped}%</span>
+        </div>
+      `;
+    }
+    
+    function buildReportCopyText(data) {
+      const lines = [];
+      const d = data.sessionDate || getWorkoutDateStr();
+      lines.push(`[Workout Companion] ${d} · ${data.routineTitle || "오늘 운동"}`);
+      const setDetail = data.stretchRoundsDone > 0
+        ? `근력 ${data.strengthSetsDone}세트 · 이완 ${data.stretchRoundsDone}R`
+        : `${data.strengthSetsDone || data.totalSetsDone}세트`;
+      lines.push(
+        `완료: ${data.completedExercises}/${data.totalExercises}종목 (${data.completionPct}%) · ${setDetail} · sTSS ${data.todayStss.toFixed(1)}${data.totalVolumeKg > 0 ? ` · 총 ${data.totalVolumeKg.toLocaleString()}kg` : ""}`
+      );
+      if (data.avgRpe != null) {
+        lines.push(`평균 강도: RPE ${data.avgRpe}${data.prCount > 0 ? ` · PR 갱신 ${data.prCount}개` : ""}${data.streakDays > 0 ? ` · ${data.streakDays}일 연속` : ""}`);
+      }
+      if (Array.isArray(data.exerciseSummaries) && data.exerciseSummaries.length > 0) {
+        lines.push("");
+        for (const ex of data.exerciseSummaries) {
+          const vol = !ex.isStretch && ex.weightKg > 0 ? `${ex.weightKg}kg × ${ex.reps}` : ex.reps;
+          const unit = ex.isStretch ? "R" : "세트";
+          const tag = ex.isPr ? " [PR]" : ex.weightDelta > 0 ? ` [+${ex.weightDelta}kg]` : "";
+          lines.push(`- ${ex.name}: ${ex.completedSets}${unit} (${vol})${ex.isStretch ? " [이완]" : ` [${ex.intensityLabel}]`}${tag}`);
+        }
+      }
+      lines.push("");
+      lines.push(`회복 가이드: ${data.recoveryGuide}`);
+      return lines.join("\n");
+    }
+    
     function renderCompletionReportModal(store) {
       const body = document.getElementById("reportModalBody");
       if (!body) return;
@@ -13169,108 +13802,251 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
       const data = buildTodayReportData(store);
       const maxRegionLoad = data.strengthBreakdown.reduce((m, r) => Math.max(m, r.load), 1);
       const baseImgSrc = `${resolveAssetBase()}assets/muscle_map_base.webp`;
+      const tomorrow = addDaysLocal(getWorkoutDateStr(), 1);
+      const plan = store.state && store.state.nextDayPlan;
+      const activeNextMode = plan && plan.targetDate === tomorrow ? plan.mode : null;
+    
+      const stssDeltaHtml =
+        data.stssDelta != null && data.stssDelta !== 0
+          ? `<span class="report-delta ${data.stssDelta > 0 ? "is-up" : "is-down"}">${data.stssDelta > 0 ? `+${data.stssDelta}` : data.stssDelta}</span>`
+          : "";
+      const volDeltaHtml =
+        data.volumeDeltaKg != null && data.volumeDeltaKg !== 0
+          ? `<span class="report-delta ${data.volumeDeltaKg > 0 ? "is-up" : "is-down"}">${data.volumeDeltaKg > 0 ? `+${data.volumeDeltaKg.toLocaleString()}` : data.volumeDeltaKg.toLocaleString()}kg</span>`
+          : "";
+      const setSubText =
+        data.stretchRoundsDone > 0
+          ? `근력 ${data.strengthSetsDone}세트 · 이완 ${data.stretchRoundsDone}R`
+          : `${data.strengthSetsDone || data.totalSetsDone}세트 완료`;
+      const ic = data.intensityCounts || { light: 0, moderate: 0, hard: 0 };
+      const intensityMix =
+        ic.light + ic.moderate + ic.hard > 0
+          ? [
+              ic.hard > 0 ? `강함 ${ic.hard}` : "",
+              ic.moderate > 0 ? `적당 ${ic.moderate}` : "",
+              ic.light > 0 ? `약함 ${ic.light}` : ""
+            ]
+              .filter(Boolean)
+              .join(" · ")
+          : "이완·가동성 중심";
+    
+      const headline =
+        data.completionPct >= 100
+          ? "오늘 루틴 완벽 클리어!"
+          : data.completedExercises > 0
+            ? "멋진 진전이에요!"
+            : "오늘의 컨디션 리포트";
     
       body.innerHTML = `
-        <!-- Anatomical Muscle Heatmap (Base Image + SVG Screen-Blend Glow Overlay) -->
-        <div class="report-heatmap-box">
-          <div class="report-heatmap-stage">
-            <img src="${baseImgSrc}" alt="전면·후면 근육 해부도" class="heatmap-base-img" loading="eager">
-            ${renderMuscleGlowOverlay(data.regionStats)}
-            <span class="heatmap-corner-label" style="left: 10px;">FRONT</span>
-            <span class="heatmap-corner-label" style="right: 10px;">BACK</span>
+        <!-- 1. Celebration Hero Banner -->
+        <div class="report-hero-banner">
+          <div style="min-width:0; flex:1;">
+            <div class="report-hero-kicker">${escHtml(data.sessionDate)} · ${escHtml(headline)}</div>
+            <div class="report-hero-title">${escHtml(data.routineTitle)}</div>
+            <div class="report-hero-badges">
+              ${data.streakDays > 0 ? `<span class="report-stat-chip is-accent">🔥 ${data.streakDays}일 연속</span>` : ""}
+              ${data.activeLast7Days > 0 ? `<span class="report-stat-chip">최근 7일 ${data.activeLast7Days}회</span>` : ""}
+              ${data.estimatedActiveMin > 0 ? `<span class="report-stat-chip">⏱ 약 ${data.estimatedActiveMin}분</span>` : ""}
+              ${data.prCount > 0 ? `<span class="report-stat-chip is-pr">🏆 PR ${data.prCount}개</span>` : ""}
+            </div>
           </div>
-    
-          <!-- Compact Legend -->
-          <div class="heatmap-legend">
-            <span><i class="legend-dot" style="background:#a3e635; box-shadow:0 0 6px rgba(163,230,53,0.6);"></i>주 자극</span>
-            <span><i class="legend-dot" style="background:#65a30d;"></i>보조 자극</span>
-            <span><i class="legend-dot" style="background:#38bdf8;"></i>이완·가동성</span>
-            <span><i class="legend-dot" style="background:#26262a; border:1px solid #3f3f46;"></i>휴식</span>
-          </div>
+          ${renderCompletionRingSvg(data.completionPct)}
         </div>
     
-        <!-- 3-Column KPI Summary (#1c1c1f) -->
-        <div class="grid-3" style="gap: 6px;">
-          <div class="metric-tile">
-            <div style="font-size:10px; color:var(--text-muted); font-weight:700;">완료 볼륨</div>
-            <div class="tabular-nums" style="font-size:13.5px; font-weight:900; color:#ffffff; margin-top:3px;">${data.completedExercises}/${data.totalExercises}종목</div>
-            <div class="tabular-nums" style="font-size:10px; color:var(--accent); font-weight:800; margin-top:2px;">${data.totalSetsDone}세트 완료</div>
-          </div>
-          <div class="metric-tile">
-            <div style="font-size:10px; color:var(--text-muted); font-weight:700;">오늘 근력 부하</div>
-            <div class="tabular-nums" style="font-size:14px; font-weight:900; color:var(--accent); margin-top:3px;">${data.todayStss.toFixed(1)}</div>
-            <div style="font-size:10px; color:var(--text-muted); font-weight:700; margin-top:2px;">sTSS</div>
-          </div>
-          <div class="metric-tile">
-            <div style="font-size:10px; color:var(--text-muted); font-weight:700;">평균 RPE</div>
-            <div class="tabular-nums" style="font-size:14px; font-weight:900; color:#ffffff; margin-top:3px;">${data.avgRpe != null ? `RPE ${data.avgRpe}` : "이완 세션"}</div>
-            <div class="tabular-nums" style="font-size:10px; color:var(--text-muted); font-weight:700; margin-top:2px;">${data.totalVolumeKg > 0 ? `총 ${data.totalVolumeKg.toLocaleString()}kg` : "맨몸·코어 중심"}</div>
-          </div>
-        </div>
+        <!-- 2. Responsive Grid (1-col mobile / 2-col tablet >= 740px) -->
+        <div class="report-grid-layout">
+          <!-- Left Column: Muscle Heatmap + 4 KPIs + 4-Part Recovery Gauges -->
+          <div class="report-col stack-2">
+            <div class="report-heatmap-box">
+              <div class="report-heatmap-stage" data-heatmap-stage="1">
+                <img src="${baseImgSrc}" alt="전면·후면 근육 해부도" class="heatmap-base-img" loading="eager">
+                ${renderMuscleGlowOverlay(data.regionStats)}
+                <span class="heatmap-corner-label" style="left: 8px;">FRONT</span>
+                <span class="heatmap-corner-label" style="right: 8px;">BACK</span>
+                <span id="reportFocusBadge" class="report-focus-badge hidden"></span>
+              </div>
+              <div class="heatmap-legend">
+                <span><i class="legend-dot" style="background:#a3e635; box-shadow:0 0 6px rgba(163,230,53,0.6);"></i>주 자극</span>
+                <span><i class="legend-dot" style="background:#65a30d;"></i>보조 자극</span>
+                <span><i class="legend-dot" style="background:#38bdf8;"></i>이완·가동성</span>
+                <span><i class="legend-dot" style="background:#26262a; border:1px solid #3f3f46;"></i>휴식</span>
+              </div>
+            </div>
     
-        <!-- Muscle Region Detail Breakdown -->
-        <div style="background:var(--card-2); border:1px solid var(--border); border-radius:14px; padding:11px 12px;" class="stack-2">
-          <div class="row-between">
-            <strong style="font-size:12.5px; color:#ffffff;">부위별 자극 상세</strong>
-            <span style="font-size:10px; color:var(--text-muted);">비중 높은 순</span>
-          </div>
-          ${
-            data.strengthBreakdown.length > 0
-              ? `
-            <div class="stack-2" style="gap:7px;">
-              ${data.strengthBreakdown
-                .map(r => {
-                  const pct = Math.max(10, Math.round((r.load / maxRegionLoad) * 100));
-                  const barColor = r.level === "primary" ? "#a3e635" : "#65a30d";
-                  const rpeText = r.avgRpe != null ? ` · 평균 RPE ${r.avgRpe}` : "";
+            <!-- 4-Tile KPI Summary -->
+            <div class="report-kpi-grid">
+              <div class="report-kpi-tile">
+                <div class="report-kpi-label">완료 볼륨</div>
+                <div class="report-kpi-val tabular-nums">${data.completedExercises}/${data.totalExercises}종목</div>
+                <div class="report-kpi-sub is-lime tabular-nums">${escHtml(setSubText)}</div>
+              </div>
+              <div class="report-kpi-tile">
+                <div class="report-kpi-label">오늘 근력 부하</div>
+                <div class="report-kpi-val is-lime tabular-nums">${data.todayStss.toFixed(1)} <small>sTSS</small>${stssDeltaHtml}</div>
+                <div class="report-kpi-sub tabular-nums">통합 ATL ${Number(data.totalAtl || 0).toFixed(1)}</div>
+              </div>
+              <div class="report-kpi-tile">
+                <div class="report-kpi-label">총 들어올린 중량</div>
+                <div class="report-kpi-val tabular-nums">${data.totalVolumeKg > 0 ? `${data.totalVolumeKg.toLocaleString()}kg` : "맨몸 중심"}${volDeltaHtml}</div>
+                <div class="report-kpi-sub tabular-nums">${data.prevSessionVolumeKg != null && data.totalVolumeKg > 0 ? `직전 ${data.prevSessionVolumeKg.toLocaleString()}kg` : "가동성·코어 포함"}</div>
+              </div>
+              <div class="report-kpi-tile">
+                <div class="report-kpi-label">평균 체감 강도</div>
+                <div class="report-kpi-val tabular-nums">${data.avgRpe != null ? `RPE ${data.avgRpe}` : "이완 세션"}</div>
+                <div class="report-kpi-sub">${escHtml(intensityMix)}</div>
+              </div>
+            </div>
+    
+            <!-- Live 4-Part Recovery Freshness -->
+            <div class="report-section-card">
+              <div class="row-between">
+                <strong class="report-section-title">현재 부위별 회복도</strong>
+                <span class="report-section-hint">오늘 자극 즉시 반영</span>
+              </div>
+              <div class="report-freshness-grid">
+                ${FRESHNESS_ITEMS.map(item => {
+                  const pct = Math.max(0, Math.min(100, Number((data.muscleFreshness || {})[item.key] ?? 100)));
+                  const barCls = pct >= 75 ? "is-fresh" : pct >= 50 ? "is-mid" : "is-tired";
                   return `
-                    <div style="display:flex; flex-direction:column; gap:3px;">
-                      <div class="row-between" style="font-size:11px;">
-                        <span style="font-weight:800; color:#ffffff;">${r.short}</span>
-                        <span class="tabular-nums" style="color:var(--text-soft); font-weight:700;">${r.totalSets}세트${rpeText}</span>
+                    <div class="report-fresh-item">
+                      <div class="row-between" style="font-size:10.5px;">
+                        <span style="font-weight:800; color:var(--text-soft);">${item.label}</span>
+                        <span class="tabular-nums report-fresh-pct ${barCls}">${pct}%</span>
                       </div>
-                      <div style="height:6px; border-radius:999px; background:#26262a; overflow:hidden;">
-                        <div style="width:${pct}%; height:100%; border-radius:999px; background:${barColor};"></div>
+                      <div class="report-fresh-track">
+                        <div class="report-fresh-fill ${barCls}" style="width:${pct}%;"></div>
                       </div>
                     </div>
                   `;
-                })
-                .join("")}
+                }).join("")}
+              </div>
             </div>
-          `
-              : `<div style="font-size:11.5px; color:var(--text-muted);">오늘 완료된 근력 세트가 아직 없습니다.</div>`
-          }
+          </div>
     
-          ${
-            data.stretchedOnly.length > 0
-              ? `
-            <div style="display:flex; align-items:center; flex-wrap:wrap; gap:5px; padding-top:4px; border-top:1px solid var(--border);">
-              <span class="report-cyan-pill">🧘 이완 완료: ${data.stretchedOnly.join("·")}</span>
+          <!-- Right Column: Interactive Region Bars + Exercise Summary + Recovery + Next-Day Plan + CTAs -->
+          <div class="report-col stack-2">
+            <!-- Muscle Region Detail Breakdown (2-column compact & interactive) -->
+            <div class="report-section-card">
+              <div class="row-between">
+                <strong class="report-section-title">부위별 자극 상세</strong>
+                <span class="report-section-hint">탭하면 히트맵 강조</span>
+              </div>
+              ${
+                data.strengthBreakdown.length > 0
+                  ? `
+                <div class="report-region-grid">
+                  ${data.strengthBreakdown
+                    .map(r => {
+                      const pct = Math.max(10, Math.round((r.load / maxRegionLoad) * 100));
+                      const barColor = r.level === "primary" ? "#a3e635" : "#65a30d";
+                      const rpeText = r.avgRpe != null ? ` · RPE ${r.avgRpe}` : "";
+                      return `
+                        <button type="button" class="btn-tap report-region-btn" data-report-region="${escHtml(r.id)}" data-report-region-label="${escHtml(r.short)} (${r.totalSets}세트${escHtml(rpeText)})">
+                          <div class="row-between" style="width:100%; font-size:10.5px; gap:4px;">
+                            <strong style="color:#ffffff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escHtml(r.short)}</strong>
+                            <span class="tabular-nums" style="color:var(--text-soft); font-weight:700; white-space:nowrap;">${r.totalSets}세트${escHtml(rpeText)}</span>
+                          </div>
+                          <div class="report-region-track">
+                            <div style="width:${pct}%; height:100%; border-radius:999px; background:${barColor};"></div>
+                          </div>
+                        </button>
+                      `;
+                    })
+                    .join("")}
+                </div>
+              `
+                  : `<div style="font-size:11.5px; color:var(--text-muted);">오늘 완료된 근력 세트가 아직 없습니다.</div>`
+              }
+              ${
+                data.stretchedOnly.length > 0
+                  ? `
+                <div class="report-stretch-row">
+                  <span class="report-cyan-pill">🧘 이완 완료: ${escHtml(data.stretchedOnly.join(" · "))}</span>
+                </div>
+              `
+                  : ""
+              }
             </div>
-          `
-              : ""
-          }
-        </div>
     
-        <!-- Bottom 1-Line Recovery Guide -->
-        <div class="report-recovery-banner">
-          💡 ${data.recoveryGuide}
-        </div>
+            <!-- Completed Exercises Summary -->
+            <div class="report-section-card">
+              <div class="row-between">
+                <strong class="report-section-title">수행 종목 요약</strong>
+                <span class="report-section-hint">${data.exerciseSummaries.length}종목 기록</span>
+              </div>
+              ${
+                data.exerciseSummaries.length > 0
+                  ? `
+                <div class="report-ex-list">
+                  ${data.exerciseSummaries
+                    .map(ex => {
+                      const unit = ex.isStretch ? "R" : "세트";
+                      const metricText = !ex.isStretch && ex.weightKg > 0
+                        ? `${ex.completedSets}${unit} · ${ex.weightKg}kg × ${ex.reps}`
+                        : `${ex.completedSets}${unit} · ${ex.reps}`;
+                      const chips = [];
+                      if (ex.isPr) chips.push(`<span class="report-ex-chip is-pr">🏆 PR</span>`);
+                      else if (ex.weightDelta != null && ex.weightDelta > 0) chips.push(`<span class="report-ex-chip is-up">+${ex.weightDelta}kg</span>`);
+                      if (ex.swappedFrom) chips.push(`<span class="report-ex-chip">↔ 교체</span>`);
+                      if (ex.isExtra) chips.push(`<span class="report-ex-chip is-accent">⚡ 추가</span>`);
+                      if (!ex.isStretch) {
+                        chips.push(`<span class="report-ex-chip is-int-${escHtml(ex.intensityCode)}">${escHtml(ex.intensityLabel)}</span>`);
+                      } else {
+                        chips.push(`<span class="report-ex-chip is-stretch">이완</span>`);
+                      }
+                      return `
+                        <div class="report-ex-row">
+                          <div style="min-width:0; flex:1;">
+                            <div class="report-ex-name">${escHtml(ex.name)}</div>
+                            <div class="report-ex-meta tabular-nums">${escHtml(metricText)}</div>
+                          </div>
+                          <div class="report-ex-chips">${chips.join("")}</div>
+                        </div>
+                      `;
+                    })
+                    .join("")}
+                </div>
+              `
+                  : `<div style="font-size:11.5px; color:var(--text-muted);">아직 체크된 운동 기록이 없습니다.</div>`
+              }
+            </div>
     
-        <!-- Deep Link to Smart Extra Exercise Recommendations -->
-        <button id="reportOpenExtraBtn" type="button" class="btn-tap report-extra-cta-btn">
-          ⚡ 에너지가 남았다면? 추가운동 추천받기
-        </button>
-        ${
-          hasRideMateBridge()
-            ? `<button id="reportOpenRideMateBtn" type="button" class="btn-tap btn-secondary" style="height:40px; width:100%; border-color:rgba(163,230,53,0.45); background:rgba(163,230,53,0.12); color:#bef264; font-size:12.5px; font-weight:800;">
-                 🚴 RideMate에서 쿨다운/연계 라이딩
-               </button>`
-            : ""
-        }
+            <!-- Recovery Guide Banner -->
+            <div class="report-recovery-banner">
+              💡 ${escHtml(data.recoveryGuide)}
+            </div>
+    
+            <!-- 1-Tap Next-Day Mode Reservation -->
+            <div class="report-section-card report-next-plan-card">
+              <div class="row-between">
+                <strong class="report-section-title">📅 내일(${escHtml(tomorrow.slice(5))}) 모드 예약</strong>
+                <span class="report-section-hint" id="reportNextPlanHint">${activeNextMode ? "예약됨 · 탭해 해제" : "원탭 선택"}</span>
+              </div>
+              <div class="report-next-plan-row">
+                ${NEXT_DAY_QUICK_OPTS.map(opt => `
+                  <button type="button" class="btn-tap report-next-plan-btn${activeNextMode === opt.id ? " active" : ""}" data-report-next-plan="${opt.id}" aria-pressed="${activeNextMode === opt.id ? "true" : "false"}">${opt.label}</button>
+                `).join("")}
+              </div>
+            </div>
+    
+            <!-- Action Buttons -->
+            <div class="report-cta-row">
+              <button id="reportCopySummaryBtn" type="button" class="btn-tap report-copy-btn">📋 요약 복사</button>
+              <button id="reportOpenExtraBtn" type="button" class="btn-tap report-extra-cta-btn">⚡ 추가운동 추천</button>
+            </div>
+            ${
+              hasRideMateBridge()
+                ? `<button id="reportOpenRideMateBtn" type="button" class="btn-tap btn-secondary report-ridemate-btn">
+                     🚴 RideMate에서 쿨다운/연계 라이딩
+                   </button>`
+                : ""
+            }
+          </div>
+        </div>
       `;
     }
     
+    __exp.buildReportCopyText = buildReportCopyText;
     __exp.renderCompletionReportModal = renderCompletionReportModal;
     
   };
@@ -13286,7 +14062,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     const { EXTRA_MODES, getVolumePresetsForExercise, recommendExtraExercises, recommendExercisesByMuscleRegion } = __req("js/recommendEngine.mjs");
     const { MUSCLE_REGIONS, BODY_MAP_PICKER_ORDER, REGION_ELLIPSES, buildTodayReportData } = __req("js/muscleMap.mjs");
     const { openRideMateFromApp } = __req("js/bridge.mjs");
-    const { renderCompletionReportModal } = __req("js/ui/report.mjs");
+    const { renderCompletionReportModal, buildReportCopyText } = __req("js/ui/report.mjs");
     const { renderFlagButtonHtml, bindFlagGestureButtons, syncFlagButtonsInDom, activateMissingImagePlaceholder, attachMediaErrorDetector } = __req("js/ui/flagButton.mjs");
     const { showActionToast } = __req("js/ui/toast.mjs");
     
@@ -14595,13 +15371,89 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         document.getElementById("reportModal")?.addEventListener("click", e => {
           if (e.target.id === "reportModal") {
             closeCompletionReportModal();
-          } else if (e.target.closest("#reportOpenExtraBtn")) {
+            return;
+          }
+          const regBtn = e.target.closest("[data-report-region]");
+          if (regBtn) {
+            const regionId = regBtn.dataset.reportRegion;
+            const already = regBtn.classList.contains("active");
+            const root = document.getElementById("reportModalBody");
+            if (root) {
+              root.querySelectorAll("[data-report-region]").forEach(b => b.classList.toggle("active", !already && b === regBtn));
+              const svgGroups = root.querySelectorAll(".heatmap-overlay-svg g[data-region]");
+              svgGroups.forEach(g => {
+                const match = g.getAttribute("data-region") === regionId;
+                g.classList.toggle("is-focused", !already && match);
+                g.classList.toggle("is-dimmed", !already && !match);
+              });
+              const focusBadge = document.getElementById("reportFocusBadge");
+              if (focusBadge) {
+                if (already) {
+                  focusBadge.classList.add("hidden");
+                  focusBadge.textContent = "";
+                } else {
+                  focusBadge.textContent = regBtn.dataset.reportRegionLabel || regionId;
+                  focusBadge.classList.remove("hidden");
+                }
+              }
+            }
+            return;
+          }
+          const planBtn = e.target.closest("[data-report-next-plan]");
+          if (planBtn && typeof store.setNextDayPlan === "function") {
+            const updated = store.setNextDayPlan(planBtn.dataset.reportNextPlan);
+            const root = document.getElementById("reportModalBody");
+            if (root) {
+              root.querySelectorAll("[data-report-next-plan]").forEach(b => {
+                const on = b.dataset.reportNextPlan === updated.mode;
+                b.classList.toggle("active", on);
+                b.setAttribute("aria-pressed", on ? "true" : "false");
+              });
+              const hint = document.getElementById("reportNextPlanHint");
+              if (hint) hint.textContent = updated.mode ? "예약됨 · 탭해 해제" : "원탭 선택";
+            }
+            if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
+            if (sync && typeof sync.scheduleAutoPush === "function") sync.scheduleAutoPush(300);
+            if (typeof showToast === "function") {
+              const labels = { home_30: "홈트 30분", home_15: "15분 퀵", gym: "헬스장", riding_focus: "라이딩 우선" };
+              showToast(updated.mode ? `📅 내일(${updated.targetDate}) 모드 예약: ${labels[updated.mode] || updated.mode}` : "📅 내일 모드 예약이 해제되었습니다.");
+            }
+            return;
+          }
+          if (e.target.closest("#reportCopySummaryBtn")) {
+            const text = buildReportCopyText(buildTodayReportData(store));
+            const fallbackCopy = () => {
+              try {
+                const ta = document.createElement("textarea");
+                ta.value = text;
+                ta.style.position = "fixed";
+                ta.style.opacity = "0";
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand("copy");
+                ta.remove();
+                if (typeof showToast === "function") showToast("📋 오늘 운동 요약이 복사되었습니다!");
+              } catch (err) {
+                if (typeof showToast === "function") showToast("요약 복사에 실패했습니다.");
+              }
+            };
+            if (typeof navigator !== "undefined" && navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(text).then(
+                () => { if (typeof showToast === "function") showToast("📋 오늘 운동 요약이 복사되었습니다!"); },
+                fallbackCopy
+              );
+            } else {
+              fallbackCopy();
+            }
+            return;
+          }
+          if (e.target.closest("#reportOpenExtraBtn")) {
             document.getElementById("reportModal")?.classList.add("hidden");
             openQuickAddModal(null, { replaceLayer: "reportModal" });
           } else if (e.target.closest("#reportOpenRideMateBtn")) {
             const rep = buildTodayReportData(store);
             const legsHeavy = Boolean(
-              rep && rep.strengthBreakdown && rep.strengthBreakdown.some(r => r.level === "primary" && ["quads_hip", "glutes", "hamstrings", "calves"].includes(r.regionId))
+              rep && rep.strengthBreakdown && rep.strengthBreakdown.some(r => r.level === "primary" && ["quads_hip", "glutes", "hamstrings", "calves"].includes(r.id || r.regionId))
             );
             const hero = store.state.todayRoutine;
             const guideText = (hero && hero.cyclingGuide) || (legsHeavy ? "Z1 회복 20분" : "Z2 지구력 30분");

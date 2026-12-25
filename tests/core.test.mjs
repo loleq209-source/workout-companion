@@ -22,6 +22,7 @@ import {
 } from "../src/js/issueReports.mjs";
 import { createTimerController, createWorkTimerController, resolveWarmupAutoFlowTransition } from "../src/js/timer.mjs";
 import { computeUnifiedHubState } from "../src/js/ui/card.mjs";
+import { buildReportCopyText } from "../src/js/ui/report.mjs";
 import { mapExerciseToMuscleRegions, buildTodayReportData, MUSCLE_REGIONS, BODY_MAP_PICKER_ORDER, REGION_ELLIPSES } from "../src/js/muscleMap.mjs";
 import { getSwapCandidates, pickModeConversionTarget, HOME_TO_GYM_MAP, GYM_TO_HOME_MAP } from "../src/js/swapEngine.mjs";
 import { getVolumePresetsForExercise, recommendExtraExercises, recommendExercisesByMuscleRegion } from "../src/js/recommendEngine.mjs";
@@ -2812,7 +2813,7 @@ test("v14.0 Dedicated Stretch tab separation, care fallback rotation, scoped mut
   assert.ok(tpl.includes('id="tabStretch"'));
   assert.ok(tpl.indexOf("navTodayBtn") < tpl.indexOf("navStretchBtn"));
   assert.ok(tpl.indexOf("navStretchBtn") < tpl.indexOf("navCatalogBtn"));
-  assert.ok(swSrc.includes("workout-companion-v14.9"));
+  assert.ok(swSrc.includes("workout-companion-v14.10"));
 
   const audited15 = [
     "home_pike_pushup", "home_kb_press", "home_core_twist", "home_dips",
@@ -3106,4 +3107,69 @@ test("v14.9 Enhanced optical-flow animations, tempo-synced timing profiles, and 
     }
     assert.ok(anmfCount >= 20, `Expected >=20 frames in ${fn}, got ${anmfCount}`);
   }
+});
+
+test("v14.10 Upgraded post-workout completion report: live freshness, PR/volume delta, copy text & next-day plan wiring", () => {
+  const today = getWorkoutDateStr();
+  const d3 = addDaysLocal(today, -3);
+  const store = createStore(makeMemoryStorage({
+    sessionDate: today,
+    interactedDate: today,
+    todayRoutine: {
+      date: today,
+      mode: "home",
+      title: "하체 파워 테스트",
+      items: [
+        { id: "home_goblet_squat", sets: 3, reps: "12회", weightKg: 14 },
+        { id: "home_deep_pushup", sets: 3, reps: "12회", weightKg: 0 }
+      ],
+      stretchItems: [
+        { id: "home_smr_glute", sets: 2, reps: "45초" }
+      ]
+    },
+    records: {
+      home_goblet_squat: { isCompleted: true, rpe: 9, lastUpdatedDate: today, sets: [{ weightKg: 14, reps: "12회", done: true }, { weightKg: 14, reps: "12회", done: true }, { weightKg: 14, reps: "12회", done: true }] },
+      home_deep_pushup: { isCompleted: true, rpe: 7, lastUpdatedDate: today, sets: [{ weightKg: 0, reps: "12회", done: true }, { weightKg: 0, reps: "12회", done: true }, { weightKg: 0, reps: "12회", done: true }] },
+      home_smr_glute: { isCompleted: true, rpe: null, lastUpdatedDate: today, sets: [{ weightKg: 0, reps: "45초", done: true }, { weightKg: 0, reps: "45초", done: true }] }
+    },
+    history: [
+      {
+        date: d3,
+        exercises: [
+          { id: "home_goblet_squat", name: "14kg 케틀벨 고블릿 스쿼트", completedSets: 3, plannedSets: 3, actualWeightKg: 14, plannedReps: "10회", rpe: 7, isCompleted: true, setLogs: [{ weightKg: 14, reps: "10회", done: true }, { weightKg: 14, reps: "10회", done: true }, { weightKg: 14, reps: "10회", done: true }] }
+        ]
+      }
+    ]
+  }));
+
+  const rep = buildTodayReportData(store);
+  assert.equal(rep.completionPct, 100);
+  assert.equal(rep.strengthSetsDone, 6);
+  assert.equal(rep.stretchRoundsDone, 2);
+  assert.equal(rep.totalVolumeKg, 504);
+  assert.equal(rep.prevSessionVolumeKg, 420);
+  assert.equal(rep.volumeDeltaKg, 84);
+  assert.equal(rep.prCount, 1);
+  assert.equal(rep.intensityCounts.hard, 1);
+  assert.equal(rep.intensityCounts.moderate, 1);
+  assert.equal(rep.exerciseSummaries.length, 3);
+  assert.equal(rep.exerciseSummaries[0].isPr, true);
+  // Live freshness reflects today's push & legs immediately (NOT 100% stale)
+  assert.ok(rep.muscleFreshness.push < 100, "Push freshness should drop after today's pushups");
+  assert.ok(rep.muscleFreshness.legs < 100, "Legs freshness should drop after today's squats");
+  assert.equal(rep.muscleFreshness.pull, 100);
+
+  const summaryText = buildReportCopyText(rep);
+  assert.ok(summaryText.includes("하체 파워 테스트"));
+  assert.ok(summaryText.includes("근력 6세트 · 이완 2R"));
+  assert.ok(summaryText.includes("[PR]"));
+
+  const modalSrc = fs.readFileSync(path.resolve(__dirname, "../src/js/ui/modals.mjs"), "utf8");
+  const reportSrc = fs.readFileSync(path.resolve(__dirname, "../src/js/ui/report.mjs"), "utf8");
+  assert.ok(modalSrc.includes("r.id || r.regionId"), "Fix RideMate legsHeavy region lookup bug");
+  assert.ok(modalSrc.includes("data-report-region"));
+  assert.ok(modalSrc.includes("data-report-next-plan"));
+  assert.ok(reportSrc.includes("reportCopySummaryBtn"));
+  assert.ok(reportSrc.includes("reportOpenExtraBtn"));
+  assert.ok(reportSrc.includes("reportOpenRideMateBtn"));
 });

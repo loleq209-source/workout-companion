@@ -2,8 +2,9 @@
  * Maps all 48+ exercises to Front (6) & Back (7) anatomical muscle regions,
  * aggregates today's completion data, and computes heatmap intensity & recovery guidance.
  */
-import { isWarmupOrStretch, getMuscleGroup } from "./data.mjs";
-import { computeExerciseLoad, computeSessionStss, calculateWorkoutMetrics } from "./metrics.mjs";
+import { isWarmupOrStretch, getMuscleGroup, getIntensityMeta } from "./data.mjs";
+import { computeExerciseLoad, computeSessionStss, calculateWorkoutMetrics, computeHistoryAnalytics } from "./metrics.mjs";
+import { getWorkoutDateStr } from "./date.mjs";
 
 export const MUSCLE_REGIONS = {
   // Front (6)
@@ -270,12 +271,55 @@ export function buildTodayReportData(store) {
   }
 
   let completedExercises = 0;
+  let completedStrengthCount = 0;
+  let completedStretchCount = 0;
   let skippedExercises = 0;
   let totalSetsDone = 0;
+  let strengthSetsDone = 0;
+  let stretchRoundsDone = 0;
   let totalVolumeKg = 0;
   let rpeSum = 0;
   let rpeCount = 0;
+  let prCount = 0;
+  const intensityCounts = { light: 0, moderate: 0, hard: 0 };
   const sessionExercises = [];
+  const exerciseSummaries = [];
+  const todayStr = (store.state && store.state.sessionDate) || getWorkoutDateStr();
+
+  // Build prior-session analytics (excluding today so PR/delta comparisons compare fairly against history)
+  const rawHistory = Array.isArray(store.state && store.state.history) ? store.state.history : [];
+  const priorHistory = rawHistory.filter(h => h && h.date && h.date < todayStr).sort((a, b) => b.date.localeCompare(a.date));
+  const priorAnalytics = computeHistoryAnalytics(priorHistory, [], todayStr);
+  const priorPrById = new Map((priorAnalytics.exercisePrs || []).map(p => [p.id, p]));
+
+  // Find most recent prior strength session for volume / sTSS comparison
+  let prevSessionVolumeKg = null;
+  let prevSessionStss = null;
+  for (const h of priorHistory) {
+    const hEx = h.exercises || h.items || [];
+    const hasStr = hEx.some(x => x && !x.skipped && !isWarmupOrStretch(x) && (x.isCompleted || Number(x.completedSets) > 0));
+    if (!hasStr) continue;
+    let pv = 0;
+    for (const hx of hEx) {
+      if (!hx || hx.skipped || isWarmupOrStretch(hx)) continue;
+      const logs = Array.isArray(hx.setLogs) ? hx.setLogs.filter(s => s && (!hx.setLogs.some(z => z && z.done) || s.done)) : [];
+      if (logs.length > 0) {
+        for (const s of logs) {
+          const w = Number(s.weightKg) || 0;
+          const m = String(s.reps || "").match(/(\d+)/);
+          if (w > 0 && !String(s.reps || "").includes("초")) pv += w * (m ? parseInt(m[1], 10) : 1);
+        }
+      } else {
+        const w = Number(hx.actualWeightKg ?? hx.plannedWeightKg) || 0;
+        const m = String(hx.plannedReps || "").match(/(\d+)/);
+        const cs = Number(hx.completedSets) || 0;
+        if (w > 0 && cs > 0 && !String(hx.plannedReps || "").includes("초")) pv += w * (m ? parseInt(m[1], 10) : 1) * cs;
+      }
+    }
+    prevSessionVolumeKg = Math.round(pv);
+    prevSessionStss = computeSessionStss(h);
+    break;
+  }
 
   for (const ex of items) {
     const rec = store.getRecord(ex);
@@ -287,23 +331,84 @@ export function buildTodayReportData(store) {
     const doneSets = setsArr.filter(s => s && s.done);
     const doneCount = doneSets.length;
     const isDone = !!rec.isCompleted || (doneCount >= setsArr.length && setsArr.length > 0);
-    if (isDone) completedExercises++;
-    totalSetsDone += doneCount;
-
     const isStretch = isWarmupOrStretch(ex);
+    if (isDone) {
+      completedExercises++;
+      if (isStretch) completedStretchCount++;
+      else completedStrengthCount++;
+    }
+    totalSetsDone += doneCount;
+    if (isStretch) stretchRoundsDone += doneCount;
+    else strengthSetsDone += doneCount;
+
     const rpe = rec.rpe != null ? Number(rec.rpe) : null;
     if (!isStretch && rpe != null && rpe > 0) {
       rpeSum += rpe;
       rpeCount++;
+      const im = getIntensityMeta(rpe);
+      if (im.code === "light") intensityCounts.light++;
+      else if (im.code === "hard") intensityCounts.hard++;
+      else intensityCounts.moderate++;
     }
 
+    let exMaxW = 0;
+    let exBestReps = 0;
+    let exEst1Rm = 0;
     for (const s of doneSets) {
       const w = Number(s.weightKg) || 0;
-      const repsMatch = String(s.reps || "").match(/(\d+)/);
+      const repsStr = String(s.reps || "");
+      const repsMatch = repsStr.match(/(\d+)/);
       const repsNum = repsMatch ? parseInt(repsMatch[1], 10) : 1;
-      if (w > 0 && !String(s.reps || "").includes("초")) {
-        totalVolumeKg += w * repsNum;
+      if (w > exMaxW) exMaxW = w;
+      if (!repsStr.includes("초") && !repsStr.includes("분")) {
+        if (repsNum > exBestReps) exBestReps = repsNum;
+        if (w > 0) {
+          totalVolumeKg += w * repsNum;
+          const e1rm = repsNum > 1 ? Math.round(w * (1 + repsNum / 30) * 10) / 10 : w;
+          if (e1rm > exEst1Rm) exEst1Rm = e1rm;
+        }
       }
+    }
+
+    const firstDone = doneSets[0] || setsArr[0] || {};
+    const repLabel = String(firstDone.reps || ex.defaultReps || "");
+    const weightVal = exMaxW > 0 ? exMaxW : Number(firstDone.weightKg ?? ex.defaultWeightKg ?? 0) || 0;
+    const prior = priorPrById.get(ex.id) || null;
+    let weightDelta = null;
+    let isPr = false;
+    if (!isStretch && (doneCount > 0 || isDone) && prior) {
+      if (weightVal > 0 && prior.lastWeightKg > 0 && weightVal !== prior.lastWeightKg) {
+        weightDelta = Math.round((weightVal - prior.lastWeightKg) * 10) / 10;
+      }
+      if (weightVal > 0 && (exMaxW > prior.maxWeightKg || (exEst1Rm > 0 && exEst1Rm > prior.bestEst1Rm))) {
+        isPr = true;
+        prCount++;
+      } else if (weightVal === 0 && exBestReps > 0 && prior.bestReps > 0 && exBestReps > prior.bestReps) {
+        isPr = true;
+        prCount++;
+      }
+    }
+
+    if (doneCount > 0 || isDone) {
+      const iMeta = !isStretch ? getIntensityMeta(rpe) : null;
+      exerciseSummaries.push({
+        id: ex.id,
+        name: ex.name || ex.id,
+        isStretch,
+        isCompleted: isDone,
+        completedSets: doneCount > 0 ? doneCount : setsArr.length || 1,
+        plannedSets: setsArr.length || ex.defaultSets || 1,
+        weightKg: isStretch ? 0 : weightVal,
+        reps: repLabel,
+        rpe: !isStretch ? rpe : null,
+        intensityCode: iMeta ? iMeta.code : "stretch",
+        intensityLabel: iMeta ? iMeta.label : "이완",
+        swappedFrom: ex.swappedFrom || null,
+        isExtra: Boolean(ex.isExtra),
+        isProgression: Boolean(ex.isProgression),
+        weightDelta,
+        isPr
+      });
     }
 
     sessionExercises.push({
@@ -352,7 +457,18 @@ export function buildTodayReportData(store) {
   }
 
   const todayStss = computeSessionStss({ exercises: sessionExercises });
-  const metrics = calculateWorkoutMetrics(store.state.history, store.state.wellness);
+
+  // Merge live today's exercises into history snapshot so muscleFreshness & streak reflect right now accurately
+  const mergedHistory = priorHistory.slice();
+  if (totalSetsDone > 0 || completedExercises > 0) {
+    mergedHistory.push({
+      date: todayStr,
+      timestamp: new Date().toISOString(),
+      exercises: sessionExercises
+    });
+  }
+  const metrics = calculateWorkoutMetrics(mergedHistory, store.state.wellness, { today: todayStr });
+  const liveAnalytics = computeHistoryAnalytics(mergedHistory, [], todayStr);
 
   // Assign heatmap levels: primary (#a3e635), secondary (#4d7c0f), stretch (#38bdf8), rest (#26262a)
   const activeStrengthRegions = Object.values(regionStats).filter(r => r.totalSets > 0);
@@ -400,14 +516,43 @@ export function buildTodayReportData(store) {
     recoveryGuide = "이완·가동성 중심 세션 완료! 근육 피로가 낮아 내일 본 운동을 쾌적하게 시작할 수 있습니다.";
   }
 
+  const totalExercises = Math.max(0, items.length - skippedExercises);
+  const completionPct = totalExercises > 0 ? Math.min(100, Math.round((completedExercises / totalExercises) * 100)) : 0;
+  const roundedVol = Math.round(totalVolumeKg);
+  const estimatedActiveMin =
+    strengthSetsDone > 0 || stretchRoundsDone > 0
+      ? Math.max(5, Math.round(strengthSetsDone * 2.2 + stretchRoundsDone * 1.1))
+      : 0;
+
   return {
-    totalExercises: Math.max(0, items.length - skippedExercises),
+    sessionDate: todayStr,
+    routineTitle: (store.state && store.state.todayRoutine && store.state.todayRoutine.title) || "오늘의 맞춤 루틴",
+    totalExercises,
+    completionPct,
     skippedExercises,
     completedExercises,
+    completedStrengthCount,
+    completedStretchCount,
     totalSetsDone,
+    strengthSetsDone,
+    stretchRoundsDone,
+    estimatedActiveMin,
     todayStss,
+    prevSessionStss,
+    stssDelta: prevSessionStss != null ? Math.round((todayStss - prevSessionStss) * 10) / 10 : null,
     avgRpe: rpeCount > 0 ? Math.round((rpeSum / rpeCount) * 10) / 10 : null,
-    totalVolumeKg: Math.round(totalVolumeKg),
+    intensityCounts,
+    totalVolumeKg: roundedVol,
+    prevSessionVolumeKg,
+    volumeDeltaKg: prevSessionVolumeKg != null && roundedVol > 0 ? Math.round(roundedVol - prevSessionVolumeKg) : null,
+    prCount,
+    streakDays: liveAnalytics.streakDays || 0,
+    activeLast7Days: liveAnalytics.activeLast7Days || 0,
+    totalAtl: metrics.totalAtl,
+    strengthAtl7d: metrics.strengthAtl7d,
+    cyclingAtl: metrics.cycling ? metrics.cycling.atl : 0,
+    muscleFreshness: metrics.muscleFreshness || { push: 100, pull: 100, legs: 100, core: 100 },
+    exerciseSummaries,
     regionStats,
     strengthBreakdown,
     stretchedOnly,

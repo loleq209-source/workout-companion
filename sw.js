@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v14.9"; // Optical-flow tempo-synced animations & live phase-sync UI
+const CACHE_NAME = "workout-companion-v14.10"; // Upgraded completion report modal with insights, PRs, recovery & next-day plan
 const STATIC_ASSETS = [
   "./",
   "./index.html",
