@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v14.7"; // 93-exercise visual/text audit, prone Y-T-W 4-cut regen, src RideMate backport, UI sizing polish
+const CACHE_NAME = "workout-companion-v14.8"; // Clean bottom-right corner seams on 4 guides & resolve Drive issue reports
 const STATIC_ASSETS = [
   "./",
   "./index.html",
