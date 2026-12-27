@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v14.13"; // Fix 10 severe exercise illustration mismatches
+const CACHE_NAME = "workout-companion-v14.14"; // Apply latest 14-exercise option_b_audit_fixes_14 (cleaned corners + DIS optical-flow anims)
 const STATIC_ASSETS = [
   "./",
   "./index.html",
