@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v14.16"; // Upgrade 12 core exercises to 6-cut (3x2) guides & DIS optical-flow anims
+const CACHE_NAME = "workout-companion-v14.17"; // Remove 13 exact star watermarks, trim deep_pushup border, equalize bench_press BG, align gym_leg_press phases
 const STATIC_ASSETS = [
   "./",
   "./index.html",

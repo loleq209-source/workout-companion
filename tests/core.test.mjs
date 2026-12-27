@@ -2815,7 +2815,7 @@ test("v14.0 Dedicated Stretch tab separation, care fallback rotation, scoped mut
   assert.ok(tpl.includes('id="tabStretch"'));
   assert.ok(tpl.indexOf("navTodayBtn") < tpl.indexOf("navStretchBtn"));
   assert.ok(tpl.indexOf("navStretchBtn") < tpl.indexOf("navCatalogBtn"));
-  assert.ok(swSrc.includes("workout-companion-v14.16"));
+  assert.ok(swSrc.includes("workout-companion-v14.17"));
 
   const audited15 = [
     "home_pike_pushup", "home_kb_press", "home_core_twist", "home_dips",
@@ -3335,4 +3335,15 @@ test("v14.16 12 core exercises upgraded to 6-cut (3x2) assets, phases & DIS opti
     }
     assert.ok(anmf >= 30, `Expected >=30 frames in 6-cut ${id}_anim.webp, got ${anmf}`);
   }
+});
+
+test("v14.17 gym_leg_press phases match 1->2->3->4 artwork flow", () => {
+  const enriched = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../data/exercises_enriched_34.json"), "utf8")).exercises;
+  const lp = enriched.gym_leg_press;
+  assert.equal(lp.tempo, "1-1-3");
+  assert.equal(lp.phases.length, 4);
+  assert.equal(lp.phases[0].title, "하단 발판 셋업");
+  assert.equal(lp.phases[1].title, "발바닥 밀어올리기");
+  assert.equal(lp.phases[2].title, "소프트 락아웃 정점");
+  assert.equal(lp.phases[3].title, "90도 통제 하강");
 });
