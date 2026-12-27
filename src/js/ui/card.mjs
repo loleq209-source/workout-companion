@@ -749,8 +749,29 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
           <!-- 4. Unified Briefing Coaching Box (.card-briefing-box) -->
           <div class="card-briefing-box${isStretch ? " is-stretch-briefing" : ""}">
             ${
-              phases.length > 0
+              phases.length >= 5
                 ? `
+              <div class="card-briefing-list is-compact-grid">
+                ${phases
+                  .map((p, pIdx) => {
+                    const isActiveStep = cardGuideMode === "still" && cardStepIdx === pIdx;
+                    return `
+                      <button type="button" class="btn-tap card-briefing-step is-grid-pill ${isActiveStep ? "active" : ""}" data-card-hero-step="${pIdx}" title="${escHtml(p.cue || p.title)}">
+                        <span class="card-briefing-num">${p.step || pIdx + 1}</span>
+                        <span class="card-briefing-text is-pill-label"><strong>${escHtml(p.title)}</strong></span>
+                      </button>
+                    `;
+                  })
+                  .join("")}
+              </div>
+              <div class="card-briefing-active-cue" data-anim-active-cue="1">${(() => {
+                const focusIdx = cardGuideMode === "still" && cardStepIdx >= 0 && cardStepIdx < phases.length ? cardStepIdx : 0;
+                const fp = phases[focusIdx];
+                return fp ? `${fp.step || focusIdx + 1}. [${escHtml(fp.title)}] ${escHtml(fp.cue || "")}` : "";
+              })()}</div>
+            `
+                : phases.length > 0
+                  ? `
               <div class="card-briefing-list">
                 ${phases
                   .map((p, pIdx) => {
@@ -765,7 +786,7 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
                   .join("")}
               </div>
             `
-                : `
+                  : `
               <div class="card-briefing-fallback">
                 <strong>[동작 핵심]</strong> ${escHtml(doCue || ex.prep || "올바른 자세를 유지하며 통제된 속도로 진행합니다.")}
               </div>

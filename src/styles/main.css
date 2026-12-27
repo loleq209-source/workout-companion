@@ -3675,3 +3675,59 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     padding: 0 3px;
   }
 }
+
+/* v14.15 Flexible 1-8 Cut Support: Compact 2x3 Briefing Pill Grid & Active Cue */
+.hero-step-bar {
+  max-width: calc(100% - 102px);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.hero-step-bar::-webkit-scrollbar {
+  display: none;
+}
+.card-briefing-list.is-compact-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+.card-briefing-step.is-grid-pill {
+  align-items: center;
+  padding: 4px 7px;
+  gap: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  min-height: 27px;
+}
+.card-briefing-step.is-grid-pill .card-briefing-num {
+  margin-top: 0;
+  width: 16px;
+  height: 16px;
+  font-size: 9.5px;
+}
+.card-briefing-text.is-pill-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.card-briefing-text.is-pill-label strong {
+  margin-right: 0;
+  font-size: 11px;
+}
+.card-briefing-active-cue {
+  margin-top: 2px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: rgba(163, 230, 53, 0.08);
+  border: 1px solid rgba(163, 230, 53, 0.25);
+  color: #f1f5f9;
+  font-size: 11.2px;
+  line-height: 1.32;
+  font-weight: 600;
+  min-height: 26px;
+  word-break: keep-all;
+}
+.card-briefing-box.is-stretch-briefing .card-briefing-active-cue {
+  background: rgba(56, 189, 248, 0.09);
+  border-color: rgba(56, 189, 248, 0.28);
+}

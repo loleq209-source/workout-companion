@@ -47,7 +47,7 @@ export function getGuideMedia(exId) {
       : enriched && Array.isArray(enriched.phases) && enriched.phases.length > 0
         ? enriched.phases.length
         : 3;
-  const frameCount = Math.max(1, Math.min(6, Math.round(rawCount)));
+  const frameCount = Math.max(1, Math.min(8, Math.round(rawCount)));
   const frames = [];
   for (let i = 1; i <= frameCount; i++) {
     frames.push(`${base}assets/guides/${exId}_${i}.webp`);
@@ -435,7 +435,7 @@ const ISOMETRIC_IDS = new Set([
  * Deterministic tempo-synced animation timing profile matching scripts/build_guide_animations.py.
  */
 export function getAnimationTimingProfile(exId, frameCount = 4, enriched = null) {
-  const count = Math.max(1, Math.min(6, Math.round(Number(frameCount) || 4)));
+  const count = Math.max(1, Math.min(8, Math.round(Number(frameCount) || 4)));
   const info = enriched || ENRICHED_DB[exId] || null;
   const tempo = String((info && info.tempo) || "").trim();
   const isStretch =
@@ -475,6 +475,19 @@ export function getAnimationTimingProfile(exId, frameCount = 4, enriched = null)
     return { kind, holdMs, fadeSteps, stepMs, transMs, segMs, segStartMs, segPct, cycleMs: acc };
   }
 
+  function resampleArray(arr4, n) {
+    if (n === 4) return arr4.slice();
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const pos = (i / Math.max(1, n - 1)) * 3;
+      const lo = Math.floor(pos);
+      const hi = Math.min(3, Math.ceil(pos));
+      const frac = pos - lo;
+      out.push(Math.round(arr4[lo] * (1 - frac) + arr4[hi] * frac));
+    }
+    return out;
+  }
+
   if (count <= 2) {
     return finalize(
       isStretch ? "stretch" : "standard",
@@ -483,67 +496,67 @@ export function getAnimationTimingProfile(exId, frameCount = 4, enriched = null)
       new Array(count).fill(52)
     );
   }
-  if (isIso && count === 4) {
-    return finalize("isometric", [900, 820, 1020, 820], [6, 6, 6, 6], [60, 60, 62, 60]);
+  const make = (kind, h4, s4, d4) => {
+    if (count === 4) return finalize(kind, h4, s4, d4);
+    // Keep 5-8 cut loops snappy & watchable while preserving exact relative rhythm
+    const scale = count > 4 ? Math.max(0.72, 4 / count * 1.15) : 1;
+    const h = resampleArray(h4, count).map(v => Math.max(240, Math.round(v * scale)));
+    const fs = resampleArray(s4, count).map(v => Math.max(3, Math.min(7, v)));
+    const sm = resampleArray(d4, count).map(v => Math.max(36, Math.round(v * (count > 4 ? 0.9 : 1))));
+    return finalize(kind, h, fs, sm);
+  };
+
+  if (isIso) {
+    return make("isometric", [900, 820, 1020, 820], [6, 6, 6, 6], [60, 60, 62, 60]);
   }
-  if (isStretch && count === 4) {
-    return finalize("stretch", [700, 660, 960, 700], [6, 6, 6, 6], [56, 58, 62, 58]);
+  if (isStretch) {
+    return make("stretch", [700, 660, 960, 700], [6, 6, 6, 6], [56, 58, 62, 58]);
   }
-  if ((tempo.includes("폭발적") || tempo.includes("스냅")) && count === 4) {
-    return finalize("explosive", [460, 260, 520, 360], [4, 4, 6, 6], [40, 40, 54, 52]);
+  if (tempo.includes("폭발적") || tempo.includes("스냅")) {
+    return make("explosive", [460, 260, 520, 360], [4, 4, 6, 6], [40, 40, 54, 52]);
   }
   if (
-    ((tempo.includes("4초") && (tempo.includes("네거티브") || tempo.includes("하강") || tempo.includes("신장성"))) ||
-      String(exId || "").includes("negative")) &&
-    count === 4
+    (tempo.includes("4초") && (tempo.includes("네거티브") || tempo.includes("하강") || tempo.includes("신장성"))) ||
+    String(exId || "").includes("negative")
   ) {
-    return finalize("slow_neg", [520, 600, 700, 540], [6, 7, 6, 5], [52, 82, 68, 44]);
+    return make("slow_neg", [520, 600, 700, 540], [6, 7, 6, 5], [52, 82, 68, 44]);
   }
-  if (
-    ((tempo.includes("3초") && tempo.includes("정지")) || tempo.includes("펄스") || tempo.includes("1.5")) &&
-    count === 4
-  ) {
-    return finalize("pause", [480, 460, 1120, 440], [6, 6, 5, 5], [54, 56, 48, 44]);
+  if ((tempo.includes("3초") && tempo.includes("정지")) || tempo.includes("펄스") || tempo.includes("1.5")) {
+    return make("pause", [480, 460, 1120, 440], [6, 6, 5, 5], [54, 56, 48, 44]);
   }
-  if ((tempo.includes("회전") || tempo.includes("행진")) && count === 4) {
-    return finalize("rhythm", [520, 480, 560, 480], [6, 6, 6, 6], [50, 50, 50, 50]);
+  if (tempo.includes("회전") || tempo.includes("행진")) {
+    return make("rhythm", [520, 480, 560, 480], [6, 6, 6, 6], [50, 50, 50, 50]);
   }
 
   const mDash = tempo.match(/^(\d)\s*-\s*(\d)\s*-\s*(\d)$/);
-  if (mDash && count === 4) {
+  if (mDash) {
     const a = Number(mDash[1]);
     const b = Number(mDash[2]);
     const c = Number(mDash[3]);
-    if (b >= 2) {
-      return finalize("tempo_pause", [480, 420, 980, 420], [5, 5, 6, 6], [44, 44, 56, 52]);
-    }
-    if (a > c) {
-      return finalize("tempo_ecc", [480, 500, 720, 420], [6, 7, 5, 5], [64, 68, 42, 42]);
-    }
-    if (c > a) {
-      return finalize("tempo_con", [460, 380, 740, 500], [5, 5, 7, 6], [42, 42, 68, 62]);
-    }
-    return finalize("tempo_bal", [500, 460, 680, 460], [6, 6, 6, 6], [52, 52, 52, 52]);
+    if (b >= 2) return make("tempo_pause", [480, 420, 980, 420], [5, 5, 6, 6], [44, 44, 56, 52]);
+    if (a > c) return make("tempo_ecc", [480, 500, 720, 420], [6, 7, 5, 5], [64, 68, 42, 42]);
+    if (c > a) return make("tempo_con", [460, 380, 740, 500], [5, 5, 7, 6], [42, 42, 68, 62]);
+    return make("tempo_bal", [500, 460, 680, 460], [6, 6, 6, 6], [52, 52, 52, 52]);
   }
 
   const mDown = tempo.match(/(\d+(?:\.\d+)?)\s*초\s*(?:하강|제어\s*하강|전진\s*하강|신장성|뻗기|모으기|수축|당기기|상승)/);
   const mHold = tempo.match(/(\d+(?:\.\d+)?)\s*초\s*(?:하단\s*정지|하단\s*고정|바닥\s*터치|정지|정점|터치)/);
-  if ((mDown || mHold) && count === 4) {
+  if (mDown || mHold) {
     const downS = mDown ? Number(mDown[1]) : 2.0;
     const holdS = mHold ? Number(mHold[1]) : 1.0;
     if (tempo.includes("1초 수축") || tempo.includes("1초 상승") || tempo.includes("1초 당기기")) {
-      return finalize("tempo_con", [460, 380, 760, 480], [5, 5, 6, 6], [42, 42, 62, 58]);
+      return make("tempo_con", [460, 380, 760, 480], [5, 5, 6, 6], [42, 42, 62, 58]);
     }
     if (downS >= 2.8) {
-      return finalize("tempo_ecc", [480, 500, holdS >= 1 ? 760 : 620, 420], [6, 7, 5, 5], [64, 68, 42, 42]);
+      return make("tempo_ecc", [480, 500, holdS >= 1 ? 760 : 620, 420], [6, 7, 5, 5], [64, 68, 42, 42]);
     }
     if (holdS >= 1.8) {
-      return finalize("tempo_pause", [480, 440, 960, 420], [6, 6, 6, 6], [50, 50, 52, 50]);
+      return make("tempo_pause", [480, 440, 960, 420], [6, 6, 6, 6], [50, 50, 52, 50]);
     }
-    return finalize("tempo_bal", [500, 460, 700, 460], [6, 6, 6, 6], [50, 52, 50, 50]);
+    return make("tempo_bal", [500, 460, 700, 460], [6, 6, 6, 6], [50, 52, 50, 50]);
   }
 
-  return finalize("standard", [520, 460, 720, 460], [6, 6, 6, 6], [48, 50, 48, 48]);
+  return make("standard", [520, 460, 720, 460], [6, 6, 6, 6], [48, 50, 48, 48]);
 }
 
 export function getAnimationKindLabel(kind) {

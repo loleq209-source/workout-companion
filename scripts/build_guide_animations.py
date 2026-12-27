@@ -11,6 +11,7 @@ import argparse
 import concurrent.futures
 import glob
 import json
+import math
 import os
 import re
 import time
@@ -54,13 +55,37 @@ def load_enriched_db():
 
 def find_exercise_frames(ex_id):
     frames = []
-    for idx in range(1, 7):
+    for idx in range(1, 9):
         p = os.path.join(GUIDES_DIR, f"{ex_id}_{idx}.webp")
         if os.path.exists(p):
             frames.append(p)
         else:
             break
     return frames
+
+
+def build_full_sheet(frame_paths, out_path, bg_color=CANVAS_BG):
+    """Build borderless contact sheet supporting 2 (2x1), 3-4 (2x2), 5-6 (3x2), and 7-8 (4x2) cuts."""
+    n = len(frame_paths)
+    if n <= 1:
+        return None
+    if n == 2:
+        cols, rows, tw, th = 2, 1, 640, 360
+    elif n <= 4:
+        cols, rows, tw, th = 2, 2, 640, 360
+    elif n <= 6:
+        cols, rows, tw, th = 3, 2, 480, 270
+    else:
+        cols, rows, tw, th = 4, 2, 400, 225
+    sheet = Image.new("RGB", (cols * tw, rows * th), bg_color)
+    for idx, p in enumerate(frame_paths[: cols * rows]):
+        with Image.open(p) as im:
+            tile = im.convert("RGB").resize((tw, th), Image.LANCZOS)
+        cx = (idx % cols) * tw
+        cy = (idx // cols) * th
+        sheet.paste(tile, (cx, cy))
+    sheet.save(out_path, format="WEBP", quality=86, method=4)
+    return sheet.size
 
 
 def resolve_timing_profile(ex_id, frame_count, enriched=None):
@@ -98,52 +123,70 @@ def resolve_timing_profile(ex_id, frame_count, enriched=None):
         total = sum(h[i] + fs[i] * sm[i] for i in range(frame_count))
         return {"kind": kind, "hold_ms": h, "fade_steps": fs, "step_ms": sm, "cycle_ms": total}
 
-    if is_iso and frame_count == 4:
-        return finalize("isometric", [900, 820, 1020, 820], [6, 6, 6, 6], [60, 60, 62, 60])
+    def resample_4(arr4, n):
+        if n == 4:
+            return list(arr4)
+        out = []
+        for i in range(n):
+            pos = (i / max(1, n - 1)) * 3.0
+            lo = int(pos)
+            hi = min(3, lo + (1 if pos > lo else 0))
+            frac = pos - lo
+            out.append(int(math.floor(arr4[lo] * (1.0 - frac) + arr4[hi] * frac + 0.5)))
+        return out
 
-    if is_stretch and frame_count == 4:
-        return finalize("stretch", [700, 660, 960, 700], [6, 6, 6, 6], [56, 58, 62, 58])
+    def make(kind, h4, s4, d4):
+        if frame_count == 4:
+            return finalize(kind, h4, s4, d4)
+        scale = max(0.72, (4.0 / frame_count) * 1.15) if frame_count > 4 else 1.0
+        h = [max(240, int(math.floor(v * scale + 0.5))) for v in resample_4(h4, frame_count)]
+        fs = [max(3, min(7, v)) for v in resample_4(s4, frame_count)]
+        sm = [max(36, int(math.floor(v * (0.9 if frame_count > 4 else 1.0) + 0.5))) for v in resample_4(d4, frame_count)]
+        return finalize(kind, h, fs, sm)
 
-    if ("폭발적" in tempo or "스냅" in tempo) and frame_count == 4:
-        return finalize("explosive", [460, 260, 520, 360], [4, 4, 6, 6], [40, 40, 54, 52])
+    if is_iso:
+        return make("isometric", [900, 820, 1020, 820], [6, 6, 6, 6], [60, 60, 62, 60])
 
-    if (("4초" in tempo and ("네거티브" in tempo or "하강" in tempo or "신장성" in tempo)) or "negative" in ex_id) and frame_count == 4:
-        return finalize("slow_neg", [520, 600, 700, 540], [6, 7, 6, 5], [52, 82, 68, 44])
+    if is_stretch:
+        return make("stretch", [700, 660, 960, 700], [6, 6, 6, 6], [56, 58, 62, 58])
 
-    if (("3초" in tempo and "정지" in tempo) or "펄스" in tempo or "1.5" in tempo) and frame_count == 4:
-        return finalize("pause", [480, 460, 1120, 440], [6, 6, 5, 5], [54, 56, 48, 44])
+    if "폭발적" in tempo or "스냅" in tempo:
+        return make("explosive", [460, 260, 520, 360], [4, 4, 6, 6], [40, 40, 54, 52])
 
-    if ("회전" in tempo or "행진" in tempo) and frame_count == 4:
-        return finalize("rhythm", [520, 480, 560, 480], [6, 6, 6, 6], [50, 50, 50, 50])
+    if ("4초" in tempo and ("네거티브" in tempo or "하강" in tempo or "신장성" in tempo)) or "negative" in ex_id:
+        return make("slow_neg", [520, 600, 700, 540], [6, 7, 6, 5], [52, 82, 68, 44])
+
+    if ("3초" in tempo and "정지" in tempo) or "펄스" in tempo or "1.5" in tempo:
+        return make("pause", [480, 460, 1120, 440], [6, 6, 5, 5], [54, 56, 48, 44])
+
+    if "회전" in tempo or "행진" in tempo:
+        return make("rhythm", [520, 480, 560, 480], [6, 6, 6, 6], [50, 50, 50, 50])
 
     m_dash = re.match(r"^(\d)\s*-\s*(\d)\s*-\s*(\d)$", tempo)
-    if m_dash and frame_count == 4:
+    if m_dash:
         a, b, c = int(m_dash.group(1)), int(m_dash.group(2)), int(m_dash.group(3))
         if b >= 2:
-            return finalize("tempo_pause", [480, 420, 980, 420], [5, 5, 6, 6], [44, 44, 56, 52])
+            return make("tempo_pause", [480, 420, 980, 420], [5, 5, 6, 6], [44, 44, 56, 52])
         if a > c:
-            # e.g. 3-1-1 slow lowering, fast concentric up
-            return finalize("tempo_ecc", [480, 500, 720, 420], [6, 7, 5, 5], [64, 68, 42, 42])
+            return make("tempo_ecc", [480, 500, 720, 420], [6, 7, 5, 5], [64, 68, 42, 42])
         if c > a:
-            # e.g. 1-1-3 fast pull/contract, slow eccentric return
-            return finalize("tempo_con", [460, 380, 740, 500], [5, 5, 7, 6], [42, 42, 68, 62])
-        return finalize("tempo_bal", [500, 460, 680, 460], [6, 6, 6, 6], [52, 52, 52, 52])
+            return make("tempo_con", [460, 380, 740, 500], [5, 5, 7, 6], [42, 42, 68, 62])
+        return make("tempo_bal", [500, 460, 680, 460], [6, 6, 6, 6], [52, 52, 52, 52])
 
-    # Descriptive Korean tempo parsing ("3초 하강 · 1초 하단 정지 · 1초 기립")
     m_down = re.search(r"(\d+(?:\.\d+)?)\s*초\s*(?:하강|제어\s*하강|전진\s*하강|신장성|뻗기|모으기|수축|당기기|상승)", tempo)
     m_hold = re.search(r"(\d+(?:\.\d+)?)\s*초\s*(?:하단\s*정지|하단\s*고정|바닥\s*터치|정지|정점|터치)", tempo)
-    if (m_down or m_hold) and frame_count == 4:
+    if m_down or m_hold:
         down_s = float(m_down.group(1)) if m_down else 2.0
         hold_s = float(m_hold.group(1)) if m_hold else 1.0
         if "1초 수축" in tempo or "1초 상승" in tempo or "1초 당기기" in tempo:
-            return finalize("tempo_con", [460, 380, 760, 480], [5, 5, 6, 6], [42, 42, 62, 58])
+            return make("tempo_con", [460, 380, 760, 480], [5, 5, 6, 6], [42, 42, 62, 58])
         if down_s >= 2.8:
-            return finalize("tempo_ecc", [480, 500, 760 if hold_s >= 1 else 620, 420], [6, 7, 5, 5], [64, 68, 42, 42])
+            return make("tempo_ecc", [480, 500, 760 if hold_s >= 1 else 620, 420], [6, 7, 5, 5], [64, 68, 42, 42])
         if hold_s >= 1.8:
-            return finalize("tempo_pause", [480, 440, 960, 420], [6, 6, 6, 6], [50, 50, 52, 50])
-        return finalize("tempo_bal", [500, 460, 700, 460], [6, 6, 6, 6], [50, 52, 50, 50])
+            return make("tempo_pause", [480, 440, 960, 420], [6, 6, 6, 6], [50, 50, 52, 50])
+        return make("tempo_bal", [500, 460, 700, 460], [6, 6, 6, 6], [50, 52, 50, 50])
 
-    return finalize("standard", [520, 460, 720, 460], [6, 6, 6, 6], [48, 50, 48, 48])
+    return make("standard", [520, 460, 720, 460], [6, 6, 6, 6], [48, 50, 48, 48])
 
 
 def strip_outer_panel_lines(im_rgb, is_white_bg):
@@ -426,6 +469,7 @@ def main():
     parser.add_argument("--width", type=int, default=768, help="Target 16:9 width (default: 768).")
     parser.add_argument("--height", type=int, default=432, help="Target 16:9 height (default: 432).")
     parser.add_argument("--out-dir", default="", help="Optional alternate output dir (default: assets/guides).")
+    parser.add_argument("--rebuild-full", action="store_true", help="Also rebuild <id>_full.webp contact sheet (supports 2x1, 2x2, 3x2, 4x2).")
     args = parser.parse_args()
 
     t0 = time.time()
@@ -445,6 +489,8 @@ def main():
             skipped += 1
             print(f"[SKIP] 1-cut static exercise: {ex_id}")
             continue
+        if args.rebuild_full:
+            build_full_sheet(frame_paths, os.path.join(out_dir, f"{ex_id}_full.webp"))
         out_p = os.path.join(out_dir, f"{ex_id}_anim.webp")
         tasks.append((ex_id, frame_paths, out_p, enriched_db.get(ex_id), args.width, args.height, args.quality))
 

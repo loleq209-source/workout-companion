@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v14.14"; // Apply latest 14-exercise option_b_audit_fixes_14 (cleaned corners + DIS optical-flow anims)
+const CACHE_NAME = "workout-companion-v14.15"; // Flexible 1-8 cut pipeline, generalized tempo parser & 2x3 compact card briefing grid
 const STATIC_ASSETS = [
   "./",
   "./index.html",

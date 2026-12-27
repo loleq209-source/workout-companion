@@ -116,6 +116,12 @@ function paintSessionFrame(s) {
       paused: s.paused,
       kindLabel: s.kindLabel
     });
+    if (s.activeCueEl) {
+      const p = Array.isArray(s.phases) ? s.phases[phaseIdx] : null;
+      const cueTxt = p && p.cue ? String(p.cue).trim() : "";
+      const titleTxt = p && p.title ? String(p.title).trim() : "";
+      s.activeCueEl.textContent = cueTxt ? `${phaseIdx + 1}. [${titleTxt}] ${cueTxt}` : (titleTxt || "");
+    }
     s.badgePainted = true;
   }
 
@@ -165,11 +171,15 @@ export function startAnimPhaseSync({
   const badgeEl = containerEl.querySelector("[data-anim-phase-badge]");
   const imgEl = containerEl.querySelector("img[data-guide-anim]");
   const stepEls = stepListEl ? Array.from(stepListEl.querySelectorAll(stepSelector)) : [];
+  const activeCueEl = stepListEl
+    ? stepListEl.parentElement?.querySelector("[data-anim-active-cue]") || null
+    : null;
 
   const session = {
     scopeKey,
     containerEl,
     stepEls,
+    activeCueEl,
     segFills,
     slowFrames,
     badgeEl,

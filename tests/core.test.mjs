@@ -2814,7 +2814,7 @@ test("v14.0 Dedicated Stretch tab separation, care fallback rotation, scoped mut
   assert.ok(tpl.includes('id="tabStretch"'));
   assert.ok(tpl.indexOf("navTodayBtn") < tpl.indexOf("navStretchBtn"));
   assert.ok(tpl.indexOf("navStretchBtn") < tpl.indexOf("navCatalogBtn"));
-  assert.ok(swSrc.includes("workout-companion-v14.14"));
+  assert.ok(swSrc.includes("workout-companion-v14.15"));
 
   const audited15 = [
     "home_pike_pushup", "home_kb_press", "home_core_twist", "home_dips",
@@ -3260,4 +3260,48 @@ test("v14.11 One-click goal-based home workout plan builder: 6 goals, durations,
   assert.ok(tpl.includes('id="dashHomePlanBar"'));
   assert.ok(dashSrc.includes("applyHomeGoalPlan"));
   assert.ok(dashSrc.includes("restoreHomePlanUndo"));
+});
+
+test("v14.15 Flexible 1-8 cut media resolver, generalized tempo parser & compact 2x3 briefing grid", () => {
+  const fakeOrig = ENRICHED_DB.home_kb_swing;
+  ENRICHED_DB.home_kb_swing = { ...fakeOrig, frameCount: 6 };
+  try {
+    const m6 = getGuideMedia("home_kb_swing");
+    assert.equal(m6.frameCount, 6);
+    assert.equal(m6.frames.length, 6);
+    assert.ok(m6.frames[5].endsWith("home_kb_swing_6.webp"));
+
+    ENRICHED_DB.home_kb_swing = { ...fakeOrig, frameCount: 8 };
+    const m8 = getGuideMedia("home_kb_swing");
+    assert.equal(m8.frameCount, 8);
+    assert.equal(m8.frames.length, 8);
+  } finally {
+    ENRICHED_DB.home_kb_swing = fakeOrig;
+  }
+
+  const sw6 = getAnimationTimingProfile("home_kb_swing", 6);
+  assert.equal(sw6.kind, "explosive");
+  assert.equal(sw6.segMs.length, 6);
+  assert.equal(sw6.segPct.length, 6);
+  assert.ok(sw6.transMs[1] < sw6.transMs[4], "6-cut explosive swing snap should stay faster than hinge return");
+
+  const smr6 = getAnimationTimingProfile("home_smr_quad_itb", 6);
+  assert.equal(smr6.kind, "stretch");
+  assert.equal(smr6.segMs.length, 6);
+
+  const sq6 = getAnimationTimingProfile("home_kb_squat_15", 6);
+  assert.equal(sq6.kind, "pause");
+  assert.ok(Math.max(...sq6.holdMs) > sq6.holdMs[0], "6-cut pause squat keeps distinct peak hold");
+
+  const cardCode = fs.readFileSync(path.resolve(__dirname, "../src/js/ui/card.mjs"), "utf8");
+  const animCode = fs.readFileSync(path.resolve(__dirname, "../src/js/ui/animPlayer.mjs"), "utf8");
+  const modalCode = fs.readFileSync(path.resolve(__dirname, "../src/js/ui/modals.mjs"), "utf8");
+  const cssCode = fs.readFileSync(path.resolve(__dirname, "../src/styles/main.css"), "utf8");
+  assert.ok(cardCode.includes("phases.length >= 5"));
+  assert.ok(cardCode.includes("is-compact-grid"));
+  assert.ok(cardCode.includes("data-anim-active-cue"));
+  assert.ok(animCode.includes("activeCueEl"));
+  assert.ok(modalCode.includes("frameCount >= 5"));
+  assert.ok(cssCode.includes(".card-briefing-list.is-compact-grid"));
+  assert.ok(cssCode.includes(".card-briefing-active-cue"));
 });
