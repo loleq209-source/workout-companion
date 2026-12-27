@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v14.15"; // Flexible 1-8 cut pipeline, generalized tempo parser & 2x3 compact card briefing grid
+const CACHE_NAME = "workout-companion-v14.16"; // Upgrade 12 core exercises to 6-cut (3x2) guides & DIS optical-flow anims
 const STATIC_ASSETS = [
   "./",
   "./index.html",

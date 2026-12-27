@@ -840,9 +840,9 @@ test("Full 93-exercise catalog audit invariants hold (variable 1-6 frame assets,
   assert.equal(ENRICHED_DB.home_gyro_ball.painAlternatives[0].altId, "home_smr");
   assert.deepEqual(mapExerciseToMuscleRegions(EXERCISES.find(x => x.id === "home_pushup_scapula")).primary, ["front_delts"]);
 
-  // Verify zero orphan guide WebPs (all 93 exercises upgraded to 4-cut Option B = 558 files) & hybrid media priority
+  // Verify zero orphan guide WebPs (81 x 4-cut + 12 x 6-cut Option B = 582 files) & hybrid media priority
   assert.equal(guideFiles.length, expectedFiles.size);
-  assert.equal(expectedFiles.size, 558);
+  assert.equal(expectedFiles.size, 582);
   assert.equal(VIDEO_GUIDE_IDS.size, 0);
   assert.equal(getGuideMedia("home_kb_squat_15").video, null);
   assert.equal(getGuideMedia("home_kb_squat_15").anim, "./assets/guides/home_kb_squat_15_anim.webp");
@@ -864,7 +864,7 @@ test("Full 93-exercise catalog audit invariants hold (variable 1-6 frame assets,
   assert.equal(getGuideMedia("home_hollow_hold").frameCount, 4);
   assert.equal(getGuideMedia("home_wall_sit").frameCount, 4);
   assert.equal(getGuideMedia("home_forearm_plank").frameCount, 4);
-  assert.equal(getGuideMedia("home_kb_clean_press").frameCount, 4);
+  assert.equal(getGuideMedia("home_kb_clean_press").frameCount, 6);
   assert.equal(getGuideMedia("gym_bench_press").frameCount, 4);
   const newLower11Ids = [
     "home_kb_front_rack_squat",
@@ -885,11 +885,12 @@ test("Full 93-exercise catalog audit invariants hold (variable 1-6 frame assets,
     assert.equal(ex.mode, "home");
     assert.equal(getMuscleGroup(ex), "legs");
     const m = getGuideMedia(id);
-    assert.equal(m.frameCount, 4);
+    const expectedFrames = (id === "home_kb_15_sumo_deadlift" || id === "home_kb_sumo_pulse_squat") ? 6 : 4;
+    assert.equal(m.frameCount, expectedFrames);
     assert.equal(m.anim, `./assets/guides/${id}_anim.webp`);
   }
-  assert.equal(getGuideMedia("home_deadbug").frameCount, 4);
-  assert.equal(getGuideMedia("home_kb_squat_15").frameCount, 4);
+  assert.equal(getGuideMedia("home_deadbug").frameCount, 6);
+  assert.equal(getGuideMedia("home_kb_squat_15").frameCount, 6);
   assert.equal(getGuideMedia("home_kb_cossack_squat").frameCount, 4);
 });
 
@@ -2814,7 +2815,7 @@ test("v14.0 Dedicated Stretch tab separation, care fallback rotation, scoped mut
   assert.ok(tpl.includes('id="tabStretch"'));
   assert.ok(tpl.indexOf("navTodayBtn") < tpl.indexOf("navStretchBtn"));
   assert.ok(tpl.indexOf("navStretchBtn") < tpl.indexOf("navCatalogBtn"));
-  assert.ok(swSrc.includes("workout-companion-v14.15"));
+  assert.ok(swSrc.includes("workout-companion-v14.16"));
 
   const audited15 = [
     "home_pike_pushup", "home_kb_press", "home_core_twist", "home_dips",
@@ -3017,8 +3018,8 @@ test("v14.7 audit & RideMate schemaVer=1 contract: src backport, report CTA, zer
 
   // 3. Key v14.7 content fixes preserved
   assert.ok(db.home_prone_ytw.phases[1].title.includes("Y자"));
-  assert.ok(db.home_prone_ytw.phases[2].title.includes("T자"));
-  assert.ok(db.home_prone_ytw.phases[3].title.includes("W자"));
+  assert.ok(db.home_prone_ytw.phases[3].title.includes("T자"));
+  assert.ok(db.home_prone_ytw.phases[4].title.includes("W자"));
   assert.ok(!db.home_kb_press.phases[0].title.includes("더블 랙"));
   assert.equal(db.gym_inner_thigh.tempo, "1-2-2");
 
@@ -3304,4 +3305,34 @@ test("v14.15 Flexible 1-8 cut media resolver, generalized tempo parser & compact
   assert.ok(modalCode.includes("frameCount >= 5"));
   assert.ok(cssCode.includes(".card-briefing-list.is-compact-grid"));
   assert.ok(cssCode.includes(".card-briefing-active-cue"));
+});
+
+test("v14.16 12 core exercises upgraded to 6-cut (3x2) assets, phases & DIS optical-flow anims", () => {
+  const expanded12 = [
+    "home_kb_clean_press", "home_kb_15_sumo_deadlift", "home_kb_squat_15",
+    "home_kb_sumo_pulse_squat", "home_prone_ytw", "home_deadbug",
+    "home_bird_dog", "home_hip_90_90", "home_downdog_calf",
+    "home_kb_halo", "home_smr_quad_itb", "home_kb_swing"
+  ];
+  const db = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../data/exercises_enriched_34.json"), "utf8")).exercises;
+  for (const id of expanded12) {
+    assert.equal(db[id].frameCount, 6, `${id} frameCount must be 6`);
+    assert.equal(db[id].phases.length, 6, `${id} phases must have 6 steps`);
+    const m = getGuideMedia(id);
+    assert.equal(m.frameCount, 6);
+    assert.equal(m.frames.length, 6);
+    for (let i = 1; i <= 6; i++) {
+      assert.ok(fs.existsSync(path.resolve(__dirname, `../assets/guides/${id}_${i}.webp`)), `Missing ${id}_${i}.webp`);
+    }
+    assert.ok(fs.existsSync(path.resolve(__dirname, `../assets/guides/${id}_full.webp`)), `Missing ${id}_full.webp`);
+    const animBuf = fs.readFileSync(path.resolve(__dirname, `../assets/guides/${id}_anim.webp`));
+    let anmf = 0;
+    let off = 12;
+    while (off + 8 <= animBuf.length) {
+      if (animBuf.toString("ascii", off, off + 4) === "ANMF") anmf++;
+      const sz = animBuf.readUInt32LE(off + 4);
+      off += 8 + sz + (sz % 2);
+    }
+    assert.ok(anmf >= 30, `Expected >=30 frames in 6-cut ${id}_anim.webp, got ${anmf}`);
+  }
 });
