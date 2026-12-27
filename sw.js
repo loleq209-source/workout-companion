@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v14.11"; // One-click goal-based home workout plan builder
+const CACHE_NAME = "workout-companion-v14.12"; // Fix 10 severe exercise illustration mismatches
 const STATIC_ASSETS = [
   "./",
   "./index.html",
