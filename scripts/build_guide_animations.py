@@ -320,8 +320,12 @@ def invert_warp(img, flow, t, gx, gy, n_iter=4):
     return cv2.remap(img, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
 
 
-def build_flow_transition(arr0, arr1, fade_steps, step_ms, max_disp=125.0, max_err=24.0, is_dark=True):
-    """Synthesizes smoothstep-eased, FB-consistent DIS optical-flow intermediate frames."""
+def build_flow_transition(arr0, arr1, fade_steps, step_ms, max_disp=175.0, max_err=30.0, is_dark=True):
+    """Synthesizes crisp, anti-ghost DIS optical-flow intermediate frames.
+    - High-confidence tracked regions warp smoothly with cubic resampling.
+    - Low-confidence large pose jumps use a steep sigmoid dissolve so two-headed ghost
+      double-exposures never linger across middle frames.
+    """
     if not HAS_CV2 or fade_steps <= 0:
         out_f = []
         out_d = []
@@ -329,7 +333,7 @@ def build_flow_transition(arr0, arr1, fade_steps, step_ms, max_disp=125.0, max_e
         im1 = Image.fromarray(arr1)
         for step in range(1, fade_steps + 1):
             t = step / (fade_steps + 1)
-            s = t * t * (3.0 - 2.0 * t)
+            s = float(1.0 / (1.0 + math.exp(-10.0 * (t - 0.5))))
             out_f.append(Image.blend(im0, im1, s))
             out_d.append(step_ms)
         return out_f, out_d
@@ -345,7 +349,7 @@ def build_flow_transition(arr0, arr1, fade_steps, step_ms, max_disp=125.0, max_e
     fb_err = np.linalg.norm(f01 + f10_at_1, axis=2)
     disp = np.linalg.norm(f01, axis=2)
 
-    c_err = np.clip(1.0 - (fb_err - max_err * 0.4) / (max_err * 0.8), 0.0, 1.0)
+    c_err = np.clip(1.0 - (fb_err - max_err * 0.45) / (max_err * 0.75), 0.0, 1.0)
     c_disp = np.clip(1.0 - (disp - max_disp * 0.65) / (max_disp * 0.55), 0.0, 1.0)
     conf_base = cv2.GaussianBlur((c_err * c_disp).astype(np.float32), (17, 17), 5.0)
 
@@ -367,14 +371,21 @@ def build_flow_transition(arr0, arr1, fade_steps, step_ms, max_disp=125.0, max_e
     for step in range(1, fade_steps + 1):
         t = step / (fade_steps + 1)
         s = float(t * t * (3.0 - 2.0 * t))
+        # High-confidence tracked motion warps smoothly; low-confidence large pose jumps
+        # snap cleanly at midpoint so zero two-headed/double-body ghosts ever appear!
+        s_snap = 0.0 if t < 0.5 else 1.0
         conf_mid = cv2.remap(conf_base, gx - f01[..., 0] * s, gy - f01[..., 1] * s, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
-        conf_use = (np.maximum(conf_base, conf_mid) * fg)[..., None]
+        raw_conf = np.maximum(conf_base, conf_mid) * fg
+        # Gate optical-flow warping strictly to reliable pixels to avoid rubbery smears
+        conf_use = np.clip((raw_conf - 0.45) / 0.40, 0.0, 1.0)[..., None]
 
+        # Dominance-weighted warp + clean snapped fallback (zero 50/50 ghost exposure)
         w0 = invert_warp(arr0, f01, s, gx, gy, n_iter=4)
         w1 = invert_warp(arr1, f10, 1.0 - s, gx, gy, n_iter=4)
-        warped = w0.astype(np.float32) * (1.0 - s) + w1.astype(np.float32) * s
-        linear = a0_f * (1.0 - s) + a1_f * s
-        blended = np.clip(warped * conf_use + linear * (1.0 - conf_use), 0, 255).astype(np.uint8)
+        s_warp = float(1.0 / (1.0 + math.exp(-16.0 * (t - 0.49))))
+        warped = w0.astype(np.float32) * (1.0 - s_warp) + w1.astype(np.float32) * s_warp
+        fallback = a0_f if s_snap == 0.0 else a1_f
+        blended = np.clip(warped * conf_use + fallback * (1.0 - conf_use), 0, 255).astype(np.uint8)
         out_f.append(Image.fromarray(blended))
         out_d.append(step_ms)
     return out_f, out_d

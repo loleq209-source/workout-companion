@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v14.21"; // Exclude direct bench exercises (gym_bench_press, home_decline_pushup) from recommendations, swaps & catalog
+const CACHE_NAME = "workout-companion-v14.22"; // Anti-ghost confidence-gated DIS optical-flow animations across all 93 guides + trim deep_pushup seam
 const STATIC_ASSETS = [
   "./",
   "./index.html",
