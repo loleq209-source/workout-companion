@@ -3744,12 +3744,93 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
   border-color: rgba(56, 189, 248, 0.28);
 }
 
+/* v14.19: AI routine restore button & Startup sync-first overlay */
+.home-plan-restore-ai-btn {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(163, 230, 53, 0.45);
+  background: rgba(163, 230, 53, 0.14);
+  color: #bef264;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.startup-sync-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(9, 10, 12, 0.86);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.startup-sync-overlay.hidden {
+  display: none !important;
+}
+.startup-sync-card {
+  width: 100%;
+  max-width: 280px;
+  background: #16181d;
+  border: 1px solid rgba(163, 230, 53, 0.35);
+  border-radius: 18px;
+  padding: 22px 20px 18px;
+  text-align: center;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+}
+.startup-sync-spinner {
+  width: 30px;
+  height: 30px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  border: 3px solid rgba(163, 230, 53, 0.2);
+  border-top-color: #a3e635;
+  animation: wcStartupSpin 0.8s linear infinite;
+}
+@keyframes wcStartupSpin {
+  to { transform: rotate(360deg); }
+}
+.startup-sync-title {
+  font-size: 15px;
+  font-weight: 900;
+  color: #f8fafc;
+  margin-bottom: 4px;
+}
+.startup-sync-sub {
+  font-size: 11.5px;
+  color: #9ca3af;
+  line-height: 1.4;
+  margin-bottom: 14px;
+  word-break: keep-all;
+}
+.startup-sync-skip-btn {
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: #cbd5e1;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
   </style>
 </head>
 <body>
 
   <!-- Floating Toast -->
   <div id="toast">알림 메시지</div>
+
+  <!-- Startup Sync-First Overlay (v14.19) -->
+  <div id="startupSyncOverlay" class="startup-sync-overlay hidden" role="status" aria-live="polite">
+    <div class="startup-sync-card">
+      <div class="startup-sync-spinner" aria-hidden="true"></div>
+      <div class="startup-sync-title">최신 루틴 동기화 중...</div>
+      <div class="startup-sync-sub">드라이브의 오늘 추천과 기록을 먼저 불러오고 있습니다</div>
+      <button id="startupSyncSkipBtn" type="button" class="btn-tap startup-sync-skip-btn">바로 보기</button>
+    </div>
+  </div>
 
   <div class="app-container">
 
@@ -10655,6 +10736,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         homePlanShuffleCount: saved && typeof saved.homePlanShuffleCount === "number" ? saved.homePlanShuffleCount : 0,
         customExercises: Array.isArray(saved && saved.customExercises) ? saved.customExercises : [],
         todayRoutine: (saved && saved.todayRoutine) || null,
+        latestDriveRoutine: (saved && saved.latestDriveRoutine) || null,
         extraTodayIds: Array.isArray(saved && saved.extraTodayIds) ? saved.extraTodayIds : [],
         extraStretchIds: Array.isArray(saved && saved.extraStretchIds) ? saved.extraStretchIds : [],
         workoutExtra: (saved && saved.workoutExtra) || null,
@@ -10771,6 +10853,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
               history: state.history,
               customExercises: state.customExercises,
               todayRoutine: state.todayRoutine,
+              latestDriveRoutine: state.latestDriveRoutine,
               extraTodayIds: state.extraTodayIds,
               extraStretchIds: state.extraStretchIds,
               workoutExtra: state.workoutExtra,
@@ -10815,6 +10898,9 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         state.extraStretchIds = [];
         state.homePlanUndoBackup = null;
         state.homePlanShuffleCount = 0;
+        if (state.latestDriveRoutine && state.latestDriveRoutine.date && state.latestDriveRoutine.date !== newDate) {
+          state.latestDriveRoutine = null;
+        }
         state.todayCardIndex = 0;
         state.stretchCardIndex = 0;
         state.sessionDate = newDate;
@@ -12225,6 +12311,34 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         return true;
       }
     
+      function restoreDriveRoutine() {
+        const todayStr = getWorkoutDateStr();
+        const src = state.latestDriveRoutine;
+        if (!src || src.date !== todayStr || !Array.isArray(src.items) || src.items.length === 0) {
+          return { ok: false, reason: "no_drive_routine" };
+        }
+        state.homePlanUndoBackup = {
+          date: todayStr,
+          todayRoutine: state.todayRoutine ? JSON.parse(JSON.stringify(state.todayRoutine)) : null,
+          extraTodayIds: Array.isArray(state.extraTodayIds) ? state.extraTodayIds.slice() : [],
+          extraStretchIds: Array.isArray(state.extraStretchIds) ? state.extraStretchIds.slice() : []
+        };
+        state.todayRoutine = JSON.parse(JSON.stringify(src));
+        state.extraTodayIds = [];
+        state.extraStretchIds = [];
+        state.homePlanShuffleCount = 0;
+        state.todayCardIndex = 0;
+        state.stretchCardIndex = 0;
+        markUserInteractedToday(todayStr);
+        persistState();
+        return {
+          ok: true,
+          title: src.title || "오늘 AI 추천 루틴",
+          itemCount: src.items.length,
+          stretchCount: Array.isArray(src.stretchItems) ? src.stretchItems.length : 0
+        };
+      }
+    
       const issueReports = createIssueReportStore(storage);
     
       // Run rollover check immediately upon store creation
@@ -12244,6 +12358,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         setHomePlanDuration,
         applyHomeGoalPlan,
         restoreHomePlanUndo,
+        restoreDriveRoutine,
         setManualRidingLog,
         clearManualRidingLog,
         syncDislikedList,
@@ -13114,6 +13229,15 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         });
         return merged;
       };
+    
+      if (data.latestDriveRoutine && data.latestDriveRoutine.date && Array.isArray(data.latestDriveRoutine.items) && data.latestDriveRoutine.items.length > 0) {
+        state.latestDriveRoutine = Object.assign({}, data.latestDriveRoutine, {
+          items: data.latestDriveRoutine.items.map(it => (it ? Object.assign({}, it) : it)),
+          ...(Array.isArray(data.latestDriveRoutine.stretchItems)
+            ? { stretchItems: data.latestDriveRoutine.stretchItems.map(it => (it ? Object.assign({}, it) : it)) }
+            : {})
+        });
+      }
     
       let routineChangedToNewerDate = false;
       if (data.todayRoutine && data.todayRoutine.date) {
@@ -16648,6 +16772,14 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         const curDur = [15, 30, 45].includes(Number(state.homePlanDurationMin)) ? Number(state.homePlanDurationMin) : 30;
         const activeGoalId = hero && hero.generatedBy === "one_click_plan" ? hero.generatedGoal : null;
         const hasUndo = Boolean(state.homePlanUndoBackup && state.homePlanUndoBackup.date === state.sessionDate);
+        const driveAi = state.latestDriveRoutine;
+        const canRestoreAi = Boolean(
+          driveAi &&
+          driveAi.date === state.sessionDate &&
+          Array.isArray(driveAi.items) &&
+          driveAi.items.length > 0 &&
+          (!hero || hero.generatedBy === "one_click_plan" || hero.title !== driveAi.title)
+        );
         const activeGoalObj = activeGoalId ? HOME_PLAN_GOALS.find(g => g.id === activeGoalId) : null;
     
         planBar.innerHTML = `
@@ -16666,11 +16798,14 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
             }).join("")}
           </div>
           ${
-            hasUndo
+            hasUndo || canRestoreAi
               ? `
             <div class="home-plan-status-row">
-              <span class="home-plan-status-text">${activeGoalObj ? `${activeGoalObj.icon} ${escDashHtml(activeGoalObj.label)} · ${curDur}분 (재클릭=새 조합)` : "커스텀 플랜 적용됨"}</span>
-              <button type="button" id="dashPlanUndoBtn" class="btn-tap home-plan-undo-btn">↩ 이전 루틴 복구</button>
+              <span class="home-plan-status-text">${activeGoalObj ? `${activeGoalObj.icon} ${escDashHtml(activeGoalObj.label)} · ${curDur}분 (재클릭=새 조합)` : (canRestoreAi ? "Drive 원본 AI 추천과 다름" : "커스텀 플랜 적용됨")}</span>
+              <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; justify-content:flex-end;">
+                ${canRestoreAi ? `<button type="button" id="dashRestoreAiBtn" class="btn-tap home-plan-restore-ai-btn">📥 AI 추천 복원</button>` : ""}
+                ${hasUndo ? `<button type="button" id="dashPlanUndoBtn" class="btn-tap home-plan-undo-btn">↩ 이전 루틴</button>` : ""}
+              </div>
             </div>
           `
               : ""
@@ -16721,6 +16856,24 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
               }
             });
           });
+        });
+    
+        document.getElementById("dashRestoreAiBtn")?.addEventListener("click", () => {
+          if (typeof store.restoreDriveRoutine !== "function") return;
+          const res = store.restoreDriveRoutine();
+          if (res && res.ok) {
+            if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
+            if (sync) sync.scheduleAutoPush(300);
+            if (onRenderAll) onRenderAll();
+            showActionToast(`📥 AI 추천 복원됨: ${res.title}`, "되돌리기", () => {
+              if (store.restoreHomePlanUndo()) {
+                if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
+                if (sync) sync.scheduleAutoPush(300);
+                if (onRenderAll) onRenderAll();
+                showToast("↩ 이전 플랜으로 돌아갔습니다.");
+              }
+            });
+          }
         });
     
         document.getElementById("dashPlanUndoBtn")?.addEventListener("click", () => {
@@ -20363,7 +20516,24 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     
       if (hasGasBridge() || store.state.gasUrl) {
         lastAutoSyncAt = Date.now();
-        sync.runAutoSync();
+        const overlay = document.getElementById("startupSyncOverlay");
+        const skipBtn = document.getElementById("startupSyncSkipBtn");
+        let settled = false;
+        const hideOverlay = () => {
+          if (settled) return;
+          settled = true;
+          overlay?.classList.add("hidden");
+        };
+        overlay?.classList.remove("hidden");
+        updateSyncBadge("동기화 중...");
+        skipBtn?.addEventListener("click", hideOverlay, { once: true });
+        const safetyTimer = setTimeout(hideOverlay, 4500);
+        Promise.resolve(sync.runAutoSync())
+          .catch(() => {})
+          .finally(() => {
+            clearTimeout(safetyTimer);
+            hideOverlay();
+          });
       }
     });
     

@@ -65,6 +65,7 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
     homePlanShuffleCount: saved && typeof saved.homePlanShuffleCount === "number" ? saved.homePlanShuffleCount : 0,
     customExercises: Array.isArray(saved && saved.customExercises) ? saved.customExercises : [],
     todayRoutine: (saved && saved.todayRoutine) || null,
+    latestDriveRoutine: (saved && saved.latestDriveRoutine) || null,
     extraTodayIds: Array.isArray(saved && saved.extraTodayIds) ? saved.extraTodayIds : [],
     extraStretchIds: Array.isArray(saved && saved.extraStretchIds) ? saved.extraStretchIds : [],
     workoutExtra: (saved && saved.workoutExtra) || null,
@@ -181,6 +182,7 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
           history: state.history,
           customExercises: state.customExercises,
           todayRoutine: state.todayRoutine,
+          latestDriveRoutine: state.latestDriveRoutine,
           extraTodayIds: state.extraTodayIds,
           extraStretchIds: state.extraStretchIds,
           workoutExtra: state.workoutExtra,
@@ -225,6 +227,9 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
     state.extraStretchIds = [];
     state.homePlanUndoBackup = null;
     state.homePlanShuffleCount = 0;
+    if (state.latestDriveRoutine && state.latestDriveRoutine.date && state.latestDriveRoutine.date !== newDate) {
+      state.latestDriveRoutine = null;
+    }
     state.todayCardIndex = 0;
     state.stretchCardIndex = 0;
     state.sessionDate = newDate;
@@ -1635,6 +1640,34 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
     return true;
   }
 
+  function restoreDriveRoutine() {
+    const todayStr = getWorkoutDateStr();
+    const src = state.latestDriveRoutine;
+    if (!src || src.date !== todayStr || !Array.isArray(src.items) || src.items.length === 0) {
+      return { ok: false, reason: "no_drive_routine" };
+    }
+    state.homePlanUndoBackup = {
+      date: todayStr,
+      todayRoutine: state.todayRoutine ? JSON.parse(JSON.stringify(state.todayRoutine)) : null,
+      extraTodayIds: Array.isArray(state.extraTodayIds) ? state.extraTodayIds.slice() : [],
+      extraStretchIds: Array.isArray(state.extraStretchIds) ? state.extraStretchIds.slice() : []
+    };
+    state.todayRoutine = JSON.parse(JSON.stringify(src));
+    state.extraTodayIds = [];
+    state.extraStretchIds = [];
+    state.homePlanShuffleCount = 0;
+    state.todayCardIndex = 0;
+    state.stretchCardIndex = 0;
+    markUserInteractedToday(todayStr);
+    persistState();
+    return {
+      ok: true,
+      title: src.title || "오늘 AI 추천 루틴",
+      itemCount: src.items.length,
+      stretchCount: Array.isArray(src.stretchItems) ? src.stretchItems.length : 0
+    };
+  }
+
   const issueReports = createIssueReportStore(storage);
 
   // Run rollover check immediately upon store creation
@@ -1654,6 +1687,7 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
     setHomePlanDuration,
     applyHomeGoalPlan,
     restoreHomePlanUndo,
+    restoreDriveRoutine,
     setManualRidingLog,
     clearManualRidingLog,
     syncDislikedList,

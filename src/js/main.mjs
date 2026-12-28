@@ -693,7 +693,24 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (hasGasBridge() || store.state.gasUrl) {
     lastAutoSyncAt = Date.now();
-    sync.runAutoSync();
+    const overlay = document.getElementById("startupSyncOverlay");
+    const skipBtn = document.getElementById("startupSyncSkipBtn");
+    let settled = false;
+    const hideOverlay = () => {
+      if (settled) return;
+      settled = true;
+      overlay?.classList.add("hidden");
+    };
+    overlay?.classList.remove("hidden");
+    updateSyncBadge("동기화 중...");
+    skipBtn?.addEventListener("click", hideOverlay, { once: true });
+    const safetyTimer = setTimeout(hideOverlay, 4500);
+    Promise.resolve(sync.runAutoSync())
+      .catch(() => {})
+      .finally(() => {
+        clearTimeout(safetyTimer);
+        hideOverlay();
+      });
   }
 });
 

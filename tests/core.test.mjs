@@ -2815,7 +2815,7 @@ test("v14.0 Dedicated Stretch tab separation, care fallback rotation, scoped mut
   assert.ok(tpl.includes('id="tabStretch"'));
   assert.ok(tpl.indexOf("navTodayBtn") < tpl.indexOf("navStretchBtn"));
   assert.ok(tpl.indexOf("navStretchBtn") < tpl.indexOf("navCatalogBtn"));
-  assert.ok(swSrc.includes("workout-companion-v14.18"));
+  assert.ok(swSrc.includes("workout-companion-v14.19"));
 
   const audited15 = [
     "home_pike_pushup", "home_kb_press", "home_core_twist", "home_dips",
@@ -3371,4 +3371,49 @@ test("v14.18 7 more exercises upgraded to 6-cut (total 19) & 6 pose-corrected 4-
     assert.ok(fs.existsSync(path.resolve(__dirname, `../assets/guides/${id}_full.webp`)), `Missing ${id}_full.webp`);
     assert.ok(fs.existsSync(path.resolve(__dirname, `../assets/guides/${id}_anim.webp`)), `Missing ${id}_anim.webp`);
   }
+});
+
+test("v14.19 restoreDriveRoutine recovers Drive AI recommendation while preserving progress & startup sync overlay exists", () => {
+  const store = createStore();
+  const today = getWorkoutDateStr();
+  // Simulate today's Drive AI routine shadowed by a one-click home plan
+  store.state.latestDriveRoutine = {
+    date: today,
+    title: "AI 추천 루틴",
+    mode: "home",
+    items: [{ id: "home_deep_pushup", sets: 3, reps: "14회", weightKg: 0, restSec: 60 }],
+    stretchItems: [{ id: "home_smr_thoracic", sets: 1, reps: "60초", weightKg: 0, restSec: 15 }]
+  };
+  store.state.todayRoutine = {
+    date: today,
+    title: "💪 상체 집중 홈트 (30분)",
+    mode: "home",
+    generatedBy: "one_click_plan",
+    items: [{ id: "home_negative_pullup", sets: 3, reps: "4회", weightKg: 0, restSec: 60 }],
+    stretchItems: []
+  };
+  store.state.records.home_negative_pullup = {
+    sets: [{ weightKg: 0, reps: "4회", done: true }, { weightKg: 0, reps: "4회", done: false }, { weightKg: 0, reps: "4회", done: false }],
+    isCompleted: false,
+    rpe: null,
+    preference: "neutral",
+    preferenceNote: "",
+    lastUpdatedDate: today
+  };
+
+  const res = store.restoreDriveRoutine();
+  assert.equal(res.ok, true);
+  assert.equal(store.state.todayRoutine.title, "AI 추천 루틴");
+  assert.equal(store.state.todayRoutine.items[0].id, "home_deep_pushup");
+  // Completed set on previous plan is safely preserved
+  assert.equal(store.state.records.home_negative_pullup.sets[0].done, true);
+  // Undo switches back cleanly
+  assert.equal(store.restoreHomePlanUndo(), true);
+  assert.equal(store.state.todayRoutine.title, "💪 상체 집중 홈트 (30분)");
+
+  const tpl = fs.readFileSync(path.resolve(__dirname, "../src/template.html"), "utf8");
+  assert.ok(tpl.includes('id="startupSyncOverlay"'));
+  assert.ok(tpl.includes('id="startupSyncSkipBtn"'));
+  const codeGs = fs.readFileSync(path.resolve(__dirname, "../../workout-drive-sync/Code.gs"), "utf8");
+  assert.ok(codeGs.includes("payload.latestDriveRoutine = latestRoutine || null;"));
 });

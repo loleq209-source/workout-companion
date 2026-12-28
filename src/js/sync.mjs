@@ -299,6 +299,15 @@ export function applyLoadedDriveData(store, data, options = {}) {
     return merged;
   };
 
+  if (data.latestDriveRoutine && data.latestDriveRoutine.date && Array.isArray(data.latestDriveRoutine.items) && data.latestDriveRoutine.items.length > 0) {
+    state.latestDriveRoutine = Object.assign({}, data.latestDriveRoutine, {
+      items: data.latestDriveRoutine.items.map(it => (it ? Object.assign({}, it) : it)),
+      ...(Array.isArray(data.latestDriveRoutine.stretchItems)
+        ? { stretchItems: data.latestDriveRoutine.stretchItems.map(it => (it ? Object.assign({}, it) : it)) }
+        : {})
+    });
+  }
+
   let routineChangedToNewerDate = false;
   if (data.todayRoutine && data.todayRoutine.date) {
     const curRoutine = state.todayRoutine;

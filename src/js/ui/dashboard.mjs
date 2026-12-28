@@ -97,6 +97,14 @@ export function renderDashboard({ store, sync, onRenderAll, onSelectExercise, sh
     const curDur = [15, 30, 45].includes(Number(state.homePlanDurationMin)) ? Number(state.homePlanDurationMin) : 30;
     const activeGoalId = hero && hero.generatedBy === "one_click_plan" ? hero.generatedGoal : null;
     const hasUndo = Boolean(state.homePlanUndoBackup && state.homePlanUndoBackup.date === state.sessionDate);
+    const driveAi = state.latestDriveRoutine;
+    const canRestoreAi = Boolean(
+      driveAi &&
+      driveAi.date === state.sessionDate &&
+      Array.isArray(driveAi.items) &&
+      driveAi.items.length > 0 &&
+      (!hero || hero.generatedBy === "one_click_plan" || hero.title !== driveAi.title)
+    );
     const activeGoalObj = activeGoalId ? HOME_PLAN_GOALS.find(g => g.id === activeGoalId) : null;
 
     planBar.innerHTML = `
@@ -115,11 +123,14 @@ export function renderDashboard({ store, sync, onRenderAll, onSelectExercise, sh
         }).join("")}
       </div>
       ${
-        hasUndo
+        hasUndo || canRestoreAi
           ? `
         <div class="home-plan-status-row">
-          <span class="home-plan-status-text">${activeGoalObj ? `${activeGoalObj.icon} ${escDashHtml(activeGoalObj.label)} · ${curDur}분 (재클릭=새 조합)` : "커스텀 플랜 적용됨"}</span>
-          <button type="button" id="dashPlanUndoBtn" class="btn-tap home-plan-undo-btn">↩ 이전 루틴 복구</button>
+          <span class="home-plan-status-text">${activeGoalObj ? `${activeGoalObj.icon} ${escDashHtml(activeGoalObj.label)} · ${curDur}분 (재클릭=새 조합)` : (canRestoreAi ? "Drive 원본 AI 추천과 다름" : "커스텀 플랜 적용됨")}</span>
+          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; justify-content:flex-end;">
+            ${canRestoreAi ? `<button type="button" id="dashRestoreAiBtn" class="btn-tap home-plan-restore-ai-btn">📥 AI 추천 복원</button>` : ""}
+            ${hasUndo ? `<button type="button" id="dashPlanUndoBtn" class="btn-tap home-plan-undo-btn">↩ 이전 루틴</button>` : ""}
+          </div>
         </div>
       `
           : ""
@@ -170,6 +181,24 @@ export function renderDashboard({ store, sync, onRenderAll, onSelectExercise, sh
           }
         });
       });
+    });
+
+    document.getElementById("dashRestoreAiBtn")?.addEventListener("click", () => {
+      if (typeof store.restoreDriveRoutine !== "function") return;
+      const res = store.restoreDriveRoutine();
+      if (res && res.ok) {
+        if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
+        if (sync) sync.scheduleAutoPush(300);
+        if (onRenderAll) onRenderAll();
+        showActionToast(`📥 AI 추천 복원됨: ${res.title}`, "되돌리기", () => {
+          if (store.restoreHomePlanUndo()) {
+            if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
+            if (sync) sync.scheduleAutoPush(300);
+            if (onRenderAll) onRenderAll();
+            showToast("↩ 이전 플랜으로 돌아갔습니다.");
+          }
+        });
+      }
     });
 
     document.getElementById("dashPlanUndoBtn")?.addEventListener("click", () => {

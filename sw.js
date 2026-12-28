@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v14.18"; // Upgrade 7 more exercises to 6-cut (total 19) & replace 6 pose-corrected 4-cut guides
+const CACHE_NAME = "workout-companion-v14.19"; // Add 1-tap Drive AI routine restore & sync-first app launch overlay
 const STATIC_ASSETS = [
   "./",
   "./index.html",

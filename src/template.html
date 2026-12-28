@@ -18,6 +18,16 @@
   <!-- Floating Toast -->
   <div id="toast">알림 메시지</div>
 
+  <!-- Startup Sync-First Overlay (v14.19) -->
+  <div id="startupSyncOverlay" class="startup-sync-overlay hidden" role="status" aria-live="polite">
+    <div class="startup-sync-card">
+      <div class="startup-sync-spinner" aria-hidden="true"></div>
+      <div class="startup-sync-title">최신 루틴 동기화 중...</div>
+      <div class="startup-sync-sub">드라이브의 오늘 추천과 기록을 먼저 불러오고 있습니다</div>
+      <button id="startupSyncSkipBtn" type="button" class="btn-tap startup-sync-skip-btn">바로 보기</button>
+    </div>
+  </div>
+
   <div class="app-container">
 
     <!-- TAB 1: 🎯 오늘 운동 (Dashboard & Sequential Card) -->
