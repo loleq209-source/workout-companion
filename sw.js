@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v14.17"; // Remove 13 exact star watermarks, trim deep_pushup border, equalize bench_press BG, align gym_leg_press phases
+const CACHE_NAME = "workout-companion-v14.18"; // Upgrade 7 more exercises to 6-cut (total 19) & replace 6 pose-corrected 4-cut guides
 const STATIC_ASSETS = [
   "./",
   "./index.html",

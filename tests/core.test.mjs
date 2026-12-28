@@ -840,9 +840,9 @@ test("Full 93-exercise catalog audit invariants hold (variable 1-6 frame assets,
   assert.equal(ENRICHED_DB.home_gyro_ball.painAlternatives[0].altId, "home_smr");
   assert.deepEqual(mapExerciseToMuscleRegions(EXERCISES.find(x => x.id === "home_pushup_scapula")).primary, ["front_delts"]);
 
-  // Verify zero orphan guide WebPs (81 x 4-cut + 12 x 6-cut Option B = 582 files) & hybrid media priority
+  // Verify zero orphan guide WebPs (74 x 4-cut + 19 x 6-cut Option B = 596 files) & hybrid media priority
   assert.equal(guideFiles.length, expectedFiles.size);
-  assert.equal(expectedFiles.size, 582);
+  assert.equal(expectedFiles.size, 596);
   assert.equal(VIDEO_GUIDE_IDS.size, 0);
   assert.equal(getGuideMedia("home_kb_squat_15").video, null);
   assert.equal(getGuideMedia("home_kb_squat_15").anim, "./assets/guides/home_kb_squat_15_anim.webp");
@@ -891,7 +891,7 @@ test("Full 93-exercise catalog audit invariants hold (variable 1-6 frame assets,
   }
   assert.equal(getGuideMedia("home_deadbug").frameCount, 6);
   assert.equal(getGuideMedia("home_kb_squat_15").frameCount, 6);
-  assert.equal(getGuideMedia("home_kb_cossack_squat").frameCount, 4);
+  assert.equal(getGuideMedia("home_kb_cossack_squat").frameCount, 6);
 });
 
 test("Bilateral 2-stage work timer, per-set preservation, skip/reorder, bonus append, empty custom sync & history analytics", () => {
@@ -2815,7 +2815,7 @@ test("v14.0 Dedicated Stretch tab separation, care fallback rotation, scoped mut
   assert.ok(tpl.includes('id="tabStretch"'));
   assert.ok(tpl.indexOf("navTodayBtn") < tpl.indexOf("navStretchBtn"));
   assert.ok(tpl.indexOf("navStretchBtn") < tpl.indexOf("navCatalogBtn"));
-  assert.ok(swSrc.includes("workout-companion-v14.17"));
+  assert.ok(swSrc.includes("workout-companion-v14.18"));
 
   const audited15 = [
     "home_pike_pushup", "home_kb_press", "home_core_twist", "home_dips",
@@ -3346,4 +3346,29 @@ test("v14.17 gym_leg_press phases match 1->2->3->4 artwork flow", () => {
   assert.equal(lp.phases[1].title, "발바닥 밀어올리기");
   assert.equal(lp.phases[2].title, "소프트 락아웃 정점");
   assert.equal(lp.phases[3].title, "90도 통제 하강");
+});
+
+test("v14.18 7 more exercises upgraded to 6-cut (total 19) & 6 pose-corrected 4-cut guides", () => {
+  const enriched = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../data/exercises_enriched_34.json"), "utf8")).exercises;
+  const newSix = [
+    "home_thoracic_rot", "home_kb_suitcase_carry", "home_core_twist",
+    "home_side_bend", "home_side_plank", "home_kb_cossack_squat", "home_kb_lateral_lunge",
+  ];
+  for (const id of newSix) {
+    assert.equal(enriched[id].frameCount, 6, `${id} should have frameCount=6`);
+    assert.equal(enriched[id].phases.length, 6, `${id} should have 6 phases`);
+    assert.equal(getGuideMedia(id).frameCount, 6, `${id} getGuideMedia frameCount should be 6`);
+    for (let i = 1; i <= 6; i++) {
+      assert.ok(fs.existsSync(path.resolve(__dirname, `../assets/guides/${id}_${i}.webp`)), `Missing ${id}_${i}.webp`);
+    }
+  }
+  const fixedFour = [
+    "home_smr", "home_smr_thoracic", "home_kb_press",
+    "home_dip_l_sit", "home_wall_sit", "gym_leg_curl",
+  ];
+  for (const id of fixedFour) {
+    assert.equal(enriched[id].frameCount, 4, `${id} should remain 4-cut`);
+    assert.ok(fs.existsSync(path.resolve(__dirname, `../assets/guides/${id}_full.webp`)), `Missing ${id}_full.webp`);
+    assert.ok(fs.existsSync(path.resolve(__dirname, `../assets/guides/${id}_anim.webp`)), `Missing ${id}_anim.webp`);
+  }
 });
