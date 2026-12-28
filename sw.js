@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v14.23"; // Renew power-tower core exercises for armrest/backrest captain's chair
+const CACHE_NAME = "workout-companion-v14.24"; // Update home_dip_l_sit guide illustration for armrest/backrest captain's chair
 const STATIC_ASSETS = [
   "./",
   "./index.html",
