@@ -3744,15 +3744,46 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
   border-color: rgba(56, 189, 248, 0.28);
 }
 
-/* v14.19: AI routine restore button & Startup sync-first overlay */
-.home-plan-restore-ai-btn {
-  padding: 4px 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(163, 230, 53, 0.45);
-  background: rgba(163, 230, 53, 0.14);
-  color: #bef264;
-  font-size: 11px;
+/* v14.19 / v14.20: High-visibility AI routine restore buttons & Startup sync-first overlay */
+.hero-restore-ai-btn {
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 14px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(56, 189, 248, 0.72);
+  background: rgba(56, 189, 248, 0.16);
+  color: #e0f2fe;
+  font-size: 13.5px;
   font-weight: 800;
+  letter-spacing: -0.2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.hero-restore-ai-btn.hidden {
+  display: none !important;
+}
+.home-plan-restore-ai-btn {
+  min-height: 36px;
+  padding: 7px 14px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(163, 230, 53, 0.8);
+  background: rgba(163, 230, 53, 0.22);
+  color: #ecfccb;
+  font-size: 12.5px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.home-plan-undo-btn {
+  min-height: 36px !important;
+  padding: 7px 14px !important;
+  border-radius: 10px !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.35) !important;
+  background: rgba(255, 255, 255, 0.12) !important;
+  color: #f8fafc !important;
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
   white-space: nowrap;
 }
 .startup-sync-overlay {
@@ -3870,6 +3901,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           </div>
           <div id="dashExtraNotice" class="hidden" style="background: rgba(163,230,53,0.08); border: 1px solid rgba(163,230,53,0.28); border-radius: 10px; padding: 7px 10px; font-size: 11px; color: var(--text-soft);"></div>
           <button id="dashCtaBtn" type="button" class="btn-tap btn-primary" style="margin-top: 2px; height: 44px;">▶ 운동 시작하기</button>
+          <button id="dashHeroRestoreAiBtn" type="button" class="btn-tap hero-restore-ai-btn hidden">📥 오늘 AI 추천으로 돌아가기</button>
         </div>
 
         <!-- 3-Second Body Condition & Pain Check-in Bar -->
@@ -16800,10 +16832,10 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           ${
             hasUndo || canRestoreAi
               ? `
-            <div class="home-plan-status-row">
-              <span class="home-plan-status-text">${activeGoalObj ? `${activeGoalObj.icon} ${escDashHtml(activeGoalObj.label)} · ${curDur}분 (재클릭=새 조합)` : (canRestoreAi ? "Drive 원본 AI 추천과 다름" : "커스텀 플랜 적용됨")}</span>
-              <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; justify-content:flex-end;">
-                ${canRestoreAi ? `<button type="button" id="dashRestoreAiBtn" class="btn-tap home-plan-restore-ai-btn">📥 AI 추천 복원</button>` : ""}
+            <div class="home-plan-status-row" style="gap:8px; flex-wrap:wrap;">
+              <span class="home-plan-status-text" style="font-size:11.5px; color:#cbd5e1;">${activeGoalObj ? `${activeGoalObj.icon} ${escDashHtml(activeGoalObj.label)} · ${curDur}분 (재클릭=새 조합)` : (canRestoreAi ? "Drive 원본 AI 추천과 다름" : "커스텀 플랜 적용됨")}</span>
+              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; justify-content:flex-end;">
+                ${canRestoreAi ? `<button type="button" id="dashRestoreAiBtn" class="btn-tap home-plan-restore-ai-btn">📥 오늘 AI 추천 복원</button>` : ""}
                 ${hasUndo ? `<button type="button" id="dashPlanUndoBtn" class="btn-tap home-plan-undo-btn">↩ 이전 루틴</button>` : ""}
               </div>
             </div>
@@ -16858,7 +16890,8 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           });
         });
     
-        document.getElementById("dashRestoreAiBtn")?.addEventListener("click", () => {
+        const heroRestoreBtn = document.getElementById("dashHeroRestoreAiBtn");
+        const runRestoreAi = () => {
           if (typeof store.restoreDriveRoutine !== "function") return;
           const res = store.restoreDriveRoutine();
           if (res && res.ok) {
@@ -16874,16 +16907,34 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
               }
             });
           }
-        });
-    
-        document.getElementById("dashPlanUndoBtn")?.addEventListener("click", () => {
+        };
+        const runRestoreUndo = () => {
           if (store.restoreHomePlanUndo()) {
             if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
             if (sync) sync.scheduleAutoPush(300);
             if (onRenderAll) onRenderAll();
             showToast("↩ 이전 루틴으로 복구되었습니다.");
           }
-        });
+        };
+    
+        if (heroRestoreBtn) {
+          if (canRestoreAi) {
+            heroRestoreBtn.textContent = "📥 오늘 AI 추천으로 돌아가기";
+            heroRestoreBtn.classList.remove("hidden");
+            heroRestoreBtn.onclick = runRestoreAi;
+          } else if (activeGoalId && hasUndo) {
+            heroRestoreBtn.textContent = "↩ 이전 루틴(AI 추천)으로 돌아가기";
+            heroRestoreBtn.classList.remove("hidden");
+            heroRestoreBtn.onclick = runRestoreUndo;
+          } else {
+            heroRestoreBtn.classList.add("hidden");
+            heroRestoreBtn.onclick = null;
+          }
+        }
+    
+        document.getElementById("dashRestoreAiBtn")?.addEventListener("click", runRestoreAi);
+    
+        document.getElementById("dashPlanUndoBtn")?.addEventListener("click", runRestoreUndo);
       }
     
       // Today AI Briefing Card (yesterdayRecap / cyclingGuide / bonusTip)

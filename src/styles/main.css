@@ -3732,15 +3732,46 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
   border-color: rgba(56, 189, 248, 0.28);
 }
 
-/* v14.19: AI routine restore button & Startup sync-first overlay */
-.home-plan-restore-ai-btn {
-  padding: 4px 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(163, 230, 53, 0.45);
-  background: rgba(163, 230, 53, 0.14);
-  color: #bef264;
-  font-size: 11px;
+/* v14.19 / v14.20: High-visibility AI routine restore buttons & Startup sync-first overlay */
+.hero-restore-ai-btn {
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 14px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(56, 189, 248, 0.72);
+  background: rgba(56, 189, 248, 0.16);
+  color: #e0f2fe;
+  font-size: 13.5px;
   font-weight: 800;
+  letter-spacing: -0.2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.hero-restore-ai-btn.hidden {
+  display: none !important;
+}
+.home-plan-restore-ai-btn {
+  min-height: 36px;
+  padding: 7px 14px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(163, 230, 53, 0.8);
+  background: rgba(163, 230, 53, 0.22);
+  color: #ecfccb;
+  font-size: 12.5px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.home-plan-undo-btn {
+  min-height: 36px !important;
+  padding: 7px 14px !important;
+  border-radius: 10px !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.35) !important;
+  background: rgba(255, 255, 255, 0.12) !important;
+  color: #f8fafc !important;
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
   white-space: nowrap;
 }
 .startup-sync-overlay {

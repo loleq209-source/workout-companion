@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v14.19"; // Add 1-tap Drive AI routine restore & sync-first app launch overlay
+const CACHE_NAME = "workout-companion-v14.20"; // High-visibility AI routine restore button in hero card & home plan bar
 const STATIC_ASSETS = [
   "./",
   "./index.html",

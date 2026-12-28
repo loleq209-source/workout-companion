@@ -125,10 +125,10 @@ export function renderDashboard({ store, sync, onRenderAll, onSelectExercise, sh
       ${
         hasUndo || canRestoreAi
           ? `
-        <div class="home-plan-status-row">
-          <span class="home-plan-status-text">${activeGoalObj ? `${activeGoalObj.icon} ${escDashHtml(activeGoalObj.label)} · ${curDur}분 (재클릭=새 조합)` : (canRestoreAi ? "Drive 원본 AI 추천과 다름" : "커스텀 플랜 적용됨")}</span>
-          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; justify-content:flex-end;">
-            ${canRestoreAi ? `<button type="button" id="dashRestoreAiBtn" class="btn-tap home-plan-restore-ai-btn">📥 AI 추천 복원</button>` : ""}
+        <div class="home-plan-status-row" style="gap:8px; flex-wrap:wrap;">
+          <span class="home-plan-status-text" style="font-size:11.5px; color:#cbd5e1;">${activeGoalObj ? `${activeGoalObj.icon} ${escDashHtml(activeGoalObj.label)} · ${curDur}분 (재클릭=새 조합)` : (canRestoreAi ? "Drive 원본 AI 추천과 다름" : "커스텀 플랜 적용됨")}</span>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; justify-content:flex-end;">
+            ${canRestoreAi ? `<button type="button" id="dashRestoreAiBtn" class="btn-tap home-plan-restore-ai-btn">📥 오늘 AI 추천 복원</button>` : ""}
             ${hasUndo ? `<button type="button" id="dashPlanUndoBtn" class="btn-tap home-plan-undo-btn">↩ 이전 루틴</button>` : ""}
           </div>
         </div>
@@ -183,7 +183,8 @@ export function renderDashboard({ store, sync, onRenderAll, onSelectExercise, sh
       });
     });
 
-    document.getElementById("dashRestoreAiBtn")?.addEventListener("click", () => {
+    const heroRestoreBtn = document.getElementById("dashHeroRestoreAiBtn");
+    const runRestoreAi = () => {
       if (typeof store.restoreDriveRoutine !== "function") return;
       const res = store.restoreDriveRoutine();
       if (res && res.ok) {
@@ -199,16 +200,34 @@ export function renderDashboard({ store, sync, onRenderAll, onSelectExercise, sh
           }
         });
       }
-    });
-
-    document.getElementById("dashPlanUndoBtn")?.addEventListener("click", () => {
+    };
+    const runRestoreUndo = () => {
       if (store.restoreHomePlanUndo()) {
         if (sync && typeof sync.commitTodayHistory === "function") sync.commitTodayHistory();
         if (sync) sync.scheduleAutoPush(300);
         if (onRenderAll) onRenderAll();
         showToast("↩ 이전 루틴으로 복구되었습니다.");
       }
-    });
+    };
+
+    if (heroRestoreBtn) {
+      if (canRestoreAi) {
+        heroRestoreBtn.textContent = "📥 오늘 AI 추천으로 돌아가기";
+        heroRestoreBtn.classList.remove("hidden");
+        heroRestoreBtn.onclick = runRestoreAi;
+      } else if (activeGoalId && hasUndo) {
+        heroRestoreBtn.textContent = "↩ 이전 루틴(AI 추천)으로 돌아가기";
+        heroRestoreBtn.classList.remove("hidden");
+        heroRestoreBtn.onclick = runRestoreUndo;
+      } else {
+        heroRestoreBtn.classList.add("hidden");
+        heroRestoreBtn.onclick = null;
+      }
+    }
+
+    document.getElementById("dashRestoreAiBtn")?.addEventListener("click", runRestoreAi);
+
+    document.getElementById("dashPlanUndoBtn")?.addEventListener("click", runRestoreUndo);
   }
 
   // Today AI Briefing Card (yesterdayRecap / cyclingGuide / bonusTip)
