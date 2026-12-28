@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v14.22"; // Anti-ghost confidence-gated DIS optical-flow animations across all 93 guides + trim deep_pushup seam
+const CACHE_NAME = "workout-companion-v14.23"; // Renew power-tower core exercises for armrest/backrest captain's chair
 const STATIC_ASSETS = [
   "./",
   "./index.html",

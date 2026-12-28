@@ -2815,7 +2815,7 @@ test("v14.0 Dedicated Stretch tab separation, care fallback rotation, scoped mut
   assert.ok(tpl.includes('id="tabStretch"'));
   assert.ok(tpl.indexOf("navTodayBtn") < tpl.indexOf("navStretchBtn"));
   assert.ok(tpl.indexOf("navStretchBtn") < tpl.indexOf("navCatalogBtn"));
-  assert.ok(swSrc.includes("workout-companion-v14.22"));
+  assert.ok(swSrc.includes("workout-companion-v14.23"));
 
   const audited15 = [
     "home_pike_pushup", "home_kb_press", "home_core_twist", "home_dips",
@@ -3442,4 +3442,15 @@ test("v14.21 direct bench exercises excluded from home plans, recommendations, s
   // home_kb_row cue has no bench wording
   const enriched = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../data/exercises_enriched_34.json"), "utf8")).exercises;
   assert.ok(!JSON.stringify(enriched.home_kb_row).includes("벤치"));
+});
+
+test("v14.23 power-tower core exercises renewed for armrest/backrest captain's chair", () => {
+  const hk = EXERCISES.find(x => x.id === "home_hanging_knee");
+  const ls = EXERCISES.find(x => x.id === "home_dip_l_sit");
+  assert.ok(hk.name.includes("캡틴스 체어"));
+  assert.ok(hk.equipment.includes("팔걸이"));
+  assert.ok(ls.name.includes("캡틴스 체어"));
+  assert.ok(ls.equipment.includes("팔걸이"));
+  const enriched = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../data/exercises_enriched_34.json"), "utf8")).exercises;
+  assert.ok(enriched.home_kb_row.phases[0].cue.includes("팔걸이"));
 });
