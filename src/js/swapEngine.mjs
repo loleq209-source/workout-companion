@@ -1,14 +1,14 @@
 /**
  * Smart Exercise Swap & 1:1 Home <-> Gym Machine Conversion Engine.
  */
-import { ENRICHED_DB, getAllExercises, getMuscleGroup, isWarmupOrStretch, findPainAlertAlternative } from "./data.mjs";
+import { ENRICHED_DB, getAllExercises, getMuscleGroup, isWarmupOrStretch, findPainAlertAlternative, isEquipmentExcluded } from "./data.mjs";
 
 export const HOME_TO_GYM_MAP = {
   // 상체 밀기 (가슴)
-  home_deep_pushup: ["gym_chest_press", "gym_bench_press"],
-  home_decline_pushup: ["gym_bench_press", "gym_chest_press"],
-  home_kb_floor_2arm: ["gym_chest_press", "gym_bench_press"],
-  home_kb_floor_1arm: ["gym_chest_press", "gym_bench_press"],
+  home_deep_pushup: ["gym_chest_press", "gym_pec_deck"],
+  home_decline_pushup: ["gym_chest_press", "gym_pec_deck"],
+  home_kb_floor_2arm: ["gym_chest_press", "gym_pec_deck"],
+  home_kb_floor_1arm: ["gym_chest_press", "gym_pec_deck"],
   home_close_pushup: ["gym_pec_deck", "gym_chest_press"],
   home_pushup_scapula: ["gym_pec_deck", "gym_chest_press"],
   home_dips: ["gym_chest_press", "gym_pec_deck"],
@@ -91,7 +91,7 @@ export const HOME_TO_GYM_MAP = {
 
 export const GYM_TO_HOME_MAP = {
   gym_chest_press: ["home_deep_pushup", "home_kb_floor_2arm", "home_dips"],
-  gym_bench_press: ["home_decline_pushup", "home_deep_pushup", "home_kb_floor_2arm"],
+  gym_bench_press: ["home_deep_pushup", "home_kb_floor_2arm"],
   gym_pec_deck: ["home_close_pushup", "home_pushup_scapula", "home_kb_floor_2arm"],
   gym_reverse_pec_deck: ["home_prone_ytw", "home_inverted_row", "home_kb_row"],
   gym_shoulder_press: ["home_kb_press", "home_kb_clean_press", "home_pike_pushup", "home_kb_upright_row"],
@@ -113,14 +113,14 @@ export function pickModeConversionTarget(ex, targetMode, usedIds, customExercise
   const allEx = getAllExercises(customExercises);
   const directList = targetMode === "gym" ? HOME_TO_GYM_MAP[ex.id] : GYM_TO_HOME_MAP[ex.id];
   if (Array.isArray(directList) && directList.length > 0) {
-    const unused = directList.find(id => !usedIds.has(id) && allEx.some(x => x.id === id));
+    const unused = directList.find(id => !isEquipmentExcluded(id) && !usedIds.has(id) && allEx.some(x => x.id === id));
     if (unused) return allEx.find(x => x.id === unused) || null;
   }
 
   // Fallback by muscle group (strictly avoid duplicate IDs already in routine)
   const grp = getMuscleGroup(ex);
   const sameGrp = allEx.filter(
-    x => x.mode === targetMode && !isWarmupOrStretch(x) && getMuscleGroup(x) === grp && !usedIds.has(x.id)
+    x => x.mode === targetMode && !isEquipmentExcluded(x) && !isWarmupOrStretch(x) && getMuscleGroup(x) === grp && !usedIds.has(x.id)
   );
   return sameGrp[0] || null;
 }
@@ -139,7 +139,7 @@ export function getSwapCandidates(ex, targetMode, painAreas = [], customExercise
   const results = [];
 
   const pushCandidate = (candEx, badgeType, tagText, reasonText = "") => {
-    if (!candEx || seen.has(candEx.id)) return;
+    if (!candEx || seen.has(candEx.id) || isEquipmentExcluded(candEx)) return;
     if (candEx.mode !== targetMode) return;
     seen.add(candEx.id);
     results.push({

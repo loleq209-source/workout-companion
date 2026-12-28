@@ -3,7 +3,7 @@
  * midnight rollover protection, and planned-sets reconciliation.
  */
 import { getTodayStr, getWorkoutDateStr, addDaysLocal, parseLocalDateNoon } from "./date.mjs";
-import { EXERCISES, getAllExercises, isWarmupOrStretch, resolveExerciseId, getLegacyAliasForNewId, findPainAlertAlternative, getExerciseTags, getExerciseEffect, matchesTagFilter } from "./data.mjs";
+import { EXERCISES, getAllExercises, isWarmupOrStretch, resolveExerciseId, getLegacyAliasForNewId, findPainAlertAlternative, getExerciseTags, getExerciseEffect, matchesTagFilter, isEquipmentExcluded } from "./data.mjs";
 import { pickModeConversionTarget } from "./swapEngine.mjs";
 import { buildHomeGoalPlan } from "./homePlanEngine.mjs";
 import { calculateWorkoutMetrics } from "./metrics.mjs";
@@ -1264,7 +1264,7 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
   }
 
   function getFilteredCatalogExercises() {
-    let list = getAllExercises(state.customExercises);
+    let list = getAllExercises(state.customExercises).filter(x => !isEquipmentExcluded(x));
 
     // 1. Mode filter ("home" | "gym" | "all")
     if (state.mode !== "all") {

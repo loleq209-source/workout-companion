@@ -2815,7 +2815,7 @@ test("v14.0 Dedicated Stretch tab separation, care fallback rotation, scoped mut
   assert.ok(tpl.includes('id="tabStretch"'));
   assert.ok(tpl.indexOf("navTodayBtn") < tpl.indexOf("navStretchBtn"));
   assert.ok(tpl.indexOf("navStretchBtn") < tpl.indexOf("navCatalogBtn"));
-  assert.ok(swSrc.includes("workout-companion-v14.20"));
+  assert.ok(swSrc.includes("workout-companion-v14.21"));
 
   const audited15 = [
     "home_pike_pushup", "home_kb_press", "home_core_twist", "home_dips",
@@ -3416,4 +3416,30 @@ test("v14.19 restoreDriveRoutine recovers Drive AI recommendation while preservi
   assert.ok(tpl.includes('id="startupSyncSkipBtn"'));
   const codeGs = fs.readFileSync(path.resolve(__dirname, "../../workout-drive-sync/Code.gs"), "utf8");
   assert.ok(codeGs.includes("payload.latestDriveRoutine = latestRoutine || null;"));
+});
+
+test("v14.21 direct bench exercises excluded from home plans, recommendations, swaps & default catalog", () => {
+  const excluded = ["gym_bench_press", "home_decline_pushup"];
+  const store = createStore();
+  // Default catalog hides direct bench exercises
+  store.state.mode = "all";
+  store.state.preset = "all_catalog";
+  const catIds = store.getFilteredCatalogExercises().map(x => x.id);
+  for (const id of excluded) {
+    assert.ok(!catIds.includes(id), `Catalog should exclude ${id}`);
+  }
+  // One-click home plans across all 6 goals never pick home_decline_pushup
+  for (const g of ["balanced", "riding", "lower", "upper", "core", "quiet"]) {
+    const plan = buildHomeGoalPlan({ goalId: g, durationMin: 45, allExercises: EXERCISES });
+    const ids = [...plan.items, ...plan.stretchItems].map(x => x.id);
+    assert.ok(!ids.includes("home_decline_pushup"), `Home plan (${g}) should exclude home_decline_pushup`);
+  }
+  // Swap maps redirect away from direct bench exercises
+  assert.ok(!HOME_TO_GYM_MAP.home_deep_pushup.includes("gym_bench_press"));
+  assert.ok(!GYM_TO_HOME_MAP.gym_bench_press.includes("home_decline_pushup"));
+  const conv = pickModeConversionTarget(EXERCISES.find(x => x.id === "home_deep_pushup"), "gym", new Set());
+  assert.notEqual(conv && conv.id, "gym_bench_press");
+  // home_kb_row cue has no bench wording
+  const enriched = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../data/exercises_enriched_34.json"), "utf8")).exercises;
+  assert.ok(!JSON.stringify(enriched.home_kb_row).includes("벤치"));
 });

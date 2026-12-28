@@ -7,7 +7,7 @@
  *   3) tv      ("📺 TV 보며 가볍게"): Silent, low-impact, floor/grip exercises.
  *   4) care    ("🩹 허리·거북목 케어"): Spinal decompression & thoracic/neck mobility.
  */
-import { ENRICHED_DB, getAllExercises, getMuscleGroup, isWarmupOrStretch, findPainAlertAlternative, getTrainingProfile } from "./data.mjs";
+import { ENRICHED_DB, getAllExercises, getMuscleGroup, isWarmupOrStretch, findPainAlertAlternative, getTrainingProfile, isEquipmentExcluded } from "./data.mjs";
 import { MUSCLE_REGIONS, mapExerciseToMuscleRegions } from "./muscleMap.mjs";
 
 export const EXTRA_MODES = [
@@ -233,6 +233,7 @@ export function recommendExtraExercises({
 
   const isEligibleStrict = ex =>
     ex &&
+    !isEquipmentExcluded(ex) &&
     !completedIds.has(ex.id) &&
     !inRoutineIds.has(ex.id) &&
     !dislikedSet.has(ex.id) &&
@@ -413,6 +414,7 @@ export function recommendExercisesByMuscleRegion({
     else if ((hm.primary || []).includes(targetRegionId)) matchRole = "primary";
     else if ((hm.secondary || []).includes(targetRegionId)) matchRole = "secondary";
     if (!matchRole) return;
+    if (isEquipmentExcluded(ex)) return;
 
     const grp = getMuscleGroup(ex);
     const fresh = grp ? (freshness[grp] ?? 100) : 100;

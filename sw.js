@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v14.20"; // High-visibility AI routine restore button in hero card & home plan bar
+const CACHE_NAME = "workout-companion-v14.21"; // Exclude direct bench exercises (gym_bench_press, home_decline_pushup) from recommendations, swaps & catalog
 const STATIC_ASSETS = [
   "./",
   "./index.html",

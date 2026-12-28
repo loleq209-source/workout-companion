@@ -5,6 +5,17 @@ import { EXERCISES } from "./exercisesData.mjs";
 
 export { EXERCISES };
 
+/** Direct bench exercises excluded from recommendations, swaps, and default catalog (no bench available). */
+export const EXCLUDED_BENCH_IDS = new Set([
+  "gym_bench_press",
+  "home_decline_pushup"
+]);
+
+export function isEquipmentExcluded(exOrId) {
+  const id = typeof exOrId === "string" ? exOrId : (exOrId && exOrId.id) || "";
+  return Boolean(id && EXCLUDED_BENCH_IDS.has(id));
+}
+
 /** Populated by build pipeline (or pre-injected ENRICHED_DB global). */
 export const ENRICHED_DB =
   typeof __INJECTED_ENRICHED_DB__ !== "undefined" ? __INJECTED_ENRICHED_DB__ : {};

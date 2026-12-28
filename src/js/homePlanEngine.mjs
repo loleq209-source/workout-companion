@@ -8,7 +8,8 @@ import {
   isWarmupOrStretch,
   getExerciseTags,
   getExerciseEffect,
-  findPainAlertAlternative
+  findPainAlertAlternative,
+  isEquipmentExcluded
 } from "./data.mjs";
 import { mapExerciseToMuscleRegions } from "./muscleMap.mjs";
 import { calculateWorkoutMetrics } from "./metrics.mjs";
@@ -53,7 +54,7 @@ const COMPOUND_IDS = new Set([
   "home_kb_b_stance_squat", "home_bulgarian", "home_kb_sumo_deadlift",
   "home_kb_single_rdl", "home_kb_stiff_rdl", "home_band_squat", "home_band_rdl",
   "home_band_pullup", "home_band_chinup", "home_negative_pullup", "home_inverted_row",
-  "home_kb_row", "home_deep_pushup", "home_decline_pushup", "home_dips",
+  "home_kb_row", "home_deep_pushup", "home_dips",
   "home_pike_pushup", "home_kb_press", "home_kb_clean_press", "home_kb_hip_thrust"
 ]);
 
@@ -185,7 +186,7 @@ export function buildHomeGoalPlan({
   const catalog = Array.isArray(allExercises) && allExercises.length > 0
     ? allExercises
     : getAllExercises(customExercises);
-  const homePoolAll = catalog.filter(ex => ex && ex.mode === "home");
+  const homePoolAll = catalog.filter(ex => ex && ex.mode === "home" && !isEquipmentExcluded(ex));
   const strengthPoolAll = homePoolAll.filter(ex => !isWarmupOrStretch(ex));
   const stretchPoolAll = homePoolAll.filter(ex => isWarmupOrStretch(ex));
 
