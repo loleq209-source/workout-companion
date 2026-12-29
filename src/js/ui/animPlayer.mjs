@@ -96,14 +96,12 @@ function paintSessionFrame(s) {
       const fr = s.slowFrames[i];
       if (!fr) continue;
       let op = 0;
-      if (isTransition && i === phaseIdx) {
-        op = 1 - transProgress;
-      } else if (isTransition && i === nextPhaseIdx) {
-        op = transProgress;
-      } else if (!isTransition && i === phaseIdx) {
+      if (isTransition) {
+        op = transProgress < 0.5 ? (i === phaseIdx ? 1 : 0) : (i === nextPhaseIdx ? 1 : 0);
+      } else if (i === phaseIdx) {
         op = 1;
       }
-      fr.style.opacity = op.toFixed(3);
+      fr.style.opacity = String(op);
     }
   }
 

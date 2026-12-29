@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v14.26"; // Crisp zero-ghost tempo-synced keyframe animations across all 93 guides (eliminates optical-flow smears & ghost kettlebells)
+const CACHE_NAME = "workout-companion-v14.27"; // Eliminate 0.5x slow-mo opacity crossfade ghosting in animPlayer.mjs
 const STATIC_ASSETS = [
   "./",
   "./index.html",
