@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v14.28"; // Frame-locked zero-ghost visibility-swap stack player (?v=1428 cache bust) & zoom-normalize 4 tiny 6-cut mat guides
+const CACHE_NAME = "workout-companion-v14.29"; // Restore smooth motion via capped 150ms src-over smoothstep dissolve (zero optical-flow warp, razor-sharp pause & hold)
 const STATIC_ASSETS = [
   "./",
   "./index.html",

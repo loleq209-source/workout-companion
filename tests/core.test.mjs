@@ -2815,7 +2815,7 @@ test("v14.0 Dedicated Stretch tab separation, care fallback rotation, scoped mut
   assert.ok(tpl.includes('id="tabStretch"'));
   assert.ok(tpl.indexOf("navTodayBtn") < tpl.indexOf("navStretchBtn"));
   assert.ok(tpl.indexOf("navStretchBtn") < tpl.indexOf("navCatalogBtn"));
-  assert.ok(swSrc.includes("workout-companion-v14.28"));
+  assert.ok(swSrc.includes("workout-companion-v14.29"));
 
   const audited15 = [
     "home_pike_pushup", "home_kb_press", "home_core_twist", "home_dips",
@@ -3455,11 +3455,15 @@ test("v14.23 power-tower core exercises renewed for armrest/backrest captain's c
   assert.ok(enriched.home_kb_row.phases[0].cue.includes("팔걸이"));
 });
 
-test("v14.28 frame-locked zero-ghost stack player uses visibility swap & cache-bust query param", () => {
+test("v14.29 frame-locked stack player uses capped 150ms src-over dissolve with crisp holds & pause", () => {
   const animSrc = fs.readFileSync(path.resolve(__dirname, "../src/js/ui/animPlayer.mjs"), "utf8");
   const cardSrc = fs.readFileSync(path.resolve(__dirname, "../src/js/ui/card.mjs"), "utf8");
   const modalSrc = fs.readFileSync(path.resolve(__dirname, "../src/js/ui/modals.mjs"), "utf8");
-  assert.ok(animSrc.includes("fr.style.visibility = i === phaseIdx ? \"visible\" : \"hidden\";"));
+  assert.ok(animSrc.includes("const FAST_DISSOLVE_WALL_MS = 150;"));
+  assert.ok(animSrc.includes("s.paused ? 0 : Math.min(FAST_DISSOLVE_WALL_MS * s.speed, segDur * 0.22)"));
+  assert.ok(animSrc.includes('fr.style.zIndex = "2";'));
+  assert.ok(animSrc.includes('fr.style.zIndex = "1";'));
+  assert.ok(animSrc.includes('fr.style.visibility = "hidden";'));
   assert.ok(animSrc.includes("?v=1428"));
   assert.ok(cardSrc.includes("const useSlowStack = !media.video && frameCount > 1;"));
   assert.ok(modalSrc.includes("const useModalSlowStack = isAnimMode && !media.video && frameCount > 1;"));
