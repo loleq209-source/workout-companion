@@ -2815,7 +2815,7 @@ test("v14.0 Dedicated Stretch tab separation, care fallback rotation, scoped mut
   assert.ok(tpl.includes('id="tabStretch"'));
   assert.ok(tpl.indexOf("navTodayBtn") < tpl.indexOf("navStretchBtn"));
   assert.ok(tpl.indexOf("navStretchBtn") < tpl.indexOf("navCatalogBtn"));
-  assert.ok(swSrc.includes("workout-companion-v14.29"));
+  assert.ok(swSrc.includes("workout-companion-v14.30"));
 
   const audited15 = [
     "home_pike_pushup", "home_kb_press", "home_core_twist", "home_dips",
@@ -3107,7 +3107,7 @@ test("v14.9 Enhanced optical-flow animations, tempo-synced timing profiles, and 
       if (tag === "ANMF") anmfCount++;
       off += 8 + sz + (sz % 2);
     }
-    assert.ok(anmfCount >= 4, `Expected >=4 crisp keyframe chunks in ${fn}, got ${anmfCount}`);
+    assert.ok(anmfCount >= 20, `Expected >=20 frames in ${fn}, got ${anmfCount}`);
   }
 });
 
@@ -3333,7 +3333,7 @@ test("v14.16 12 core exercises upgraded to 6-cut (3x2) assets, phases & DIS opti
       const sz = animBuf.readUInt32LE(off + 4);
       off += 8 + sz + (sz % 2);
     }
-    assert.ok(anmf >= 6, `Expected >=6 crisp keyframe chunks in 6-cut ${id}_anim.webp, got ${anmf}`);
+    assert.ok(anmf >= 30, `Expected >=30 frames in 6-cut ${id}_anim.webp, got ${anmf}`);
   }
 });
 
@@ -3455,16 +3455,9 @@ test("v14.23 power-tower core exercises renewed for armrest/backrest captain's c
   assert.ok(enriched.home_kb_row.phases[0].cue.includes("팔걸이"));
 });
 
-test("v14.29 frame-locked stack player uses capped 150ms src-over dissolve with crisp holds & pause", () => {
-  const animSrc = fs.readFileSync(path.resolve(__dirname, "../src/js/ui/animPlayer.mjs"), "utf8");
+test("v14.30 rolls back to smooth DIS optical-flow _anim.webp default at 1x while keeping 0.5x/pause stack", () => {
   const cardSrc = fs.readFileSync(path.resolve(__dirname, "../src/js/ui/card.mjs"), "utf8");
   const modalSrc = fs.readFileSync(path.resolve(__dirname, "../src/js/ui/modals.mjs"), "utf8");
-  assert.ok(animSrc.includes("const FAST_DISSOLVE_WALL_MS = 150;"));
-  assert.ok(animSrc.includes("s.paused ? 0 : Math.min(FAST_DISSOLVE_WALL_MS * s.speed, segDur * 0.22)"));
-  assert.ok(animSrc.includes('fr.style.zIndex = "2";'));
-  assert.ok(animSrc.includes('fr.style.zIndex = "1";'));
-  assert.ok(animSrc.includes('fr.style.visibility = "hidden";'));
-  assert.ok(animSrc.includes("?v=1428"));
-  assert.ok(cardSrc.includes("const useSlowStack = !media.video && frameCount > 1;"));
-  assert.ok(modalSrc.includes("const useModalSlowStack = isAnimMode && !media.video && frameCount > 1;"));
+  assert.ok(cardSrc.includes("const useSlowStack = !media.video && (cardAnimSpeed < 1 || cardAnimPaused) && frameCount > 1;"));
+  assert.ok(modalSrc.includes("const useModalSlowStack = isAnimMode && !media.video && (guideAnimSpeed < 1 || guideAnimPaused) && frameCount > 1;"));
 });

@@ -5,7 +5,6 @@
 import { getAnimationTimingProfile, getAnimationKindLabel, sampleAnimationPhase, escHtml } from "../data.mjs";
 
 const activeSessions = new Map();
-const FAST_DISSOLVE_WALL_MS = 150;
 
 export function renderAnimProgressBarHtml(profile, { isStretch = false } = {}) {
   if (!profile || !Array.isArray(profile.segPct) || profile.segPct.length <= 1) return "";
@@ -43,7 +42,7 @@ export function renderSlowMoLayerStackHtml(media, exName = "") {
       ${media.frames
         .map(
           (url, i) =>
-            `<img class="hero-slowmo-frame" data-slowmo-frame="${i}" data-ex-media-img="1" src="${escHtml(url)}?v=1428" alt="${escHtml(exName)} ${i + 1}단계" style="visibility:${i === 0 ? "visible" : "hidden"};opacity:${i === 0 ? "1" : "0"};z-index:${i === 0 ? "1" : "0"};" loading="eager" decoding="sync">`
+            `<img class="hero-slowmo-frame" data-slowmo-frame="${i}" data-ex-media-img="1" src="${escHtml(url)}" alt="${escHtml(exName)} ${i + 1}단계" style="opacity:${i === 0 ? "1" : "0"};" loading="eager">`
         )
         .join("")}
     </div>
@@ -82,22 +81,7 @@ function clearBriefingAnimHighlight(stepEls) {
 
 function paintSessionFrame(s) {
   const sample = sampleAnimationPhase(s.profile, s.elapsedMs);
-  const { phaseIdx, phasePct, nextPhaseIdx } = sample;
-  const cycleMs = s.profile && s.profile.cycleMs ? s.profile.cycleMs : 0;
-  const segStart = s.profile && Array.isArray(s.profile.segStartMs) ? s.profile.segStartMs[phaseIdx] || 0 : 0;
-  const segDur = Math.max(1, (s.profile && Array.isArray(s.profile.segMs) && s.profile.segMs[phaseIdx]) || 1);
-  const modMs = cycleMs > 0 ? ((s.elapsedMs % cycleMs) + cycleMs) % cycleMs : 0;
-  const localMs = Math.max(0, Math.min(segDur, modMs - segStart));
-  // Short src-over smoothstep dissolve (<=150ms wall-clock & <=22% of segment):
-  // keeps 78%+ of each phase razor-sharp while gliding smoothly between cuts
-  // with zero optical-flow warping and zero double-exposure ghosting when paused.
-  const fadeWindowMs = s.paused ? 0 : Math.min(FAST_DISSOLVE_WALL_MS * s.speed, segDur * 0.22);
-  const inFastDissolve = fadeWindowMs > 0 && s.frameCount > 1 && localMs >= segDur - fadeWindowMs;
-  let fadeAlpha = 0;
-  if (inFastDissolve) {
-    const rawT = Math.min(1, Math.max(0, (localMs - (segDur - fadeWindowMs)) / fadeWindowMs));
-    fadeAlpha = rawT * rawT * (3 - 2 * rawT);
-  }
+  const { phaseIdx, phasePct, isTransition, nextPhaseIdx, transProgress } = sample;
 
   if (s.segFills && s.segFills.length > 0) {
     for (let i = 0; i < s.segFills.length; i++) {
@@ -111,19 +95,15 @@ function paintSessionFrame(s) {
     for (let i = 0; i < s.slowFrames.length; i++) {
       const fr = s.slowFrames[i];
       if (!fr) continue;
-      if (i === phaseIdx) {
-        fr.style.visibility = "visible";
-        fr.style.opacity = "1";
-        fr.style.zIndex = "1";
-      } else if (inFastDissolve && i === nextPhaseIdx) {
-        fr.style.visibility = "visible";
-        fr.style.opacity = fadeAlpha.toFixed(3);
-        fr.style.zIndex = "2";
-      } else {
-        fr.style.visibility = "hidden";
-        fr.style.opacity = "0";
-        fr.style.zIndex = "0";
+      let op = 0;
+      if (isTransition && i === phaseIdx) {
+        op = 1 - transProgress;
+      } else if (isTransition && i === nextPhaseIdx) {
+        op = transProgress;
+      } else if (!isTransition && i === phaseIdx) {
+        op = 1;
       }
+      fr.style.opacity = op.toFixed(3);
     }
   }
 

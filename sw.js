@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v14.29"; // Restore smooth motion via capped 150ms src-over smoothstep dissolve (zero optical-flow warp, razor-sharp pause & hold)
+const CACHE_NAME = "workout-companion-v14.30"; // Rollback to smooth DIS optical-flow _anim.webp player (keep v14.28 zoomed 6-cut mat guides)
 const STATIC_ASSETS = [
   "./",
   "./index.html",
