@@ -42,7 +42,7 @@ export function renderSlowMoLayerStackHtml(media, exName = "") {
       ${media.frames
         .map(
           (url, i) =>
-            `<img class="hero-slowmo-frame" data-slowmo-frame="${i}" data-ex-media-img="1" src="${escHtml(url)}" alt="${escHtml(exName)} ${i + 1}단계" style="opacity:${i === 0 ? "1" : "0"};" loading="eager">`
+            `<img class="hero-slowmo-frame" data-slowmo-frame="${i}" data-ex-media-img="1" src="${escHtml(url)}?v=1428" alt="${escHtml(exName)} ${i + 1}단계" style="visibility:${i === 0 ? "visible" : "hidden"};opacity:1;" loading="eager" decoding="sync">`
         )
         .join("")}
     </div>
@@ -95,13 +95,10 @@ function paintSessionFrame(s) {
     for (let i = 0; i < s.slowFrames.length; i++) {
       const fr = s.slowFrames[i];
       if (!fr) continue;
-      let op = 0;
-      if (isTransition) {
-        op = transProgress < 0.5 ? (i === phaseIdx ? 1 : 0) : (i === nextPhaseIdx ? 1 : 0);
-      } else if (i === phaseIdx) {
-        op = 1;
-      }
-      fr.style.opacity = String(op);
+      // Instant visibility toggle (zero opacity blending, zero GPU layer ghosting)
+      // Frame-locked strictly to the active phaseIdx (100% synced with badge & progress bar)
+      fr.style.visibility = i === phaseIdx ? "visible" : "hidden";
+      fr.style.opacity = "1";
     }
   }
 

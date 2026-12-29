@@ -3085,7 +3085,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
   object-fit: contain;
   background: #15181c;
   pointer-events: none;
-  will-change: opacity;
+  transition: none !important;
 }
 .card-briefing-step,
 .modal-briefing-step {

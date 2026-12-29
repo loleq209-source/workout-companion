@@ -3097,7 +3097,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
   object-fit: contain;
   background: #15181c;
   pointer-events: none;
-  will-change: opacity;
+  transition: none !important;
 }
 .card-briefing-step,
 .modal-briefing-step {
@@ -14342,7 +14342,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           ${media.frames
             .map(
               (url, i) =>
-                `<img class="hero-slowmo-frame" data-slowmo-frame="${i}" data-ex-media-img="1" src="${escHtml(url)}" alt="${escHtml(exName)} ${i + 1}단계" style="opacity:${i === 0 ? "1" : "0"};" loading="eager">`
+                `<img class="hero-slowmo-frame" data-slowmo-frame="${i}" data-ex-media-img="1" src="${escHtml(url)}?v=1428" alt="${escHtml(exName)} ${i + 1}단계" style="visibility:${i === 0 ? "visible" : "hidden"};opacity:1;" loading="eager" decoding="sync">`
             )
             .join("")}
         </div>
@@ -14395,13 +14395,10 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         for (let i = 0; i < s.slowFrames.length; i++) {
           const fr = s.slowFrames[i];
           if (!fr) continue;
-          let op = 0;
-          if (isTransition) {
-            op = transProgress < 0.5 ? (i === phaseIdx ? 1 : 0) : (i === nextPhaseIdx ? 1 : 0);
-          } else if (i === phaseIdx) {
-            op = 1;
-          }
-          fr.style.opacity = String(op);
+          // Instant visibility toggle (zero opacity blending, zero GPU layer ghosting)
+          // Frame-locked strictly to the active phaseIdx (100% synced with badge & progress bar)
+          fr.style.visibility = i === phaseIdx ? "visible" : "hidden";
+          fr.style.opacity = "1";
         }
       }
     
@@ -15075,7 +15072,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         const isAnimMode = guideViewMode === "anim" && hasHybridAnim;
         const isStretchExModal = isWarmupOrStretch(ex);
         const modalAnimProfile = isAnimMode && frameCount > 1 ? getAnimationTimingProfile(ex.id, frameCount, enriched) : null;
-        const useModalSlowStack = isAnimMode && !media.video && (guideAnimSpeed < 1 || guideAnimPaused) && frameCount > 1;
+        const useModalSlowStack = isAnimMode && !media.video && frameCount > 1;
         const modalInitBadge = modalAnimProfile
           ? formatAnimBadgeText({
               phaseIdx: 0,
@@ -18073,7 +18070,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     
         if (media) {
           if (hasHybridAnim && cardGuideMode === "anim") {
-            const useSlowStack = !media.video && (cardAnimSpeed < 1 || cardAnimPaused) && frameCount > 1;
+            const useSlowStack = !media.video && frameCount > 1;
             const initBadgeText = animProfile
               ? formatAnimBadgeText({
                   phaseIdx: 0,

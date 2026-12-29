@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v14.27"; // Eliminate 0.5x slow-mo opacity crossfade ghosting in animPlayer.mjs
+const CACHE_NAME = "workout-companion-v14.28"; // Frame-locked zero-ghost visibility-swap stack player (?v=1428 cache bust) & zoom-normalize 4 tiny 6-cut mat guides
 const STATIC_ASSETS = [
   "./",
   "./index.html",

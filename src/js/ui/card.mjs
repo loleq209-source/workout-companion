@@ -623,7 +623,7 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
 
     if (media) {
       if (hasHybridAnim && cardGuideMode === "anim") {
-        const useSlowStack = !media.video && (cardAnimSpeed < 1 || cardAnimPaused) && frameCount > 1;
+        const useSlowStack = !media.video && frameCount > 1;
         const initBadgeText = animProfile
           ? formatAnimBadgeText({
               phaseIdx: 0,

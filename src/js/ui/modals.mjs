@@ -107,7 +107,7 @@ export function createModalController({ store, sync, timerCtrl = null, workTimer
     const isAnimMode = guideViewMode === "anim" && hasHybridAnim;
     const isStretchExModal = isWarmupOrStretch(ex);
     const modalAnimProfile = isAnimMode && frameCount > 1 ? getAnimationTimingProfile(ex.id, frameCount, enriched) : null;
-    const useModalSlowStack = isAnimMode && !media.video && (guideAnimSpeed < 1 || guideAnimPaused) && frameCount > 1;
+    const useModalSlowStack = isAnimMode && !media.video && frameCount > 1;
     const modalInitBadge = modalAnimProfile
       ? formatAnimBadgeText({
           phaseIdx: 0,
