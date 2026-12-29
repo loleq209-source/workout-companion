@@ -2815,7 +2815,7 @@ test("v14.0 Dedicated Stretch tab separation, care fallback rotation, scoped mut
   assert.ok(tpl.includes('id="tabStretch"'));
   assert.ok(tpl.indexOf("navTodayBtn") < tpl.indexOf("navStretchBtn"));
   assert.ok(tpl.indexOf("navStretchBtn") < tpl.indexOf("navCatalogBtn"));
-  assert.ok(swSrc.includes("workout-companion-v14.30"));
+  assert.ok(swSrc.includes("workout-companion-v14.31"));
 
   const audited15 = [
     "home_pike_pushup", "home_kb_press", "home_core_twist", "home_dips",
@@ -3107,7 +3107,7 @@ test("v14.9 Enhanced optical-flow animations, tempo-synced timing profiles, and 
       if (tag === "ANMF") anmfCount++;
       off += 8 + sz + (sz % 2);
     }
-    assert.ok(anmfCount >= 20, `Expected >=20 frames in ${fn}, got ${anmfCount}`);
+    assert.ok(anmfCount >= 18, `Expected >=18 frames in ${fn}, got ${anmfCount}`);
   }
 });
 

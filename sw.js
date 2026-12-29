@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v14.30"; // Rollback to smooth DIS optical-flow _anim.webp player (keep v14.28 zoomed 6-cut mat guides)
+const CACHE_NAME = "workout-companion-v14.31"; // Update home_hanging_knee illustration for armrest/backrest captain's chair (clean watermark + 27f DIS anim)
 const STATIC_ASSETS = [
   "./",
   "./index.html",
