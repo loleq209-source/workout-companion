@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v14.24"; // Update home_dip_l_sit guide illustration for armrest/backrest captain's chair
+const CACHE_NAME = "workout-companion-v14.25"; // Increase sync timeouts (25s fetch / 15s startup wait) so cold Apps Script loads today's routine reliably
 const STATIC_ASSETS = [
   "./",
   "./index.html",

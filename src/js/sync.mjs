@@ -6,7 +6,7 @@ import { hasGasBridge, syncNativeSyncInProgress } from "./bridge.mjs";
 import { calculateWorkoutMetrics } from "./metrics.mjs";
 import { ENRICHED_DB, resolveExerciseId } from "./data.mjs";
 
-const FETCH_TIMEOUT_MS = 12000;
+const FETCH_TIMEOUT_MS = 25000;
 async function fetchWithTimeout(url, options = {}, timeoutMs = FETCH_TIMEOUT_MS) {
   if (typeof AbortController === "undefined") return fetch(url, options);
   const ctrl = new AbortController();

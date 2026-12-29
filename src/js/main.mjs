@@ -701,10 +701,16 @@ document.addEventListener("DOMContentLoaded", () => {
       settled = true;
       overlay?.classList.add("hidden");
     };
+    const todayStr = getWorkoutDateStr();
+    const curRoutineDate = store.state.todayRoutine && store.state.todayRoutine.date ? store.state.todayRoutine.date : "";
+    const subEl = overlay ? overlay.querySelector(".startup-sync-sub") : null;
+    if (subEl && curRoutineDate && curRoutineDate < todayStr) {
+      subEl.textContent = `이전 루틴(${curRoutineDate}) 감지됨 · 오늘(${todayStr}) AI 추천을 불러오는 중입니다`;
+    }
     overlay?.classList.remove("hidden");
     updateSyncBadge("동기화 중...");
     skipBtn?.addEventListener("click", hideOverlay, { once: true });
-    const safetyTimer = setTimeout(hideOverlay, 4500);
+    const safetyTimer = setTimeout(hideOverlay, 15000);
     Promise.resolve(sync.runAutoSync())
       .catch(() => {})
       .finally(() => {
