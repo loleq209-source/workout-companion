@@ -105,21 +105,21 @@ def resolve_timing_profile(ex_id, frame_count, enriched=None):
         return {
             "kind": "stretch" if is_stretch else "standard",
             "hold_ms": [950] * frame_count,
-            "fade_steps": [6] * frame_count,
-            "step_ms": [52] * frame_count,
-            "cycle_ms": (950 + 6 * 52) * frame_count,
+            "fade_steps": [12] * frame_count,
+            "step_ms": [26] * frame_count,
+            "cycle_ms": (950 + 12 * 26) * frame_count,
         }
 
     def finalize(kind, hold, steps, step_durs):
         h = [int(x) for x in hold[:frame_count]]
         while len(h) < frame_count:
             h.append(620)
-        fs = [int(x) for x in steps[:frame_count]]
+        fs = [int(x) * 2 for x in steps[:frame_count]]
         while len(fs) < frame_count:
-            fs.append(6)
-        sm = [int(x) for x in step_durs[:frame_count]]
+            fs.append(12)
+        sm = [max(16, int(math.floor(x / 2.0 + 0.5))) for x in step_durs[:frame_count]]
         while len(sm) < frame_count:
-            sm.append(48)
+            sm.append(24)
         total = sum(h[i] + fs[i] * sm[i] for i in range(frame_count))
         return {"kind": kind, "hold_ms": h, "fade_steps": fs, "step_ms": sm, "cycle_ms": total}
 
@@ -476,7 +476,7 @@ def main():
     parser = argparse.ArgumentParser(description="Build enhanced DIS optical-flow tempo-synced WebP guide animations.")
     parser.add_argument("--ids", default="", help="Comma-separated exercise IDs to process (default: all).")
     parser.add_argument("--workers", type=int, default=max(1, min(6, (os.cpu_count() or 2))), help="Parallel workers.")
-    parser.add_argument("--quality", type=int, default=76, help="WebP quality (default: 76).")
+    parser.add_argument("--quality", type=int, default=72, help="WebP quality (default: 72, optimized for 2x fps).")
     parser.add_argument("--width", type=int, default=768, help="Target 16:9 width (default: 768).")
     parser.add_argument("--height", type=int, default=432, help="Target 16:9 height (default: 432).")
     parser.add_argument("--out-dir", default="", help="Optional alternate output dir (default: assets/guides).")

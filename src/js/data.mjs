@@ -471,8 +471,8 @@ export function getAnimationTimingProfile(exId, frameCount = 4, enriched = null)
     let acc = 0;
     for (let i = 0; i < count; i++) {
       const h = Math.round(hold[i] != null ? hold[i] : 620);
-      const fs = Math.round(steps[i] != null ? steps[i] : 6);
-      const sm = Math.round(stepDurs[i] != null ? stepDurs[i] : 48);
+      const fs = Math.round(steps[i] != null ? steps[i] : 6) * 2;
+      const sm = Math.max(16, Math.floor((stepDurs[i] != null ? stepDurs[i] : 48) / 2 + 0.5));
       const tr = fs * sm;
       holdMs.push(h);
       fadeSteps.push(fs);

@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v14.31"; // Update home_hanging_knee illustration for armrest/backrest captain's chair (clean watermark + 27f DIS anim)
+const CACHE_NAME = "workout-companion-v14.32"; // 2x high-fps DIS optical-flow animations (48-84f, quality=72) & sync timing profiles
 const STATIC_ASSETS = [
   "./",
   "./index.html",

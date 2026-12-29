@@ -2815,7 +2815,7 @@ test("v14.0 Dedicated Stretch tab separation, care fallback rotation, scoped mut
   assert.ok(tpl.includes('id="tabStretch"'));
   assert.ok(tpl.indexOf("navTodayBtn") < tpl.indexOf("navStretchBtn"));
   assert.ok(tpl.indexOf("navStretchBtn") < tpl.indexOf("navCatalogBtn"));
-  assert.ok(swSrc.includes("workout-companion-v14.31"));
+  assert.ok(swSrc.includes("workout-companion-v14.32"));
 
   const audited15 = [
     "home_pike_pushup", "home_kb_press", "home_core_twist", "home_dips",
@@ -3107,7 +3107,7 @@ test("v14.9 Enhanced optical-flow animations, tempo-synced timing profiles, and 
       if (tag === "ANMF") anmfCount++;
       off += 8 + sz + (sz % 2);
     }
-    assert.ok(anmfCount >= 18, `Expected >=18 frames in ${fn}, got ${anmfCount}`);
+    assert.ok(anmfCount >= 30, `Expected >=30 2x-fps frames in ${fn}, got ${anmfCount}`);
   }
 });
 
@@ -3333,7 +3333,7 @@ test("v14.16 12 core exercises upgraded to 6-cut (3x2) assets, phases & DIS opti
       const sz = animBuf.readUInt32LE(off + 4);
       off += 8 + sz + (sz % 2);
     }
-    assert.ok(anmf >= 30, `Expected >=30 frames in 6-cut ${id}_anim.webp, got ${anmf}`);
+    assert.ok(anmf >= 60, `Expected >=60 2x-fps frames in 6-cut ${id}_anim.webp, got ${anmf}`);
   }
 });
 
