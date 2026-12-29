@@ -320,21 +320,20 @@ def invert_warp(img, flow, t, gx, gy, n_iter=4):
     return cv2.remap(img, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
 
 
-def build_flow_transition(arr0, arr1, fade_steps, step_ms, max_disp=175.0, max_err=30.0, is_dark=True):
-    """Synthesizes crisp, anti-ghost DIS optical-flow intermediate frames.
-    - High-confidence tracked regions warp smoothly with cubic resampling.
-    - Low-confidence large pose jumps use a steep sigmoid dissolve so two-headed ghost
-      double-exposures never linger across middle frames.
+def build_flow_transition(arr0, arr1, fade_steps, step_ms, max_disp=175.0, max_err=30.0, is_dark=True, crisp_only=True):
+    """Generates transition frames preserving exact frame counts & tempo-synced durations.
+    - crisp_only=True (default, v14.26): pure razor-sharp keyframe step transitions with
+      ZERO optical-flow warping and ZERO double-exposure ghosting on illustrated line art.
+    - crisp_only=False: legacy DIS optical-flow warping fallback.
     """
-    if not HAS_CV2 or fade_steps <= 0:
-        out_f = []
-        out_d = []
+    if crisp_only or not HAS_CV2 or fade_steps <= 0:
         im0 = Image.fromarray(arr0)
         im1 = Image.fromarray(arr1)
-        for step in range(1, fade_steps + 1):
-            t = step / (fade_steps + 1)
-            s = float(1.0 / (1.0 + math.exp(-10.0 * (t - 0.5))))
-            out_f.append(Image.blend(im0, im1, s))
+        out_f = []
+        out_d = []
+        split = fade_steps // 2
+        for step in range(fade_steps):
+            out_f.append(im0 if step < split else im1)
             out_d.append(step_ms)
         return out_f, out_d
 

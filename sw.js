@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v14.25"; // Increase sync timeouts (25s fetch / 15s startup wait) so cold Apps Script loads today's routine reliably
+const CACHE_NAME = "workout-companion-v14.26"; // Crisp zero-ghost tempo-synced keyframe animations across all 93 guides (eliminates optical-flow smears & ghost kettlebells)
 const STATIC_ASSETS = [
   "./",
   "./index.html",
