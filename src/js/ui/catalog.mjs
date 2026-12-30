@@ -78,7 +78,7 @@ export function renderCatalog({ store, sync, modals, uiHistory = null, onRenderA
             <div class="row-gap" style="gap:5px; min-width:0; flex:1; flex-wrap:wrap;">
               <span class="badge ${ex.mode === "home" ? "badge-lime" : "badge-purple"}">${ex.mode === "home" ? "🏠 홈트" : "🏋️ 기구"}</span>
               <span class="badge ${profile.isStretch ? "badge-cyan" : "badge-muted"}">${profile.badgeIcon} ${profile.badgeLabel}</span>
-              <span class="badge badge-muted" style="max-width:120px; overflow:hidden; text-overflow:ellipsis;">${escHtml(ex.equipment)}</span>
+              <span class="badge badge-muted" style="max-width:165px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:inline-block; vertical-align:middle;">${escHtml(ex.equipment)}</span>
               ${last ? `<span class="badge badge-muted" style="font-size:10px;">최근 ${escHtml(last.date.slice(5))}</span>` : ""}
             </div>
             <div class="row-gap" style="gap:5px; flex-shrink:0; align-items:center;">

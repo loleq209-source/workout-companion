@@ -773,7 +773,7 @@ test("Quick 2-set mode compresses/restores safely, timer skip resets without chi
   assert.equal(uh.getDepth(), 0);
 });
 
-test("Full 93-exercise catalog audit invariants hold (variable 1-6 frame assets, bilateral reps, pain alts, swap maps & muscle map)", () => {
+test("Full 93-exercise catalog audit invariants hold (variable 1-8 frame assets, bilateral reps, pain alts, swap maps & muscle map)", () => {
   const exIds = new Set(EXERCISES.map(x => x.id));
   assert.equal(Object.keys(ENRICHED_DB).length, 93);
 
@@ -784,7 +784,7 @@ test("Full 93-exercise catalog audit invariants hold (variable 1-6 frame assets,
   for (const ex of EXERCISES) {
     const en = ENRICHED_DB[ex.id];
     assert.ok(en, `Missing ENRICHED_DB entry for ${ex.id}`);
-    assert.ok(Array.isArray(en.phases) && en.phases.length >= 1 && en.phases.length <= 6, `Invalid phases length on ${ex.id}`);
+    assert.ok(Array.isArray(en.phases) && en.phases.length >= 1 && en.phases.length <= 8, `Invalid phases length on ${ex.id}`);
     const frameCount = typeof en.frameCount === "number" ? en.frameCount : en.phases.length;
     assert.equal(frameCount, en.phases.length, `frameCount mismatch on ${ex.id}`);
 
@@ -842,7 +842,7 @@ test("Full 93-exercise catalog audit invariants hold (variable 1-6 frame assets,
 
   // Verify zero orphan guide WebPs (74 x 4-cut + 19 x 6-cut Option B = 596 files) & hybrid media priority
   assert.equal(guideFiles.length, expectedFiles.size);
-  assert.equal(expectedFiles.size, 596);
+  assert.equal(expectedFiles.size, 600);
   assert.equal(VIDEO_GUIDE_IDS.size, 0);
   assert.equal(getGuideMedia("home_kb_squat_15").video, null);
   assert.equal(getGuideMedia("home_kb_squat_15").anim, "./assets/guides/home_kb_squat_15_anim.webp");
@@ -2815,7 +2815,7 @@ test("v14.0 Dedicated Stretch tab separation, care fallback rotation, scoped mut
   assert.ok(tpl.includes('id="tabStretch"'));
   assert.ok(tpl.indexOf("navTodayBtn") < tpl.indexOf("navStretchBtn"));
   assert.ok(tpl.indexOf("navStretchBtn") < tpl.indexOf("navCatalogBtn"));
-  assert.ok(swSrc.includes("workout-companion-v14.32"));
+  assert.ok(swSrc.includes("workout-companion-v14.33"));
 
   const audited15 = [
     "home_pike_pushup", "home_kb_press", "home_core_twist", "home_dips",
@@ -3460,4 +3460,21 @@ test("v14.30 rolls back to smooth DIS optical-flow _anim.webp default at 1x whil
   const modalSrc = fs.readFileSync(path.resolve(__dirname, "../src/js/ui/modals.mjs"), "utf8");
   assert.ok(cardSrc.includes("const useSlowStack = !media.video && (cardAnimSpeed < 1 || cardAnimPaused) && frameCount > 1;"));
   assert.ok(modalSrc.includes("const useModalSlowStack = isAnimMode && !media.video && (guideAnimSpeed < 1 || guideAnimPaused) && frameCount > 1;"));
+});
+
+test("v14.33 home_kb_pullover upgraded to 8-cut arrow-free pilot with 8 compact phases & 100f anim", () => {
+  const enriched = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../data/exercises_enriched_34.json"), "utf8")).exercises;
+  assert.equal(enriched.home_kb_pullover.frameCount, 8);
+  assert.equal(enriched.home_kb_pullover.phases.length, 8);
+  for (let i = 1; i <= 8; i++) {
+    assert.ok(fs.existsSync(path.resolve(__dirname, `../assets/guides/home_kb_pullover_${i}.webp`)));
+  }
+  const animBuf = fs.readFileSync(path.resolve(__dirname, "../assets/guides/home_kb_pullover_anim.webp"));
+  let anmf = 0, off = 12;
+  while (off + 8 <= animBuf.length) {
+    if (animBuf.toString("ascii", off, off + 4) === "ANMF") anmf++;
+    const sz = animBuf.readUInt32LE(off + 4);
+    off += 8 + sz + (sz % 2);
+  }
+  assert.ok(anmf >= 80, `Expected >=80 ANMF frames in 8-cut home_kb_pullover_anim.webp, got ${anmf}`);
 });

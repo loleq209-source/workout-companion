@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v14.32"; // 2x high-fps DIS optical-flow animations (48-84f, quality=72) & sync timing profiles
+const CACHE_NAME = "workout-companion-v14.33"; // Upgrade home_kb_pullover to 8-cut arrow-free pilot (100f 2x DIS) & fix catalog equipment badge clipping
 const STATIC_ASSETS = [
   "./",
   "./index.html",
