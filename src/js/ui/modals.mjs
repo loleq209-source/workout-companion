@@ -151,7 +151,7 @@ export function createModalController({ store, sync, timerCtrl = null, workTimer
         : `${
             useModalSlowStack
               ? renderSlowMoLayerStackHtml(media, ex.name)
-              : `<img data-ex-media-img="1" data-guide-anim="1" data-fallback-full="${escHtml(media.full)}" src="${escHtml(media.anim)}?v=1433" alt="${escHtml(ex.name)} 애니메이션 가이드" loading="eager" style="width:100%; height:100%; object-fit:contain; display:block; background:#15181c;">`
+              : `<img data-ex-media-img="1" data-guide-anim="1" data-fallback-full="${escHtml(media.full)}" src="${escHtml(media.anim)}?v=1434" alt="${escHtml(ex.name)} 애니메이션 가이드" loading="eager" style="width:100%; height:100%; object-fit:contain; display:block; background:#15181c;">`
           }
            <span class="hero-step-badge" data-anim-phase-badge="1">${escHtml(modalInitBadge)}</span>
            ${frameCount > 1 ? renderAnimControlsHtml({ speed: guideAnimSpeed, paused: guideAnimPaused, speedAttr: 'data-gm-action="toggle-speed"', pauseAttr: 'data-gm-action="toggle-anim-pause"' }) : ""}
@@ -217,7 +217,7 @@ export function createModalController({ store, sync, timerCtrl = null, workTimer
         phases.length > 0
           ? `
         <div class="card-briefing-box${isStretchExModal ? " is-stretch-briefing" : ""}">
-          <div class="card-briefing-list">
+          <div class="card-briefing-list${phases.length >= 5 ? " is-compact-grid" : ""}">
             ${phases
               .map(
                 (p, i) => `

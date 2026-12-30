@@ -549,8 +549,8 @@ test("New 10 home exercises (total 58) map cleanly across groups, heatmap, timer
       ENRICHED_DB[id] &&
       Array.isArray(ENRICHED_DB[id].phases) &&
       ENRICHED_DB[id].phases.length >= 1 &&
-      ENRICHED_DB[id].phases.length <= 6 &&
-      (typeof ENRICHED_DB[id].frameCount !== "number" || (ENRICHED_DB[id].frameCount >= 1 && ENRICHED_DB[id].frameCount <= 6)),
+      ENRICHED_DB[id].phases.length <= 8 &&
+      (typeof ENRICHED_DB[id].frameCount !== "number" || (ENRICHED_DB[id].frameCount >= 1 && ENRICHED_DB[id].frameCount <= 8)),
       `Missing phases/frameCount for ${id}`
     );
     const hm = mapExerciseToMuscleRegions(ex);
@@ -842,7 +842,7 @@ test("Full 93-exercise catalog audit invariants hold (variable 1-8 frame assets,
 
   // Verify zero orphan guide WebPs (74 x 4-cut + 19 x 6-cut Option B = 596 files) & hybrid media priority
   assert.equal(guideFiles.length, expectedFiles.size);
-  assert.equal(expectedFiles.size, 600);
+  assert.equal(expectedFiles.size, 608);
   assert.equal(VIDEO_GUIDE_IDS.size, 0);
   assert.equal(getGuideMedia("home_kb_squat_15").video, null);
   assert.equal(getGuideMedia("home_kb_squat_15").anim, "./assets/guides/home_kb_squat_15_anim.webp");
@@ -2560,8 +2560,8 @@ test("v13.1 Home lower 6 new ROM exercises registration & metadata", () => {
     assert.equal(getMuscleGroup(ex), "legs");
     const en = ENRICHED_DB[spec.id];
     assert.ok(en, `Missing ENRICHED_DB entry: ${spec.id}`);
-    assert.equal(en.frameCount, 4);
-    assert.equal(en.phases.length, 4);
+    assert.ok(en.frameCount >= 4 && en.frameCount <= 8);
+    assert.equal(en.phases.length, en.frameCount);
     assert.equal(en.unilateral, spec.unilateral);
     assert.deepEqual(en.tags, spec.tags);
     const hm = mapExerciseToMuscleRegions(ex);
@@ -2569,7 +2569,7 @@ test("v13.1 Home lower 6 new ROM exercises registration & metadata", () => {
       assert.ok(hm.primary.includes(p), `${spec.id} primary missing ${p}`);
     }
     const media = getGuideMedia(spec.id);
-    assert.equal(media.frameCount, 4);
+    assert.equal(media.frameCount, en.frameCount);
     assert.equal(media.anim, `./assets/guides/${spec.id}_anim.webp`);
     assert.equal(media.full, `./assets/guides/${spec.id}_full.webp`);
     assert.ok(HOME_TO_GYM_MAP[spec.id]?.length >= 2);
@@ -2815,7 +2815,7 @@ test("v14.0 Dedicated Stretch tab separation, care fallback rotation, scoped mut
   assert.ok(tpl.includes('id="tabStretch"'));
   assert.ok(tpl.indexOf("navTodayBtn") < tpl.indexOf("navStretchBtn"));
   assert.ok(tpl.indexOf("navStretchBtn") < tpl.indexOf("navCatalogBtn"));
-  assert.ok(swSrc.includes("workout-companion-v14.33"));
+  assert.ok(swSrc.includes("workout-companion-v14.34"));
 
   const audited15 = [
     "home_pike_pushup", "home_kb_press", "home_core_twist", "home_dips",
@@ -3477,4 +3477,25 @@ test("v14.33 home_kb_pullover upgraded to 8-cut arrow-free pilot with 8 compact 
     off += 8 + sz + (sz % 2);
   }
   assert.ok(anmf >= 80, `Expected >=80 ANMF frames in 8-cut home_kb_pullover_anim.webp, got ${anmf}`);
+});
+
+test("v14.34 home_kb_hip_thrust & home_kb_sumo_deadlift upgraded to 8-cut arrow-free & modal uses compact grid", () => {
+  const enriched = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../data/exercises_enriched_34.json"), "utf8")).exercises;
+  const modalSrc = fs.readFileSync(path.resolve(__dirname, "../src/js/ui/modals.mjs"), "utf8");
+  assert.ok(modalSrc.includes('phases.length >= 5 ? " is-compact-grid" : ""'));
+  for (const id of ["home_kb_hip_thrust", "home_kb_sumo_deadlift"]) {
+    assert.equal(enriched[id].frameCount, 8);
+    assert.equal(enriched[id].phases.length, 8);
+    for (let i = 1; i <= 8; i++) {
+      assert.ok(fs.existsSync(path.resolve(__dirname, `../assets/guides/${id}_${i}.webp`)));
+    }
+    const animBuf = fs.readFileSync(path.resolve(__dirname, `../assets/guides/${id}_anim.webp`));
+    let anmf = 0, off = 12;
+    while (off + 8 <= animBuf.length) {
+      if (animBuf.toString("ascii", off, off + 4) === "ANMF") anmf++;
+      const sz = animBuf.readUInt32LE(off + 4);
+      off += 8 + sz + (sz % 2);
+    }
+    assert.ok(anmf >= 75, `Expected >=75 ANMF frames in 8-cut ${id}_anim.webp, got ${anmf}`);
+  }
 });

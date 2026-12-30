@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v14.33"; // Upgrade home_kb_pullover to 8-cut arrow-free pilot (100f 2x DIS) & fix catalog equipment badge clipping
+const CACHE_NAME = "workout-companion-v14.34"; // Upgrade home_kb_hip_thrust & home_kb_sumo_deadlift to 8-cut arrow-free (96f 2x DIS) & modal 2x4 compact grid
 const STATIC_ASSETS = [
   "./",
   "./index.html",
