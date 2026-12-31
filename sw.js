@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v14.35"; // Batch 1 complete: home_deep_pushup, bench-free home_kb_row, home_side_lying_abduction 8-cut arrow-free (100f 2x DIS)
+const CACHE_NAME = "workout-companion-v14.36"; // Upgrade home_kb_glute_bridge & home_pike_pushup to 8-cut arrow-free (96-100f 2x DIS)
 const STATIC_ASSETS = [
   "./",
   "./index.html",
