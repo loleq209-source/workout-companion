@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v14.34"; // Upgrade home_kb_hip_thrust & home_kb_sumo_deadlift to 8-cut arrow-free (96f 2x DIS) & modal 2x4 compact grid
+const CACHE_NAME = "workout-companion-v14.35"; // Batch 1 complete: home_deep_pushup, bench-free home_kb_row, home_side_lying_abduction 8-cut arrow-free (100f 2x DIS)
 const STATIC_ASSETS = [
   "./",
   "./index.html",
