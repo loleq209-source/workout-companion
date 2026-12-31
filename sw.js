@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v14.36"; // Upgrade home_kb_glute_bridge & home_pike_pushup to 8-cut arrow-free (96-100f 2x DIS)
+const CACHE_NAME = "workout-companion-v14.37"; // Upgrade home_goblet_squat, home_bulgarian, home_kickstand_rdl to 8-cut arrow-free (96-100f 2x DIS)
 const STATIC_ASSETS = [
   "./",
   "./index.html",
