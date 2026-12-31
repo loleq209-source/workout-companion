@@ -842,7 +842,7 @@ test("Full 93-exercise catalog audit invariants hold (variable 1-8 frame assets,
 
   // Verify zero orphan guide WebPs (74 x 4-cut + 19 x 6-cut Option B = 596 files) & hybrid media priority
   assert.equal(guideFiles.length, expectedFiles.size);
-  assert.equal(expectedFiles.size, 676);
+  assert.equal(expectedFiles.size, 700);
   assert.equal(VIDEO_GUIDE_IDS.size, 0);
   assert.equal(getGuideMedia("home_kb_squat_15").video, null);
   assert.equal(getGuideMedia("home_kb_squat_15").anim, "./assets/guides/home_kb_squat_15_anim.webp");
@@ -2815,7 +2815,7 @@ test("v14.0 Dedicated Stretch tab separation, care fallback rotation, scoped mut
   assert.ok(tpl.includes('id="tabStretch"'));
   assert.ok(tpl.indexOf("navTodayBtn") < tpl.indexOf("navStretchBtn"));
   assert.ok(tpl.indexOf("navStretchBtn") < tpl.indexOf("navCatalogBtn"));
-  assert.ok(swSrc.includes("workout-companion-v14.40"));
+  assert.ok(swSrc.includes("workout-companion-v14.42"));
 
   const audited15 = [
     "home_pike_pushup", "home_kb_press", "home_core_twist", "home_dips",
@@ -3316,11 +3316,11 @@ test("v14.16 12 core exercises upgraded to 6-cut (3x2) assets, phases & DIS opti
   ];
   const db = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../data/exercises_enriched_34.json"), "utf8")).exercises;
   for (const id of expanded12) {
-    assert.equal(db[id].frameCount, 6, `${id} frameCount must be 6`);
-    assert.equal(db[id].phases.length, 6, `${id} phases must have 6 steps`);
+    assert.ok(db[id].frameCount >= 6, `${id} frameCount must be >=6`);
+    assert.ok(db[id].phases.length >= 6, `${id} phases must have >=6 steps`);
     const m = getGuideMedia(id);
-    assert.equal(m.frameCount, 6);
-    assert.equal(m.frames.length, 6);
+    assert.ok(m.frameCount >= 6);
+    assert.ok(m.frames.length >= 6);
     for (let i = 1; i <= 6; i++) {
       assert.ok(fs.existsSync(path.resolve(__dirname, `../assets/guides/${id}_${i}.webp`)), `Missing ${id}_${i}.webp`);
     }
@@ -3355,9 +3355,9 @@ test("v14.18 7 more exercises upgraded to 6-cut (total 19) & 6 pose-corrected 4-
     "home_side_bend", "home_side_plank", "home_kb_cossack_squat", "home_kb_lateral_lunge",
   ];
   for (const id of newSix) {
-    assert.equal(enriched[id].frameCount, 6, `${id} should have frameCount=6`);
-    assert.equal(enriched[id].phases.length, 6, `${id} should have 6 phases`);
-    assert.equal(getGuideMedia(id).frameCount, 6, `${id} getGuideMedia frameCount should be 6`);
+    assert.ok(enriched[id].frameCount >= 6, `${id} should have frameCount>=6`);
+    assert.ok(enriched[id].phases.length >= 6, `${id} should have >=6 phases`);
+    assert.ok(getGuideMedia(id).frameCount >= 6, `${id} getGuideMedia frameCount should be >=6`);
     for (let i = 1; i <= 6; i++) {
       assert.ok(fs.existsSync(path.resolve(__dirname, `../assets/guides/${id}_${i}.webp`)), `Missing ${id}_${i}.webp`);
     }
@@ -3595,5 +3595,31 @@ test("v14.40 batches 4-5 (6 Melkin power-tower exercises) upgraded to 8-cut arro
       off += 8 + sz + (sz % 2);
     }
     assert.ok(anmf >= 85, `Expected >=85 ANMF frames in 8-cut ${id}_anim.webp, got ${anmf}`);
+  }
+});
+
+test("v14.42 8 KB/core exercises upgraded to 8-cut arrow-free (1:1 aspect restored, watermark-free)", () => {
+  const enriched = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../data/exercises_enriched_34.json"), "utf8")).exercises;
+  const ids = [
+    "home_kb_curl", "home_kb_halo", "home_kb_floor_1arm", "home_kb_floor_2arm",
+    "home_kb_swing", "home_core_twist", "home_side_bend", "home_kb_triceps",
+  ];
+  for (const id of ids) {
+    assert.equal(enriched[id].frameCount, 8);
+    assert.equal(enriched[id].phases.length, 8);
+    for (const p of enriched[id].phases) {
+      assert.ok(p.cue.length <= 39, `${id} cue > 39 chars: ${p.cue}`);
+    }
+    for (let i = 1; i <= 8; i++) {
+      assert.ok(fs.existsSync(path.resolve(__dirname, `../assets/guides/${id}_${i}.webp`)));
+    }
+    const animBuf = fs.readFileSync(path.resolve(__dirname, `../assets/guides/${id}_anim.webp`));
+    let anmf = 0, off = 12;
+    while (off + 8 <= animBuf.length) {
+      if (animBuf.toString("ascii", off, off + 4) === "ANMF") anmf++;
+      const sz = animBuf.readUInt32LE(off + 4);
+      off += 8 + sz + (sz % 2);
+    }
+    assert.ok(anmf >= 65, `Expected >=65 ANMF frames in 8-cut ${id}_anim.webp, got ${anmf}`);
   }
 });

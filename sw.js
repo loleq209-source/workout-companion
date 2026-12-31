@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v14.40"; // Upgrade batches 4-5 (6 Melkin power-tower exercises) to 8-cut arrow-free (2x DIS)
+const CACHE_NAME = "workout-companion-v14.42"; // Upgrade 8 KB/core exercises to 8-cut arrow-free (1:1 aspect restored, watermark-free, 2x DIS)
 const STATIC_ASSETS = [
   "./",
   "./index.html",
