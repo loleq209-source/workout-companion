@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v14.59"; // Ensure set-complete CTA sits clearly above floating bottom nav on tablet & phone
+const CACHE_NAME = "workout-companion-v14.59.1"; // Remove duplicate 364px/332px hero override so set-complete CTA sits visible above nav with zero scroll
 const STATIC_ASSETS = [
   "./",
   "./index.html",
