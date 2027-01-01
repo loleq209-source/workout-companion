@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v14.56.1"; // Fix shifted Cut 4 sparkle in home_thoracic_rot (6-to-8-cut Batch C complete)
+const CACHE_NAME = "workout-companion-v14.57"; // Complete optional 6-to-8-cut Batch D (downdog calf, hip 90/90, SMR quad/ITB — 84 8-cut, 0 6-cut)
 const STATIC_ASSETS = [
   "./",
   "./index.html",

@@ -842,7 +842,7 @@ test("Full 93-exercise catalog audit invariants hold (variable 1-8 frame assets,
 
   // Verify zero orphan guide WebPs (74 x 4-cut + 19 x 6-cut Option B = 596 files) & hybrid media priority
   assert.equal(guideFiles.length, expectedFiles.size);
-  assert.equal(expectedFiles.size, 888);
+  assert.equal(expectedFiles.size, 894);
   assert.equal(VIDEO_GUIDE_IDS.size, 0);
   assert.equal(getGuideMedia("home_kb_squat_15").video, null);
   assert.equal(getGuideMedia("home_kb_squat_15").anim, "./assets/guides/home_kb_squat_15_anim.webp");
@@ -2807,7 +2807,7 @@ test("v14.0 Dedicated Stretch tab separation, care fallback rotation, scoped mut
   assert.ok(tpl.includes('id="tabStretch"'));
   assert.ok(tpl.indexOf("navTodayBtn") < tpl.indexOf("navStretchBtn"));
   assert.ok(tpl.indexOf("navStretchBtn") < tpl.indexOf("navCatalogBtn"));
-  assert.ok(swSrc.includes("workout-companion-v14.56.1"));
+  assert.ok(swSrc.includes("workout-companion-v14.57"));
 
   const audited15 = [
     "home_pike_pushup", "home_kb_press", "home_core_twist", "home_dips",
@@ -3732,7 +3732,7 @@ test("v14.53 Batches 6-10 (2 home SMR + 11 gym machines) complete 93/93 rollout 
     return acc;
   }, {});
   assert.ok(counts[8] >= 73);
-  assert.ok(counts[6] <= 11);
+  assert.ok((counts[6] || 0) <= 11);
   assert.equal(counts[4], 9); // 7 low-motion keep + 2 bench-excluded
 });
 
@@ -3767,7 +3767,7 @@ test("v14.55 optional 6->8-cut Batches A-B (5 KB exercises) upgraded to 8-cut ar
     return acc;
   }, {});
   assert.ok(counts[8] >= 78);
-  assert.ok(counts[6] <= 6);
+  assert.ok((counts[6] || 0) <= 6);
   assert.equal(counts[4], 9);
 });
 
@@ -3798,7 +3798,39 @@ test("v14.56 optional 6->8-cut Batch C (bird dog, prone Y-T-W, thoracic rot) upg
     acc[fc] = (acc[fc] || 0) + 1;
     return acc;
   }, {});
-  assert.equal(counts[8], 81);
-  assert.equal(counts[6], 3);
+  assert.ok(counts[8] >= 81);
+  assert.ok((counts[6] || 0) <= 3);
+  assert.equal(counts[4], 9);
+});
+
+test("v14.57 optional 6->8-cut Batch D (downdog calf, hip 90/90, SMR quad/ITB) completes 100% 8-cut unification (84 8-cut, 0 6-cut)", () => {
+  const enriched = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../data/exercises_enriched_34.json"), "utf8")).exercises;
+  const ids = ["home_downdog_calf", "home_hip_90_90", "home_smr_quad_itb"];
+  for (const id of ids) {
+    assert.equal(enriched[id].frameCount, 8, `${id} frameCount must be 8`);
+    assert.equal(enriched[id].phases.length, 8, `${id} phases must be 8`);
+    for (const p of enriched[id].phases) {
+      assert.ok(p.title && p.title.length > 0, `${id} missing phase title`);
+      assert.ok(p.cue.length <= 39, `${id} cue > 39 chars: ${p.cue}`);
+    }
+    for (let i = 1; i <= 8; i++) {
+      assert.ok(fs.existsSync(path.resolve(__dirname, `../assets/guides/${id}_${i}.webp`)));
+    }
+    const animBuf = fs.readFileSync(path.resolve(__dirname, `../assets/guides/${id}_anim.webp`));
+    let anmf = 0, off = 12;
+    while (off + 8 <= animBuf.length) {
+      if (animBuf.toString("ascii", off, off + 4) === "ANMF") anmf++;
+      const sz = animBuf.readUInt32LE(off + 4);
+      off += 8 + sz + (sz % 2);
+    }
+    assert.ok(anmf >= 60, `Expected >=60 ANMF frames in 8-cut ${id}_anim.webp, got ${anmf}`);
+  }
+  const counts = Object.values(enriched).reduce((acc, ex) => {
+    const fc = ex.frameCount || 4;
+    acc[fc] = (acc[fc] || 0) + 1;
+    return acc;
+  }, {});
+  assert.equal(counts[8], 84);
+  assert.equal(counts[6] || 0, 0);
   assert.equal(counts[4], 9);
 });
