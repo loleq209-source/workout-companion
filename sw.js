@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v14.42"; // Upgrade 8 KB/core exercises to 8-cut arrow-free (1:1 aspect restored, watermark-free, 2x DIS)
+const CACHE_NAME = "workout-companion-v14.43"; // Upgrade 16 exercises from v14_41 packs to 8-cut arrow-free (lossless sparkle removal, 2x DIS)
 const STATIC_ASSETS = [
   "./",
   "./index.html",

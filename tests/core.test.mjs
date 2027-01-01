@@ -842,7 +842,7 @@ test("Full 93-exercise catalog audit invariants hold (variable 1-8 frame assets,
 
   // Verify zero orphan guide WebPs (74 x 4-cut + 19 x 6-cut Option B = 596 files) & hybrid media priority
   assert.equal(guideFiles.length, expectedFiles.size);
-  assert.equal(expectedFiles.size, 700);
+  assert.equal(expectedFiles.size, 756);
   assert.equal(VIDEO_GUIDE_IDS.size, 0);
   assert.equal(getGuideMedia("home_kb_squat_15").video, null);
   assert.equal(getGuideMedia("home_kb_squat_15").anim, "./assets/guides/home_kb_squat_15_anim.webp");
@@ -859,12 +859,12 @@ test("Full 93-exercise catalog audit invariants hold (variable 1-8 frame assets,
   } finally {
     VIDEO_GUIDE_IDS.delete("home_kb_squat_15");
   }
-  assert.equal(getGuideMedia("home_dead_hang").frameCount, 4);
-  assert.equal(getGuideMedia("home_dip_l_sit").frameCount, 4);
+  assert.equal(getGuideMedia("home_dead_hang").frameCount, 8);
+  assert.equal(getGuideMedia("home_dip_l_sit").frameCount, 8);
   assert.equal(getGuideMedia("home_hollow_hold").frameCount, 4);
   assert.equal(getGuideMedia("home_wall_sit").frameCount, 4);
-  assert.equal(getGuideMedia("home_forearm_plank").frameCount, 4);
-  assert.equal(getGuideMedia("home_kb_clean_press").frameCount, 6);
+  assert.equal(getGuideMedia("home_forearm_plank").frameCount, 8);
+  assert.equal(getGuideMedia("home_kb_clean_press").frameCount, 8);
   assert.equal(getGuideMedia("gym_bench_press").frameCount, 4);
   const newLower11Ids = [
     "home_kb_front_rack_squat",
@@ -889,7 +889,7 @@ test("Full 93-exercise catalog audit invariants hold (variable 1-8 frame assets,
     assert.equal(m.frameCount, expectedFrames);
     assert.equal(m.anim, `./assets/guides/${id}_anim.webp`);
   }
-  assert.equal(getGuideMedia("home_deadbug").frameCount, 6);
+  assert.equal(getGuideMedia("home_deadbug").frameCount, 8);
   assert.equal(getGuideMedia("home_kb_squat_15").frameCount, 6);
   assert.equal(getGuideMedia("home_kb_cossack_squat").frameCount, 6);
 });
@@ -2815,7 +2815,7 @@ test("v14.0 Dedicated Stretch tab separation, care fallback rotation, scoped mut
   assert.ok(tpl.includes('id="tabStretch"'));
   assert.ok(tpl.indexOf("navTodayBtn") < tpl.indexOf("navStretchBtn"));
   assert.ok(tpl.indexOf("navStretchBtn") < tpl.indexOf("navCatalogBtn"));
-  assert.ok(swSrc.includes("workout-companion-v14.42"));
+  assert.ok(swSrc.includes("workout-companion-v14.43"));
 
   const audited15 = [
     "home_pike_pushup", "home_kb_press", "home_core_twist", "home_dips",
@@ -3367,7 +3367,7 @@ test("v14.18 7 more exercises upgraded to 6-cut (total 19) & 6 pose-corrected 4-
     "home_dip_l_sit", "home_wall_sit", "gym_leg_curl",
   ];
   for (const id of fixedFour) {
-    assert.equal(enriched[id].frameCount, 4, `${id} should remain 4-cut`);
+    assert.ok(enriched[id].frameCount >= 4, `${id} should have >=4 cuts`);
     assert.ok(fs.existsSync(path.resolve(__dirname, `../assets/guides/${id}_full.webp`)), `Missing ${id}_full.webp`);
     assert.ok(fs.existsSync(path.resolve(__dirname, `../assets/guides/${id}_anim.webp`)), `Missing ${id}_anim.webp`);
   }
@@ -3621,5 +3621,33 @@ test("v14.42 8 KB/core exercises upgraded to 8-cut arrow-free (1:1 aspect restor
       off += 8 + sz + (sz % 2);
     }
     assert.ok(anmf >= 65, `Expected >=65 ANMF frames in 8-cut ${id}_anim.webp, got ${anmf}`);
+  }
+});
+
+test("v14.43 16 exercises from v14_41 packs upgraded to 8-cut arrow-free (bench-free, sparkle-cleaned)", () => {
+  const enriched = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../data/exercises_enriched_34.json"), "utf8")).exercises;
+  const ids = [
+    "home_band_good_morning", "home_band_rdl", "home_band_squat", "home_close_pushup",
+    "home_dead_hang", "home_dip_l_sit", "home_kb_press", "home_pushup_scapula",
+    "home_kb_clean_press", "home_kb_skull_crusher", "home_kb_suitcase_carry", "home_kb_upright_row",
+    "gym_plank", "home_deadbug", "home_forearm_plank", "home_side_plank",
+  ];
+  for (const id of ids) {
+    assert.equal(enriched[id].frameCount, 8, `${id} frameCount must be 8`);
+    assert.equal(enriched[id].phases.length, 8, `${id} phases must be 8`);
+    for (const p of enriched[id].phases) {
+      assert.ok(p.cue.length <= 39, `${id} cue > 39 chars: ${p.cue}`);
+    }
+    for (let i = 1; i <= 8; i++) {
+      assert.ok(fs.existsSync(path.resolve(__dirname, `../assets/guides/${id}_${i}.webp`)));
+    }
+    const animBuf = fs.readFileSync(path.resolve(__dirname, `../assets/guides/${id}_anim.webp`));
+    let anmf = 0, off = 12;
+    while (off + 8 <= animBuf.length) {
+      if (animBuf.toString("ascii", off, off + 4) === "ANMF") anmf++;
+      const sz = animBuf.readUInt32LE(off + 4);
+      off += 8 + sz + (sz % 2);
+    }
+    assert.ok(anmf >= 60, `Expected >=60 ANMF frames in 8-cut ${id}_anim.webp, got ${anmf}`);
   }
 });
