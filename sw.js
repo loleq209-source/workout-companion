@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v14.59.2"; // Tune exact SM-X115 (600px CSS) breakpoint so tallest strength card CTA clears nav with zero scroll
+const CACHE_NAME = "workout-companion-v14.60"; // Visual polish batch: hip flexor/calf (cyan-mint), hollow hold, sofa hip thrust + active counts + breath & title wrap
 const STATIC_ASSETS = [
   "./",
   "./index.html",

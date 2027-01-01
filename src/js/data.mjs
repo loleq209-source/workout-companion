@@ -396,6 +396,10 @@ export function summarizeBreathFlow(phases = []) {
     }
   }
   if (compact.length <= 4) return compact.join(" → ");
+  const hasInhale = compact.some(x => x === "들이마시기" || x === "깊게 들숨·날숨");
+  const hasExhale = compact.some(x => x === "내쉬기");
+  const hasEnd = compact[compact.length - 1] === "호흡 정리";
+  if (hasInhale && hasExhale && hasEnd) return "들이마시기 → 내쉬기 → 호흡 정리";
   const anchors = [compact[0], compact[Math.floor(compact.length / 2)], compact[compact.length - 1]];
   const finalList = [];
   for (const a of anchors) {

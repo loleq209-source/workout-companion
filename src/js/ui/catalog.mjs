@@ -2,13 +2,18 @@
  * Tab 2: Interactive Exercise Catalog, Working Presets, Preference Toggles,
  * Custom Delete, Last Record Hints, and +Add to Today Mission.
  */
-import { PRESETS, getAllExercises, getExerciseTags, getExerciseEffect, renderTagBadgesHtml, getTrainingProfile, renderExerciseThumbHtml, escHtml } from "../data.mjs";
+import { PRESETS, EXCLUDED_BENCH_IDS, getAllExercises, getExerciseTags, getExerciseEffect, renderTagBadgesHtml, getTrainingProfile, renderExerciseThumbHtml, escHtml } from "../data.mjs";
 import { renderFlagButtonHtml, bindFlagGestureButtons } from "./flagButton.mjs";
 import { showActionToast } from "./toast.mjs";
 
+function formatExerciseTitleHtml(name) {
+  const esc = escHtml(name || "");
+  return esc.replace(/\s*(\([^)]+\))/g, ' <span style="display:inline-block; white-space:nowrap;">$1</span>');
+}
+
 export function renderCatalog({ store, sync, modals, uiHistory = null, onRenderAll, showToast }) {
   const state = store.state;
-  const allEx = getAllExercises(state.customExercises);
+  const allEx = getAllExercises(state.customExercises).filter(x => !EXCLUDED_BENCH_IDS.has(x.id));
 
   // Update dynamic mode counts + active button classes
   const homeCount = allEx.filter(x => x.mode === "home").length;
@@ -92,7 +97,7 @@ export function renderCatalog({ store, sync, modals, uiHistory = null, onRenderA
           <div class="cat-card-body-row">
             ${renderExerciseThumbHtml(ex, "cat")}
             <div style="min-width:0; flex:1;">
-              <div style="font-size:15px; font-weight:800; color:#fff; word-break:keep-all; line-height:1.25;">${escHtml(ex.name)}</div>
+              <div style="font-size:15px; font-weight:800; color:#fff; word-break:keep-all; line-height:1.25;">${formatExerciseTitleHtml(ex.name)}</div>
               <div style="font-size:11.5px; color:var(--text-muted); margin-top:2px; word-break:keep-all;">${escHtml(ex.targetMuscle)} · ${escHtml(ex.defaultSets)}${profile.unitLabel} × ${escHtml(ex.defaultReps)} · ${profile.isStretch ? "RPE 제외" : `휴식 ${profile.defaultRestSec}초`}</div>
               <div class="cat-tag-row">${renderTagBadgesHtml(getExerciseTags(ex), "card-tag-pill")}</div>
             </div>
