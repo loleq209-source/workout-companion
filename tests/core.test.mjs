@@ -842,7 +842,7 @@ test("Full 93-exercise catalog audit invariants hold (variable 1-8 frame assets,
 
   // Verify zero orphan guide WebPs (74 x 4-cut + 19 x 6-cut Option B = 596 files) & hybrid media priority
   assert.equal(guideFiles.length, expectedFiles.size);
-  assert.equal(expectedFiles.size, 882);
+  assert.equal(expectedFiles.size, 888);
   assert.equal(VIDEO_GUIDE_IDS.size, 0);
   assert.equal(getGuideMedia("home_kb_squat_15").video, null);
   assert.equal(getGuideMedia("home_kb_squat_15").anim, "./assets/guides/home_kb_squat_15_anim.webp");
@@ -2807,7 +2807,7 @@ test("v14.0 Dedicated Stretch tab separation, care fallback rotation, scoped mut
   assert.ok(tpl.includes('id="tabStretch"'));
   assert.ok(tpl.indexOf("navTodayBtn") < tpl.indexOf("navStretchBtn"));
   assert.ok(tpl.indexOf("navStretchBtn") < tpl.indexOf("navCatalogBtn"));
-  assert.ok(swSrc.includes("workout-companion-v14.55"));
+  assert.ok(swSrc.includes("workout-companion-v14.56"));
 
   const audited15 = [
     "home_pike_pushup", "home_kb_press", "home_core_twist", "home_dips",
@@ -3011,7 +3011,7 @@ test("v14.7 audit & RideMate schemaVer=1 contract: src backport, report CTA, zer
   // 3. Key v14.7 content fixes preserved
   assert.ok(db.home_prone_ytw.phases[1].title.includes("Y자"));
   assert.ok(db.home_prone_ytw.phases[3].title.includes("T자"));
-  assert.ok(db.home_prone_ytw.phases[4].title.includes("W자"));
+  assert.ok(db.home_prone_ytw.phases[5].title.includes("W자"));
   assert.ok(!db.home_kb_press.phases[0].title.includes("더블 랙"));
   assert.equal(db.gym_inner_thigh.tempo, "1-2-2");
 
@@ -3766,7 +3766,39 @@ test("v14.55 optional 6->8-cut Batches A-B (5 KB exercises) upgraded to 8-cut ar
     acc[fc] = (acc[fc] || 0) + 1;
     return acc;
   }, {});
-  assert.equal(counts[8], 78);
-  assert.equal(counts[6], 6);
+  assert.ok(counts[8] >= 78);
+  assert.ok(counts[6] <= 6);
+  assert.equal(counts[4], 9);
+});
+
+test("v14.56 optional 6->8-cut Batch C (bird dog, prone Y-T-W, thoracic rot) upgraded to 8-cut arrow-free (sparkle-cleaned)", () => {
+  const enriched = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../data/exercises_enriched_34.json"), "utf8")).exercises;
+  const ids = ["home_bird_dog", "home_prone_ytw", "home_thoracic_rot"];
+  for (const id of ids) {
+    assert.equal(enriched[id].frameCount, 8, `${id} frameCount must be 8`);
+    assert.equal(enriched[id].phases.length, 8, `${id} phases must be 8`);
+    for (const p of enriched[id].phases) {
+      assert.ok(p.title && p.title.length > 0, `${id} missing phase title`);
+      assert.ok(p.cue.length <= 39, `${id} cue > 39 chars: ${p.cue}`);
+    }
+    for (let i = 1; i <= 8; i++) {
+      assert.ok(fs.existsSync(path.resolve(__dirname, `../assets/guides/${id}_${i}.webp`)));
+    }
+    const animBuf = fs.readFileSync(path.resolve(__dirname, `../assets/guides/${id}_anim.webp`));
+    let anmf = 0, off = 12;
+    while (off + 8 <= animBuf.length) {
+      if (animBuf.toString("ascii", off, off + 4) === "ANMF") anmf++;
+      const sz = animBuf.readUInt32LE(off + 4);
+      off += 8 + sz + (sz % 2);
+    }
+    assert.ok(anmf >= 60, `Expected >=60 ANMF frames in 8-cut ${id}_anim.webp, got ${anmf}`);
+  }
+  const counts = Object.values(enriched).reduce((acc, ex) => {
+    const fc = ex.frameCount || 4;
+    acc[fc] = (acc[fc] || 0) + 1;
+    return acc;
+  }, {});
+  assert.equal(counts[8], 81);
+  assert.equal(counts[6], 3);
   assert.equal(counts[4], 9);
 });

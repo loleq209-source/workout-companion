@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v14.55"; // Optional 6->8-cut upgrade: Batches A-B (5 KB exercises: 78 8-cut, 6 6-cut, 7 keep-4, 2 bench-excluded)
+const CACHE_NAME = "workout-companion-v14.56"; // Optional 6->8-cut upgrade: Batch C (3 core/mob: 81 8-cut, 3 6-cut, 7 keep-4, 2 bench-excluded)
 const STATIC_ASSETS = [
   "./",
   "./index.html",
