@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v14.58"; // Full 93-exercise tablet QA fixes: breath summary, modal fit, mode-switch preset reset, 27 phase titles/holds & bulgarian equipment
+const CACHE_NAME = "workout-companion-v14.59"; // Ensure set-complete CTA sits clearly above floating bottom nav on tablet & phone
 const STATIC_ASSETS = [
   "./",
   "./index.html",

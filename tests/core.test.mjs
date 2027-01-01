@@ -2807,7 +2807,7 @@ test("v14.0 Dedicated Stretch tab separation, care fallback rotation, scoped mut
   assert.ok(tpl.includes('id="tabStretch"'));
   assert.ok(tpl.indexOf("navTodayBtn") < tpl.indexOf("navStretchBtn"));
   assert.ok(tpl.indexOf("navStretchBtn") < tpl.indexOf("navCatalogBtn"));
-  assert.ok(swSrc.includes("workout-companion-v14.58"));
+  assert.ok(swSrc.includes("workout-companion-v14.59"));
 
   const audited15 = [
     "home_pike_pushup", "home_kb_press", "home_core_twist", "home_dips",
@@ -3870,4 +3870,13 @@ test("v14.58 full 93-exercise tablet QA fixes: concise breath flow, modal fit, m
   assert.ok(mainSrc.includes('store.state.preset = "all"'));
   assert.ok(modalSrc.includes('height:min(240px, 28vh)'));
   assert.ok(modalSrc.includes('height:min(340px, 40vh)'));
+});
+
+test("v14.59 set-complete CTA sits clearly above floating bottom nav on tablet & phone", () => {
+  const cssSrc = fs.readFileSync(path.resolve(__dirname, "../src/styles/main.css"), "utf8");
+  assert.ok(cssSrc.includes("padding-bottom: calc(var(--nav-height) + 28px + env(safe-area-inset-bottom, 0px));"));
+  assert.ok(cssSrc.includes("padding-bottom: 12px;"));
+  assert.ok(cssSrc.includes("height: 278px;"));
+  assert.ok(cssSrc.includes("height: 248px;"));
+  assert.ok(cssSrc.includes("height: 46px;"));
 });
