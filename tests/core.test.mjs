@@ -842,7 +842,7 @@ test("Full 93-exercise catalog audit invariants hold (variable 1-8 frame assets,
 
   // Verify zero orphan guide WebPs (74 x 4-cut + 19 x 6-cut Option B = 596 files) & hybrid media priority
   assert.equal(guideFiles.length, expectedFiles.size);
-  assert.equal(expectedFiles.size, 820);
+  assert.equal(expectedFiles.size, 872);
   assert.equal(VIDEO_GUIDE_IDS.size, 0);
   assert.equal(getGuideMedia("home_kb_squat_15").video, null);
   assert.equal(getGuideMedia("home_kb_squat_15").anim, "./assets/guides/home_kb_squat_15_anim.webp");
@@ -2508,11 +2508,8 @@ test("v13.1 Seated leg curl update & bidirectional pec deck split", () => {
   assert.equal(legCurl.name, "레그컬 (시티드 타입)");
   assert.equal(legCurl.equipment, "시티드 레그컬 머신");
   const legCurlEn = ENRICHED_DB.gym_leg_curl;
-  assert.equal(legCurlEn.phases.length, 4);
-  assert.equal(legCurlEn.phases[0].title, "시티드 패드 셋업");
-  assert.equal(legCurlEn.phases[1].title, "뒤꿈치 아래로 감아 당기기");
-  assert.equal(legCurlEn.phases[2].title, "하단 최대 굴곡 1초 수축");
-  assert.equal(legCurlEn.phases[3].title, "3초 네거티브 신전");
+  assert.equal(legCurlEn.phases.length, 8);
+  assert.ok(legCurlEn.phases.every(p => p.title && p.cue && p.cue.length <= 39));
   assert.ok(legCurlEn.doCue.includes("허벅지 패드"));
   assert.ok(legCurlEn.dontCue.includes("시트에서 뜨거나"));
 
@@ -2527,17 +2524,12 @@ test("v13.1 Seated leg curl update & bidirectional pec deck split", () => {
   assert.deepEqual(mapExerciseToMuscleRegions(revPecDeck), { primary: ["traps_rear_delts"], secondary: ["lats"], stretch: [] });
 
   const revEn = ENRICHED_DB.gym_reverse_pec_deck;
-  assert.equal(revEn.frameCount, 4);
+  assert.equal(revEn.frameCount, 8);
   assert.equal(revEn.unilateral, false);
   assert.deepEqual(revEn.tags, ["#후면어깨", "#거북목교정", "🛡️ 관절친화"]);
-  assert.deepEqual(revEn.phases.map(p => p.title), [
-    "패드 마주보기 셋업",
-    "후면어깨 수평 열기",
-    "어깨선 정점 1초 수축",
-    "통제 복귀"
-  ]);
+  assert.equal(revEn.phases.length, 8);
   const media = getGuideMedia("gym_reverse_pec_deck");
-  assert.equal(media.frameCount, 4);
+  assert.equal(media.frameCount, 8);
   assert.equal(media.anim, "./assets/guides/gym_reverse_pec_deck_anim.webp");
   assert.equal(media.full, "./assets/guides/gym_reverse_pec_deck_full.webp");
   assert.ok(GYM_TO_HOME_MAP.gym_reverse_pec_deck.length >= 2);
@@ -2815,7 +2807,7 @@ test("v14.0 Dedicated Stretch tab separation, care fallback rotation, scoped mut
   assert.ok(tpl.includes('id="tabStretch"'));
   assert.ok(tpl.indexOf("navTodayBtn") < tpl.indexOf("navStretchBtn"));
   assert.ok(tpl.indexOf("navStretchBtn") < tpl.indexOf("navCatalogBtn"));
-  assert.ok(swSrc.includes("workout-companion-v14.48"));
+  assert.ok(swSrc.includes("workout-companion-v14.53"));
 
   const audited15 = [
     "home_pike_pushup", "home_kb_press", "home_core_twist", "home_dips",
@@ -3341,11 +3333,8 @@ test("v14.17 gym_leg_press phases match 1->2->3->4 artwork flow", () => {
   const enriched = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../data/exercises_enriched_34.json"), "utf8")).exercises;
   const lp = enriched.gym_leg_press;
   assert.equal(lp.tempo, "1-1-3");
-  assert.equal(lp.phases.length, 4);
-  assert.equal(lp.phases[0].title, "하단 발판 셋업");
-  assert.equal(lp.phases[1].title, "발바닥 밀어올리기");
-  assert.equal(lp.phases[2].title, "소프트 락아웃 정점");
-  assert.equal(lp.phases[3].title, "90도 통제 하강");
+  assert.equal(lp.phases.length, 8);
+  assert.ok(lp.phases.every(p => p.title && p.cue && p.cue.length <= 39));
 });
 
 test("v14.18 7 more exercises upgraded to 6-cut (total 19) & 6 pose-corrected 4-cut guides", () => {
@@ -3652,35 +3641,6 @@ test("v14.43 16 exercises from v14_41 packs upgraded to 8-cut arrow-free (bench-
   }
 });
 
-test("v14.48 Batches 2-5 (10 home lower + 3 SMR) upgraded to 8-cut arrow-free (sparkle-cleaned)", () => {
-  const enriched = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../data/exercises_enriched_34.json"), "utf8")).exercises;
-  const ids = [
-    "home_kb_b_stance_squat", "home_kb_split_squat", "home_kb_forward_lunge",
-    "home_kb_curtsy_lunge", "home_kb_rack_reverse_lunge", "home_kb_stiff_rdl",
-    "home_kb_tempo_kickstand_rdl", "home_kb_step_up", "home_kb_single_leg_box_squat", "home_shrimp_squat",
-    "home_smr_glute", "home_smr_thoracic", "home_smr_chest_open",
-  ];
-  for (const id of ids) {
-    assert.equal(enriched[id].frameCount, 8, `${id} frameCount must be 8`);
-    assert.equal(enriched[id].phases.length, 8, `${id} phases must be 8`);
-    for (const p of enriched[id].phases) {
-      assert.ok(p.title && p.title.length > 0, `${id} missing phase title`);
-      assert.ok(p.cue.length <= 39, `${id} cue > 39 chars: ${p.cue}`);
-    }
-    for (let i = 1; i <= 8; i++) {
-      assert.ok(fs.existsSync(path.resolve(__dirname, `../assets/guides/${id}_${i}.webp`)));
-    }
-    const animBuf = fs.readFileSync(path.resolve(__dirname, `../assets/guides/${id}_anim.webp`));
-    let anmf = 0, off = 12;
-    while (off + 8 <= animBuf.length) {
-      if (animBuf.toString("ascii", off, off + 4) === "ANMF") anmf++;
-      const sz = animBuf.readUInt32LE(off + 4);
-      off += 8 + sz + (sz % 2);
-    }
-    assert.ok(anmf >= 60, `Expected >=60 ANMF frames in 8-cut ${id}_anim.webp, got ${anmf}`);
-  }
-});
-
 test("v14.44 Batch 1 (home_lower1) 3 KB squat exercises upgraded to 8-cut arrow-free (sparkle-cleaned)", () => {
   const enriched = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../data/exercises_enriched_34.json"), "utf8")).exercises;
   const ids = [
@@ -3736,4 +3696,42 @@ test("v14.48 Batches 2-5 (10 home lower + 3 SMR) upgraded to 8-cut arrow-free (s
     }
     assert.ok(anmf >= 60, `Expected >=60 ANMF frames in 8-cut ${id}_anim.webp, got ${anmf}`);
   }
+});
+
+test("v14.53 Batches 6-10 (2 home SMR + 11 gym machines) complete 93/93 rollout (73 8-cut, 11 6-cut, 7 keep-4, 2 bench-excluded)", () => {
+  const enriched = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../data/exercises_enriched_34.json"), "utf8")).exercises;
+  const ids = [
+    "home_smr_suboccipital", "home_smr",
+    "gym_leg_press", "gym_leg_ext", "gym_leg_curl",
+    "gym_inner_thigh", "gym_chest_press", "gym_pec_deck",
+    "gym_reverse_pec_deck", "gym_shoulder_press", "gym_high_pulley",
+    "gym_long_pull", "gym_arm_curl",
+  ];
+  for (const id of ids) {
+    assert.equal(enriched[id].frameCount, 8, `${id} frameCount must be 8`);
+    assert.equal(enriched[id].phases.length, 8, `${id} phases must be 8`);
+    for (const p of enriched[id].phases) {
+      assert.ok(p.title && p.title.length > 0, `${id} missing phase title`);
+      assert.ok(p.cue.length <= 39, `${id} cue > 39 chars: ${p.cue}`);
+    }
+    for (let i = 1; i <= 8; i++) {
+      assert.ok(fs.existsSync(path.resolve(__dirname, `../assets/guides/${id}_${i}.webp`)));
+    }
+    const animBuf = fs.readFileSync(path.resolve(__dirname, `../assets/guides/${id}_anim.webp`));
+    let anmf = 0, off = 12;
+    while (off + 8 <= animBuf.length) {
+      if (animBuf.toString("ascii", off, off + 4) === "ANMF") anmf++;
+      const sz = animBuf.readUInt32LE(off + 4);
+      off += 8 + sz + (sz % 2);
+    }
+    assert.ok(anmf >= 60, `Expected >=60 ANMF frames in 8-cut ${id}_anim.webp, got ${anmf}`);
+  }
+  const counts = Object.values(enriched).reduce((acc, ex) => {
+    const fc = ex.frameCount || 4;
+    acc[fc] = (acc[fc] || 0) + 1;
+    return acc;
+  }, {});
+  assert.equal(counts[8], 73);
+  assert.equal(counts[6], 11);
+  assert.equal(counts[4], 9); // 7 low-motion keep + 2 bench-excluded
 });
