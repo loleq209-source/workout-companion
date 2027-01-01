@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v14.44"; // Upgrade Batch 1 (home_lower1: 3 KB squats) to 8-cut arrow-free (lossless sparkle removal, 2x DIS)
+const CACHE_NAME = "workout-companion-v14.48"; // Upgrade Batches 2-5 (13 exercises: 10 home lower + 3 SMR) to 8-cut arrow-free (lossless sparkle removal, 2x DIS)
 const STATIC_ASSETS = [
   "./",
   "./index.html",
