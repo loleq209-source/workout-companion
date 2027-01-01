@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v14.56"; // Optional 6->8-cut upgrade: Batch C (3 core/mob: 81 8-cut, 3 6-cut, 7 keep-4, 2 bench-excluded)
+const CACHE_NAME = "workout-companion-v14.56.1"; // Fix shifted Cut 4 sparkle in home_thoracic_rot (6-to-8-cut Batch C complete)
 const STATIC_ASSETS = [
   "./",
   "./index.html",
