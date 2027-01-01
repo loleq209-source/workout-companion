@@ -392,7 +392,7 @@ export const EXERCISES = [
       "lower_core"
     ],
     "name": "14kg 케틀벨 불가리안 스플릿 스쿼트",
-    "equipment": "14kg 케틀벨",
+    "equipment": "14kg 케틀벨·의자/스텝",
     "targetMuscle": "대퇴사두근·대둔근·햄스트링·고관절 안정근",
     "defaultWeightKg": 14,
     "defaultSets": 3,

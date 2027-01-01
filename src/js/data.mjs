@@ -375,7 +375,33 @@ export function summarizeBreathFlow(phases = []) {
       deduped.push(b);
     }
   }
-  return deduped.join(" → ");
+  if (deduped.length === 0) return "";
+  const fullJoined = deduped.join(" → ");
+  if (deduped.length <= 4 && fullJoined.length <= 42) return fullJoined;
+
+  const simplify = s => {
+    if (/정리/.test(s)) return "호흡 정리";
+    if (/복압|멈춤|호흡\s*유지/.test(s)) return "복압·호흡 유지";
+    if (/들이마시.*내쉬/.test(s)) return "깊게 들숨·날숨";
+    if (/들이마시/.test(s)) return "들이마시기";
+    if (/내쉬/.test(s)) return "내쉬기";
+    if (/편안|자연스럽|천천히\s*복식|호흡/.test(s)) return "편안한 호흡";
+    return s.length > 10 ? s.slice(0, 10) : s;
+  };
+  const compact = [];
+  for (const raw of deduped) {
+    const s = simplify(raw);
+    if (compact.length === 0 || compact[compact.length - 1] !== s) {
+      compact.push(s);
+    }
+  }
+  if (compact.length <= 4) return compact.join(" → ");
+  const anchors = [compact[0], compact[Math.floor(compact.length / 2)], compact[compact.length - 1]];
+  const finalList = [];
+  for (const a of anchors) {
+    if (finalList.length === 0 || finalList[finalList.length - 1] !== a) finalList.push(a);
+  }
+  return finalList.join(" → ");
 }
 
 /**

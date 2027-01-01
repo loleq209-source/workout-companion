@@ -497,6 +497,9 @@ document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll(".mode-btn").forEach(btn => {
     btn.addEventListener("click", () => {
       store.state.mode = btn.dataset.mode;
+      if (store.state.preset && store.state.preset !== "all" && !store.getFilteredCatalogExercises().length) {
+        store.state.preset = "all";
+      }
       store.persistState();
       renderCatalog({ store, sync, modals, uiHistory, onRenderAll: renderAll, showToast });
     });

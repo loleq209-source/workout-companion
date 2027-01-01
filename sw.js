@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v14.57"; // Complete optional 6-to-8-cut Batch D (downdog calf, hip 90/90, SMR quad/ITB — 84 8-cut, 0 6-cut)
+const CACHE_NAME = "workout-companion-v14.58"; // Full 93-exercise tablet QA fixes: breath summary, modal fit, mode-switch preset reset, 27 phase titles/holds & bulgarian equipment
 const STATIC_ASSETS = [
   "./",
   "./index.html",

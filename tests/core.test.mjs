@@ -2807,7 +2807,7 @@ test("v14.0 Dedicated Stretch tab separation, care fallback rotation, scoped mut
   assert.ok(tpl.includes('id="tabStretch"'));
   assert.ok(tpl.indexOf("navTodayBtn") < tpl.indexOf("navStretchBtn"));
   assert.ok(tpl.indexOf("navStretchBtn") < tpl.indexOf("navCatalogBtn"));
-  assert.ok(swSrc.includes("workout-companion-v14.57"));
+  assert.ok(swSrc.includes("workout-companion-v14.58"));
 
   const audited15 = [
     "home_pike_pushup", "home_kb_press", "home_core_twist", "home_dips",
@@ -3833,4 +3833,41 @@ test("v14.57 optional 6->8-cut Batch D (downdog calf, hip 90/90, SMR quad/ITB) c
   assert.equal(counts[8], 84);
   assert.equal(counts[6] || 0, 0);
   assert.equal(counts[4], 9);
+});
+
+test("v14.58 full 93-exercise tablet QA fixes: concise breath flow, modal fit, mode-switch reset, 27 phase labels & bulgarian equipment", () => {
+  const enriched = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../data/exercises_enriched_34.json"), "utf8")).exercises;
+  // 1. Breath flow stays concise on verbose 8-cut exercises
+  const thoracicFlow = summarizeBreathFlow(enriched.home_smr_thoracic.phases);
+  assert.ok(thoracicFlow.length > 0 && thoracicFlow.length <= 36, `breath flow too long: ${thoracicFlow}`);
+  assert.ok(!thoracicFlow.includes("→ →"));
+
+  // 2. Zero bottom/top mismatches or generic template titles across all 93 exercises
+  for (const [id, ex] of Object.entries(enriched)) {
+    const ph = ex.phases || [];
+    for (const p of ph) {
+      assert.ok(p.title && !["초반 이동", "중반 이동"].includes(p.title), `Generic phase title left in ${id}: ${p.title}`);
+      assert.ok(p.cue.length <= 39, `${id} cue > 39 chars: ${p.cue}`);
+    }
+    if (ph.length === 8) {
+      const t4 = ph[3].title || "";
+      const t5 = ph[4].title || "";
+      if (t4.includes("최저점") || t4.includes("최하단")) {
+        assert.ok(!t5.includes("정점"), `Bottom/top mismatch in ${id}: p4=${t4} vs p5=${t5}`);
+      }
+    }
+  }
+  assert.equal(enriched.gym_inner_thigh.phases[4].title, "정점 2초 정지");
+  assert.equal(enriched.home_kb_single_leg_box_squat.phases[4].title, "최저점 0.5초 터치");
+  assert.equal(enriched.home_shrimp_squat.phases[4].title, "최하단 0.5초 정지");
+  assert.equal(enriched.home_smr_thoracic.phases[4].title, "최대 신전 3초 정지");
+  assert.equal(enriched.home_smr_suboccipital.phases[4].title, "좌우 3초 교대 이완");
+  assert.ok(EXERCISES.find(x => x.id === "home_bulgarian").equipment.includes("스텝"));
+
+  // 3. Mode-switch auto-reset & compact modal media height present
+  const mainSrc = fs.readFileSync(path.resolve(__dirname, "../src/js/main.mjs"), "utf8");
+  const modalSrc = fs.readFileSync(path.resolve(__dirname, "../src/js/ui/modals.mjs"), "utf8");
+  assert.ok(mainSrc.includes('store.state.preset = "all"'));
+  assert.ok(modalSrc.includes('height:min(240px, 28vh)'));
+  assert.ok(modalSrc.includes('height:min(340px, 40vh)'));
 });

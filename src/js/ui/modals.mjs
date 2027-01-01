@@ -151,7 +151,7 @@ export function createModalController({ store, sync, timerCtrl = null, workTimer
         : `${
             useModalSlowStack
               ? renderSlowMoLayerStackHtml(media, ex.name)
-              : `<img data-ex-media-img="1" data-guide-anim="1" data-fallback-full="${escHtml(media.full)}" src="${escHtml(media.anim)}?v=1457" alt="${escHtml(ex.name)} 애니메이션 가이드" loading="eager" style="width:100%; height:100%; object-fit:contain; display:block; background:#15181c;">`
+              : `<img data-ex-media-img="1" data-guide-anim="1" data-fallback-full="${escHtml(media.full)}" src="${escHtml(media.anim)}?v=1458" alt="${escHtml(ex.name)} 애니메이션 가이드" loading="eager" style="width:100%; height:100%; object-fit:contain; display:block; background:#15181c;">`
           }
            <span class="hero-step-badge" data-anim-phase-badge="1">${escHtml(modalInitBadge)}</span>
            ${frameCount > 1 ? renderAnimControlsHtml({ speed: guideAnimSpeed, paused: guideAnimPaused, speedAttr: 'data-gm-action="toggle-speed"', pauseAttr: 'data-gm-action="toggle-anim-pause"' }) : ""}
@@ -168,7 +168,7 @@ export function createModalController({ store, sync, timerCtrl = null, workTimer
         currentMediaSrc
           ? `
         <div style="background:#15181c; border:1px solid var(--border); border-radius:14px; overflow:hidden;">
-          <div id="zoomGuideMediaBox" style="position:relative; width:100%; height:min(420px, 52vh); min-height:240px; background:#15181c; display:flex; align-items:center; justify-content:center;">
+          <div id="zoomGuideMediaBox" style="position:relative; width:100%; ${guideViewMode === "full" && frameCount >= 5 ? "height:min(240px, 28vh); min-height:150px;" : "height:min(340px, 40vh); min-height:210px;"} background:#15181c; display:flex; align-items:center; justify-content:center;">
             ${zoomMediaInner}
           </div>
           ${
