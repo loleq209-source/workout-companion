@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v14.59.1"; // Remove duplicate 364px/332px hero override so set-complete CTA sits visible above nav with zero scroll
+const CACHE_NAME = "workout-companion-v14.59.2"; // Tune exact SM-X115 (600px CSS) breakpoint so tallest strength card CTA clears nav with zero scroll
 const STATIC_ASSETS = [
   "./",
   "./index.html",

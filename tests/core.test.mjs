@@ -2807,7 +2807,7 @@ test("v14.0 Dedicated Stretch tab separation, care fallback rotation, scoped mut
   assert.ok(tpl.includes('id="tabStretch"'));
   assert.ok(tpl.indexOf("navTodayBtn") < tpl.indexOf("navStretchBtn"));
   assert.ok(tpl.indexOf("navStretchBtn") < tpl.indexOf("navCatalogBtn"));
-  assert.ok(swSrc.includes("workout-companion-v14.59.1"));
+  assert.ok(swSrc.includes("workout-companion-v14.59.2"));
 
   const audited15 = [
     "home_pike_pushup", "home_kb_press", "home_core_twist", "home_dips",
@@ -3881,4 +3881,6 @@ test("v14.59 set-complete CTA sits clearly above floating bottom nav on tablet &
   assert.ok(cssSrc.includes("height: 46px;"));
   assert.ok(!cssSrc.includes("height: 364px;"));
   assert.ok(!cssSrc.includes("height: 332px;"));
+  assert.ok(cssSrc.includes("@media (min-width: 560px) and (max-height: 1020px)"));
+  assert.ok(cssSrc.includes("height: 188px;"));
 });
