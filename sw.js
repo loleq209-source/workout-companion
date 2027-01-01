@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v14.53"; // Complete 93/93 Option B 8-cut rollout: Batches 6-10 (2 home SMR + 11 gym machines, lossless sparkle removal, 2x DIS)
+const CACHE_NAME = "workout-companion-v14.55"; // Optional 6->8-cut upgrade: Batches A-B (5 KB exercises: 78 8-cut, 6 6-cut, 7 keep-4, 2 bench-excluded)
 const STATIC_ASSETS = [
   "./",
   "./index.html",

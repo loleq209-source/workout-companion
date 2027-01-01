@@ -640,7 +640,7 @@ export function createCardController({ store, timerCtrl, workTimerCtrl, sync, mo
           : useSlowStack
             ? `${renderSlowMoLayerStackHtml(media, ex.name)}
                <span class="hero-step-badge" data-anim-phase-badge="1">${escHtml(initBadgeText)}</span>`
-            : `<img data-ex-media-img="1" data-guide-anim="1" data-fallback-full="${escHtml(media.full)}" src="${escHtml(media.anim)}?v=1453" alt="${escHtml(ex.name)} 애니메이션 가이드" loading="eager" class="img-contain">
+            : `<img data-ex-media-img="1" data-guide-anim="1" data-fallback-full="${escHtml(media.full)}" src="${escHtml(media.anim)}?v=1455" alt="${escHtml(ex.name)} 애니메이션 가이드" loading="eager" class="img-contain">
                <span class="hero-step-badge" data-anim-phase-badge="1">${escHtml(initBadgeText)}</span>`;
         cardMediaUrl = media.video || media.anim;
 
