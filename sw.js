@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v14.60"; // Visual polish batch: hip flexor/calf (cyan-mint), hollow hold, sofa hip thrust + active counts + breath & title wrap
+const CACHE_NAME = "workout-companion-v14.61"; // Complete 91/91 active exercises 8-cut arrow-free unification (wall sit, calf raise, single calf raise, gyro ball)
 const STATIC_ASSETS = [
   "./",
   "./index.html",

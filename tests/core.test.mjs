@@ -842,13 +842,13 @@ test("Full 93-exercise catalog audit invariants hold (variable 1-8 frame assets,
 
   // Verify zero orphan guide WebPs (74 x 4-cut + 19 x 6-cut Option B = 596 files) & hybrid media priority
   assert.equal(guideFiles.length, expectedFiles.size);
-  assert.equal(expectedFiles.size, 906);
+  assert.equal(expectedFiles.size, 922);
   assert.equal(VIDEO_GUIDE_IDS.size, 0);
   assert.equal(getGuideMedia("home_kb_squat_15").video, null);
   assert.equal(getGuideMedia("home_kb_squat_15").anim, "./assets/guides/home_kb_squat_15_anim.webp");
   assert.equal(getGuideMedia("home_kb_step_up").video, null);
   assert.equal(getGuideMedia("home_kb_step_up").anim, "./assets/guides/home_kb_step_up_anim.webp");
-  assert.equal(getGuideMedia("home_wall_sit").frameCount, 4);
+  assert.equal(getGuideMedia("home_wall_sit").frameCount, 8);
   assert.equal(getGuideMedia("home_wall_sit").anim, "./assets/guides/home_wall_sit_anim.webp");
   // Hybrid opt-in: adding an ID to VIDEO_GUIDE_IDS automatically exposes video URL while retaining anim fallback
   VIDEO_GUIDE_IDS.add("home_kb_squat_15");
@@ -862,7 +862,7 @@ test("Full 93-exercise catalog audit invariants hold (variable 1-8 frame assets,
   assert.equal(getGuideMedia("home_dead_hang").frameCount, 8);
   assert.equal(getGuideMedia("home_dip_l_sit").frameCount, 8);
   assert.equal(getGuideMedia("home_hollow_hold").frameCount, 8);
-  assert.equal(getGuideMedia("home_wall_sit").frameCount, 4);
+  assert.equal(getGuideMedia("home_wall_sit").frameCount, 8);
   assert.equal(getGuideMedia("home_forearm_plank").frameCount, 8);
   assert.equal(getGuideMedia("home_kb_clean_press").frameCount, 8);
   assert.equal(getGuideMedia("gym_bench_press").frameCount, 4);
@@ -2807,7 +2807,7 @@ test("v14.0 Dedicated Stretch tab separation, care fallback rotation, scoped mut
   assert.ok(tpl.includes('id="tabStretch"'));
   assert.ok(tpl.indexOf("navTodayBtn") < tpl.indexOf("navStretchBtn"));
   assert.ok(tpl.indexOf("navStretchBtn") < tpl.indexOf("navCatalogBtn"));
-  assert.ok(swSrc.includes("workout-companion-v14.60"));
+  assert.ok(swSrc.includes("workout-companion-v14.61"));
 
   const audited15 = [
     "home_pike_pushup", "home_kb_press", "home_core_twist", "home_dips",
@@ -3733,7 +3733,7 @@ test("v14.53 Batches 6-10 (2 home SMR + 11 gym machines) complete 93/93 rollout 
   }, {});
   assert.ok(counts[8] >= 73);
   assert.ok((counts[6] || 0) <= 11);
-  assert.equal(counts[4], 6); // 4 remaining low-motion + 2 bench-excluded
+  assert.ok(counts[4] <= 6); // 4 remaining low-motion + 2 bench-excluded
 });
 
 test("v14.55 optional 6->8-cut Batches A-B (5 KB exercises) upgraded to 8-cut arrow-free (sparkle-cleaned)", () => {
@@ -3902,9 +3902,9 @@ test("v14.60 visual polish batch (hip flexor, calf stretch cyan-mint, hollow hol
     acc[fc] = (acc[fc] || 0) + 1;
     return acc;
   }, {});
-  assert.equal(counts[8], 87);
+  assert.ok(counts[8] >= 87);
   assert.equal(counts[6] || 0, 0);
-  assert.equal(counts[4], 6); // 4 remaining low-motion + 2 bench-excluded
+  assert.ok(counts[4] <= 6); // 4 remaining low-motion + 2 bench-excluded
 
   // Breath summary includes exhale when inhale+exhale+end present
   assert.equal(summarizeBreathFlow(enriched.home_smr_thoracic.phases), "들이마시기 → 내쉬기 → 호흡 정리");
@@ -3912,4 +3912,26 @@ test("v14.60 visual polish batch (hip flexor, calf stretch cyan-mint, hollow hol
   const catSrc = fs.readFileSync(path.resolve(__dirname, "../src/js/ui/catalog.mjs"), "utf8");
   assert.ok(catSrc.includes("!EXCLUDED_BENCH_IDS.has(x.id)"));
   assert.ok(catSrc.includes("formatExerciseTitleHtml"));
+});
+
+test("v14.61 completes 91/91 active exercises 8-cut arrow-free unification (0 6-cut, 0 active 4-cut, 2 bench-excluded)", () => {
+  const enriched = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../data/exercises_enriched_34.json"), "utf8")).exercises;
+  for (const id of ["home_wall_sit", "home_kb_calf_raise", "home_kb_single_calf_raise", "home_gyro_ball"]) {
+    assert.equal(enriched[id].frameCount, 8, `${id} frameCount must be 8`);
+    assert.equal(enriched[id].phases.length, 8, `${id} phases must be 8`);
+    for (const p of enriched[id].phases) {
+      assert.ok(p.title && p.cue && p.cue.length <= 39, `${id} bad phase`);
+    }
+    for (let i = 1; i <= 8; i++) {
+      assert.ok(fs.existsSync(path.resolve(__dirname, `../assets/guides/${id}_${i}.webp`)));
+    }
+  }
+  const counts = Object.values(enriched).reduce((acc, ex) => {
+    const fc = ex.frameCount || 4;
+    acc[fc] = (acc[fc] || 0) + 1;
+    return acc;
+  }, {});
+  assert.equal(counts[8], 91);
+  assert.equal(counts[6] || 0, 0);
+  assert.equal(counts[4], 2); // ONLY bench-excluded: gym_bench_press, home_decline_pushup
 });
