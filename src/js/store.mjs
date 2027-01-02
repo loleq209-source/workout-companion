@@ -24,6 +24,47 @@ export function getDefaultStretchRotationIds(dateStr = getWorkoutDateStr()) {
   return DEFAULT_STRETCH_ROTATION[idx].slice();
 }
 
+const VALID_NEXT_DAY_MODES = ["home_30", "home_15", "gym", "riding_focus"];
+
+/**
+ * Normalizes a history entry so it always stores `exercises` only (stripping legacy duplicate `items`),
+ * while preserving backward-compatible reading from `entry.items` when `entry.exercises` is absent.
+ */
+export function normalizeHistoryEntry(entry) {
+  if (!entry || typeof entry !== "object") return entry;
+  const exList = Array.isArray(entry.exercises)
+    ? entry.exercises
+    : Array.isArray(entry.items)
+      ? entry.items
+      : [];
+  const normalized = Object.assign({}, entry, { exercises: exList });
+  delete normalized.items;
+  return normalized;
+}
+
+/**
+ * Normalizes `nextDayPlan` and automatically resets expired reservations (`targetDate < today`)
+ * so stale past dates do not linger in state or Drive sync files.
+ */
+export function normalizeNextDayPlan(plan, today = getWorkoutDateStr()) {
+  if (!plan || typeof plan !== "object") {
+    return { mode: null, targetDate: "", note: "", updatedAt: "" };
+  }
+  const rawDate = typeof plan.targetDate === "string" ? plan.targetDate.trim() : "";
+  if (rawDate && today && rawDate < today) {
+    return { mode: null, targetDate: "", note: "", updatedAt: "" };
+  }
+  const mode = VALID_NEXT_DAY_MODES.includes(plan.mode) ? plan.mode : null;
+  const note = typeof plan.note === "string" ? plan.note : "";
+  const updatedAt = typeof plan.updatedAt === "string" ? plan.updatedAt : "";
+  return {
+    mode,
+    targetDate: rawDate || (mode ? addDaysLocal(today, 1) : ""),
+    note,
+    updatedAt
+  };
+}
+
 function loadSavedRaw(storage = typeof localStorage !== "undefined" ? localStorage : null) {
   if (!storage) return null;
   try {
@@ -79,17 +120,7 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
             updatedAt: saved.bodyCondition.updatedAt || ""
           }
         : { status: "ok", painAreas: [], updatedAt: "" },
-    nextDayPlan:
-      saved && saved.nextDayPlan && typeof saved.nextDayPlan === "object"
-        ? {
-            mode: ["home_30", "home_15", "gym", "riding_focus"].includes(saved.nextDayPlan.mode)
-              ? saved.nextDayPlan.mode
-              : null,
-            targetDate: saved.nextDayPlan.targetDate || addDaysLocal(today, 1),
-            note: typeof saved.nextDayPlan.note === "string" ? saved.nextDayPlan.note : "",
-            updatedAt: saved.nextDayPlan.updatedAt || ""
-          }
-        : { mode: null, targetDate: addDaysLocal(today, 1), note: "", updatedAt: "" },
+    nextDayPlan: normalizeNextDayPlan(saved && saved.nextDayPlan, today),
     manualRidingLog:
       saved && saved.manualRidingLog && typeof saved.manualRidingLog === "object" && saved.manualRidingLog.date
         ? {
@@ -100,7 +131,7 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
             updatedAt: saved.manualRidingLog.updatedAt || ""
           }
         : null,
-    history: Array.isArray(saved && saved.history) ? saved.history : [],
+    history: Array.isArray(saved && saved.history) ? saved.history.map(normalizeHistoryEntry) : [],
     dislikedExercises: Array.isArray(saved && saved.dislikedExercises) ? saved.dislikedExercises.slice() : [],
     gasUrl: (saved && saved.gasUrl) || DEFAULT_GAS_URL,
     lastSyncAt: (saved && saved.lastSyncAt) || "",
@@ -234,6 +265,7 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
     state.stretchCardIndex = 0;
     state.sessionDate = newDate;
     state.bodyCondition = { status: "ok", painAreas: [], updatedAt: "" };
+    state.nextDayPlan = normalizeNextDayPlan(state.nextDayPlan, newDate);
     if (state.todayRoutine && typeof state.todayRoutine === "object") {
       delete state.todayRoutine.quickBackup;
       delete state.todayRoutine.modeBackup;
@@ -263,6 +295,12 @@ export function createStore(storage = typeof localStorage !== "undefined" ? loca
       return true;
     }
     state.sessionDate = currentToday;
+    const prevPlan = state.nextDayPlan;
+    const normPlan = normalizeNextDayPlan(prevPlan, currentToday);
+    if (!prevPlan || prevPlan.mode !== normPlan.mode || prevPlan.targetDate !== normPlan.targetDate || prevPlan.note !== normPlan.note) {
+      state.nextDayPlan = normPlan;
+      persistState();
+    }
     return false;
   }
 

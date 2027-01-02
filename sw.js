@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-companion-v14.61"; // Complete 91/91 active exercises 8-cut arrow-free unification (wall sit, calf raise, single calf raise, gyro ball)
+const CACHE_NAME = "workout-companion-v14.62"; // Deduplicate history items (-42.4% size), auto-expire nextDayPlan, sync Drive enriched/issue_reports/history
 const STATIC_ASSETS = [
   "./",
   "./index.html",

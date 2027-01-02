@@ -10793,6 +10793,47 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
       return DEFAULT_STRETCH_ROTATION[idx].slice();
     }
     
+    const VALID_NEXT_DAY_MODES = ["home_30", "home_15", "gym", "riding_focus"];
+    
+    /**
+     * Normalizes a history entry so it always stores `exercises` only (stripping legacy duplicate `items`),
+     * while preserving backward-compatible reading from `entry.items` when `entry.exercises` is absent.
+     */
+    function normalizeHistoryEntry(entry) {
+      if (!entry || typeof entry !== "object") return entry;
+      const exList = Array.isArray(entry.exercises)
+        ? entry.exercises
+        : Array.isArray(entry.items)
+          ? entry.items
+          : [];
+      const normalized = Object.assign({}, entry, { exercises: exList });
+      delete normalized.items;
+      return normalized;
+    }
+    
+    /**
+     * Normalizes `nextDayPlan` and automatically resets expired reservations (`targetDate < today`)
+     * so stale past dates do not linger in state or Drive sync files.
+     */
+    function normalizeNextDayPlan(plan, today = getWorkoutDateStr()) {
+      if (!plan || typeof plan !== "object") {
+        return { mode: null, targetDate: "", note: "", updatedAt: "" };
+      }
+      const rawDate = typeof plan.targetDate === "string" ? plan.targetDate.trim() : "";
+      if (rawDate && today && rawDate < today) {
+        return { mode: null, targetDate: "", note: "", updatedAt: "" };
+      }
+      const mode = VALID_NEXT_DAY_MODES.includes(plan.mode) ? plan.mode : null;
+      const note = typeof plan.note === "string" ? plan.note : "";
+      const updatedAt = typeof plan.updatedAt === "string" ? plan.updatedAt : "";
+      return {
+        mode,
+        targetDate: rawDate || (mode ? addDaysLocal(today, 1) : ""),
+        note,
+        updatedAt
+      };
+    }
+    
     function loadSavedRaw(storage = typeof localStorage !== "undefined" ? localStorage : null) {
       if (!storage) return null;
       try {
@@ -10848,17 +10889,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
                 updatedAt: saved.bodyCondition.updatedAt || ""
               }
             : { status: "ok", painAreas: [], updatedAt: "" },
-        nextDayPlan:
-          saved && saved.nextDayPlan && typeof saved.nextDayPlan === "object"
-            ? {
-                mode: ["home_30", "home_15", "gym", "riding_focus"].includes(saved.nextDayPlan.mode)
-                  ? saved.nextDayPlan.mode
-                  : null,
-                targetDate: saved.nextDayPlan.targetDate || addDaysLocal(today, 1),
-                note: typeof saved.nextDayPlan.note === "string" ? saved.nextDayPlan.note : "",
-                updatedAt: saved.nextDayPlan.updatedAt || ""
-              }
-            : { mode: null, targetDate: addDaysLocal(today, 1), note: "", updatedAt: "" },
+        nextDayPlan: normalizeNextDayPlan(saved && saved.nextDayPlan, today),
         manualRidingLog:
           saved && saved.manualRidingLog && typeof saved.manualRidingLog === "object" && saved.manualRidingLog.date
             ? {
@@ -10869,7 +10900,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
                 updatedAt: saved.manualRidingLog.updatedAt || ""
               }
             : null,
-        history: Array.isArray(saved && saved.history) ? saved.history : [],
+        history: Array.isArray(saved && saved.history) ? saved.history.map(normalizeHistoryEntry) : [],
         dislikedExercises: Array.isArray(saved && saved.dislikedExercises) ? saved.dislikedExercises.slice() : [],
         gasUrl: (saved && saved.gasUrl) || DEFAULT_GAS_URL,
         lastSyncAt: (saved && saved.lastSyncAt) || "",
@@ -11003,6 +11034,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         state.stretchCardIndex = 0;
         state.sessionDate = newDate;
         state.bodyCondition = { status: "ok", painAreas: [], updatedAt: "" };
+        state.nextDayPlan = normalizeNextDayPlan(state.nextDayPlan, newDate);
         if (state.todayRoutine && typeof state.todayRoutine === "object") {
           delete state.todayRoutine.quickBackup;
           delete state.todayRoutine.modeBackup;
@@ -11032,6 +11064,12 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           return true;
         }
         state.sessionDate = currentToday;
+        const prevPlan = state.nextDayPlan;
+        const normPlan = normalizeNextDayPlan(prevPlan, currentToday);
+        if (!prevPlan || prevPlan.mode !== normPlan.mode || prevPlan.targetDate !== normPlan.targetDate || prevPlan.note !== normPlan.note) {
+          state.nextDayPlan = normPlan;
+          persistState();
+        }
         return false;
       }
     
@@ -12492,6 +12530,8 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     }
     
     __exp.getDefaultStretchRotationIds = getDefaultStretchRotationIds;
+    __exp.normalizeHistoryEntry = normalizeHistoryEntry;
+    __exp.normalizeNextDayPlan = normalizeNextDayPlan;
     __exp.createStore = createStore;
     
   };
@@ -13034,6 +13074,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     const { hasGasBridge, syncNativeSyncInProgress } = __req("js/bridge.mjs");
     const { calculateWorkoutMetrics } = __req("js/metrics.mjs");
     const { ENRICHED_DB, resolveExerciseId } = __req("js/data.mjs");
+    const { normalizeHistoryEntry, normalizeNextDayPlan } = __req("js/store.mjs");
     
     const FETCH_TIMEOUT_MS = 25000;
     async function fetchWithTimeout(url, options = {}, timeoutMs = FETCH_TIMEOUT_MS) {
@@ -13100,18 +13141,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     
       const routineDate = (state.todayRoutine && state.todayRoutine.date) || targetDate;
       const activeItems = routineItems.filter(e => !e.skipped);
-      const tomorrowStr = addDaysLocal(targetDate, 1);
-      const nextDayPlan =
-        state.nextDayPlan && typeof state.nextDayPlan === "object"
-          ? {
-              mode: ["home_30", "home_15", "gym", "riding_focus"].includes(state.nextDayPlan.mode)
-                ? state.nextDayPlan.mode
-                : null,
-              targetDate: state.nextDayPlan.targetDate || tomorrowStr,
-              note: typeof state.nextDayPlan.note === "string" ? state.nextDayPlan.note : "",
-              updatedAt: state.nextDayPlan.updatedAt || ""
-            }
-          : { mode: null, targetDate: tomorrowStr, note: "", updatedAt: "" };
+      const nextDayPlan = normalizeNextDayPlan(state.nextDayPlan, targetDate);
       const manualRidingLog =
         state.manualRidingLog && typeof state.manualRidingLog === "object" && state.manualRidingLog.date
           ? {
@@ -13142,8 +13172,7 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
           totalSets: activeItems.reduce((a, e) => a + (e.plannedSets || (e.setLogs && e.setLogs.length) || 0), 0),
           completedSets: activeItems.reduce((a, e) => a + e.completedSets, 0)
         },
-        exercises: routineItems,
-        items: routineItems
+        exercises: routineItems
       };
     }
     
@@ -13169,30 +13198,31 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     
       const idx = state.history.findIndex(h => h && h.date === today);
       if (idx >= 0) {
-        const existing = state.history[idx] || {};
+        const existing = normalizeHistoryEntry(state.history[idx] || {});
         if (currentExercises.length === 0 && Array.isArray(existing.exercises) && existing.exercises.length > 0) {
           payloadLog.exercises = existing.exercises;
-          payloadLog.items = existing.exercises;
           if (existing.summary) payloadLog.summary = existing.summary;
         }
-        state.history[idx] = Object.assign({}, existing, payloadLog, {
-          date: today,
-          routineDate: payloadLog.routineDate,
-          timestamp: payloadLog.timestamp,
-          savedAt: payloadLog.savedAt,
-          exercises: payloadLog.exercises,
-          items: payloadLog.exercises
-        });
-      } else if (currentExercises.length > 0) {
-        state.history.push(
-          Object.assign({}, payloadLog, {
+        state.history[idx] = normalizeHistoryEntry(
+          Object.assign({}, existing, payloadLog, {
             date: today,
             routineDate: payloadLog.routineDate,
             timestamp: payloadLog.timestamp,
             savedAt: payloadLog.savedAt,
-            exercises: currentExercises,
-            items: currentExercises
+            exercises: payloadLog.exercises
           })
+        );
+      } else if (currentExercises.length > 0) {
+        state.history.push(
+          normalizeHistoryEntry(
+            Object.assign({}, payloadLog, {
+              date: today,
+              routineDate: payloadLog.routineDate,
+              timestamp: payloadLog.timestamp,
+              savedAt: payloadLog.savedAt,
+              exercises: currentExercises
+            })
+          )
         );
       }
     
@@ -13217,17 +13247,20 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
       store.ensureCurrentSessionDate(today);
     
       // Merge history cleanly by date (never drop local-only dates, preserve richer remote today when local has 0 sets)
+      // Always strip legacy duplicate `items` keys while falling back to `entry.items` when reading old entries.
       if (Array.isArray(data.history)) {
         const byDate = new Map();
         (Array.isArray(state.history) ? state.history : []).forEach(h => {
-          if (h && h.date) byDate.set(h.date, h);
+          if (h && h.date) byDate.set(h.date, normalizeHistoryEntry(h));
         });
         const localToday = byDate.get(today) || null;
-        const incomingToday = data.history.find(h => h && h.date === today) || null;
+        const rawIncomingToday = data.history.find(h => h && h.date === today) || null;
+        const incomingToday = rawIncomingToday ? normalizeHistoryEntry(rawIncomingToday) : null;
     
-        data.history.forEach(inc => {
-          if (!inc || !inc.date) return;
-          if (inc.date === today) return;
+        data.history.forEach(rawInc => {
+          if (!rawInc || !rawInc.date) return;
+          if (rawInc.date === today) return;
+          const inc = normalizeHistoryEntry(rawInc);
           const cur = byDate.get(inc.date);
           if (!cur) {
             byDate.set(inc.date, inc);
@@ -13380,8 +13413,9 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
       if (data.records && typeof data.records === "object") {
         const todayHist = (state.history || []).find(h => h && h.date === today);
         const todayHistExMap = {};
-        if (todayHist && Array.isArray(todayHist.exercises)) {
-          todayHist.exercises.forEach(e => {
+        const todayHistList = todayHist ? (todayHist.exercises || todayHist.items || []) : [];
+        if (Array.isArray(todayHistList)) {
+          todayHistList.forEach(e => {
             if (e && e.id) todayHistExMap[e.id] = e;
           });
         }
@@ -13471,18 +13505,17 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
         }
       }
       if (data.nextDayPlan && typeof data.nextDayPlan === "object") {
-        const localTs = (state.nextDayPlan && state.nextDayPlan.updatedAt) || "";
-        const incTs = data.nextDayPlan.updatedAt || "";
-        if (!localTs || incTs >= localTs) {
-          state.nextDayPlan = {
-            mode: ["home_30", "home_15", "gym", "riding_focus"].includes(data.nextDayPlan.mode)
-              ? data.nextDayPlan.mode
-              : null,
-            targetDate: data.nextDayPlan.targetDate || addDaysLocal(today, 1),
-            note: typeof data.nextDayPlan.note === "string" ? data.nextDayPlan.note : "",
-            updatedAt: incTs
-          };
+        const incNormalized = normalizeNextDayPlan(data.nextDayPlan, today);
+        const curNormalized = normalizeNextDayPlan(state.nextDayPlan, today);
+        const localTs = curNormalized.updatedAt || "";
+        const incTs = incNormalized.updatedAt || "";
+        if (!localTs || (incTs && incTs >= localTs)) {
+          state.nextDayPlan = incNormalized;
+        } else {
+          state.nextDayPlan = curNormalized;
         }
+      } else {
+        state.nextDayPlan = normalizeNextDayPlan(state.nextDayPlan, today);
       }
       if (data.manualRidingLog === null) {
         if (!state.pendingSync) state.manualRidingLog = null;
@@ -13659,9 +13692,9 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
     
         if (payloadLog && (!payloadLog.exercises || payloadLog.exercises.length === 0) && Array.isArray(state.history)) {
           const hToday = state.history.find(h => h && h.date === today);
-          if (hToday && Array.isArray(hToday.exercises) && hToday.exercises.length > 0) {
-            payloadLog.exercises = hToday.exercises;
-            payloadLog.items = hToday.exercises;
+          const hTodayList = hToday ? (hToday.exercises || hToday.items || []) : [];
+          if (Array.isArray(hTodayList) && hTodayList.length > 0) {
+            payloadLog.exercises = hTodayList;
             if (hToday.summary) payloadLog.summary = hToday.summary;
           }
         }
@@ -13671,18 +13704,9 @@ body:has(#floatingRestPill:not(.hidden)) .app-container {
             ? store.issueReports.getSyncPayload()
             : null;
     
-        const tomorrowStr = addDaysLocal(today, 1);
-        const nextDayPlan =
-          state.nextDayPlan && typeof state.nextDayPlan === "object"
-            ? {
-                mode: ["home_30", "home_15", "gym", "riding_focus"].includes(state.nextDayPlan.mode)
-                  ? state.nextDayPlan.mode
-                  : null,
-                targetDate: state.nextDayPlan.targetDate || tomorrowStr,
-                note: typeof state.nextDayPlan.note === "string" ? state.nextDayPlan.note : "",
-                updatedAt: state.nextDayPlan.updatedAt || ""
-              }
-            : { mode: null, targetDate: tomorrowStr, note: "", updatedAt: "" };
+        state.history = Array.isArray(state.history) ? state.history.map(normalizeHistoryEntry) : [];
+        const nextDayPlan = normalizeNextDayPlan(state.nextDayPlan, today);
+        state.nextDayPlan = nextDayPlan;
         const manualRidingLogVal = state.manualRidingLog && state.manualRidingLog.date ? state.manualRidingLog : null;
     
         const bodyObj = staleBeforeToday

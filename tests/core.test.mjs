@@ -12,7 +12,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const enrichedJson = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../data/exercises_enriched_34.json"), "utf8"));
 Object.assign(ENRICHED_DB, enrichedJson.exercises || {});
 import { calculateWorkoutMetrics, computeSessionStss, computeHistoryAnalytics } from "../src/js/metrics.mjs";
-import { createStore, getDefaultStretchRotationIds } from "../src/js/store.mjs";
+import { createStore, getDefaultStretchRotationIds, normalizeHistoryEntry, normalizeNextDayPlan } from "../src/js/store.mjs";
 import { createSyncService, buildWorkoutLogPayload, upsertTodayHistory, applyLoadedDriveData } from "../src/js/sync.mjs";
 import {
   ISSUE_REPORTS_STORAGE_KEY,
@@ -2807,7 +2807,7 @@ test("v14.0 Dedicated Stretch tab separation, care fallback rotation, scoped mut
   assert.ok(tpl.includes('id="tabStretch"'));
   assert.ok(tpl.indexOf("navTodayBtn") < tpl.indexOf("navStretchBtn"));
   assert.ok(tpl.indexOf("navStretchBtn") < tpl.indexOf("navCatalogBtn"));
-  assert.ok(swSrc.includes("workout-companion-v14.61"));
+  assert.ok(swSrc.includes("workout-companion-v14.62"));
 
   const audited15 = [
     "home_pike_pushup", "home_kb_press", "home_core_twist", "home_dips",
@@ -3934,4 +3934,122 @@ test("v14.61 completes 91/91 active exercises 8-cut arrow-free unification (0 6-
   assert.equal(counts[8], 91);
   assert.equal(counts[6] || 0, 0);
   assert.equal(counts[4], 2); // ONLY bench-excluded: gym_bench_press, home_decline_pushup
+});
+
+test("v14.62 history items deduplication, legacy fallback, expired nextDayPlan cleanup & Code.gs alignment", () => {
+  const today = getWorkoutDateStr();
+  const pastDate = addDaysLocal(today, -12);
+  const tomorrow = addDaysLocal(today, 1);
+
+  // 1. Legacy items-only history entry converts to exercises-only
+  const legacyOnly = normalizeHistoryEntry({
+    date: "2026-12-10",
+    items: [{ id: "home_goblet_squat", completedSets: 3, isCompleted: true }]
+  });
+  assert.equal(legacyOnly.exercises.length, 1);
+  assert.equal("items" in legacyOnly, false);
+
+  // 2. Expired nextDayPlan resets automatically; future/today stays intact
+  const expired = normalizeNextDayPlan(
+    { mode: "gym", targetDate: pastDate, note: "old", updatedAt: "2026-12-20T00:00:00Z" },
+    today
+  );
+  assert.deepEqual(expired, { mode: null, targetDate: "", note: "", updatedAt: "" });
+  const future = normalizeNextDayPlan(
+    { mode: "riding_focus", targetDate: tomorrow, note: "indoor Z2", updatedAt: new Date().toISOString() },
+    today
+  );
+  assert.equal(future.mode, "riding_focus");
+  assert.equal(future.targetDate, tomorrow);
+
+  // 3. Store init strips duplicate items & clears expired nextDayPlan
+  const mem = new Map();
+  const storage = {
+    getItem: k => (mem.has(k) ? mem.get(k) : null),
+    setItem: (k, v) => mem.set(k, String(v)),
+    removeItem: k => mem.delete(k)
+  };
+  storage.setItem(
+    "workout_companion_state_v9",
+    JSON.stringify({
+      sessionDate: today,
+      nextDayPlan: { mode: "home_15", targetDate: pastDate, note: "stale", updatedAt: "2026-12-20T00:00:00Z" },
+      history: [
+        {
+          date: "2026-12-15",
+          exercises: [{ id: "home_goblet_squat", completedSets: 3, isCompleted: true }],
+          items: [{ id: "home_goblet_squat", completedSets: 3, isCompleted: true }]
+        }
+      ],
+      todayRoutine: { date: today, mode: "home", title: "테스트", items: [{ id: "home_goblet_squat", sets: 3, reps: "10회" }] }
+    })
+  );
+  const store = createStore(storage);
+  assert.deepEqual(store.state.nextDayPlan, { mode: null, targetDate: "", note: "", updatedAt: "" });
+  assert.equal("items" in store.state.history[0], false);
+  assert.equal(store.state.history[0].exercises.length, 1);
+
+  // 4. buildWorkoutLogPayload & upsertTodayHistory omit duplicate items while keeping exercises
+  const built = buildWorkoutLogPayload(store, today);
+  assert.ok(Array.isArray(built.exercises) && built.exercises.length === 1);
+  assert.equal("items" in built, false);
+  store.markUserInteractedToday(today);
+  upsertTodayHistory(store, today);
+  const todayEntry = store.state.history.find(h => h.date === today);
+  assert.ok(todayEntry && Array.isArray(todayEntry.exercises) && todayEntry.exercises.length === 1);
+  assert.equal("items" in todayEntry, false);
+
+  // 5. applyLoadedDriveData strips incoming duplicate items & resets incoming expired nextDayPlan
+  applyLoadedDriveData(
+    store,
+    {
+      ok: true,
+      history: [
+        {
+          date: "2026-12-18",
+          savedAt: "2026-12-18T10:00:00Z",
+          items: [{ id: "home_deadbug", completedSets: 2, isCompleted: true }]
+        },
+        {
+          date: "2026-12-19",
+          savedAt: "2026-12-19T10:00:00Z",
+          exercises: [{ id: "home_kb_row", completedSets: 3, isCompleted: true }],
+          items: [{ id: "home_kb_row", completedSets: 3, isCompleted: true }]
+        }
+      ],
+      nextDayPlan: { mode: "gym", targetDate: pastDate, note: "expired", updatedAt: "2026-12-20T00:00:00Z" }
+    },
+    { silent: true, today }
+  );
+  for (const h of store.state.history) {
+    assert.equal("items" in h, false, `Expected items stripped on ${h.date}`);
+    assert.ok(Array.isArray(h.exercises));
+  }
+  assert.equal(store.state.history.find(h => h.date === "2026-12-18").exercises[0].id, "home_deadbug");
+  assert.deepEqual(store.state.nextDayPlan, { mode: null, targetDate: "", note: "", updatedAt: "" });
+
+  // 6. ensureCurrentSessionDate clears an expired reservation even on same calendar day
+  store.state.nextDayPlan = { mode: "home_30", targetDate: pastDate, note: "old", updatedAt: "2026-12-20T00:00:00Z" };
+  store.ensureCurrentSessionDate(today);
+  assert.deepEqual(store.state.nextDayPlan, { mode: null, targetDate: "", note: "", updatedAt: "" });
+
+  // 7. Code.gs mergeHistoryByDate strips duplicate items while reading legacy items-only entries
+  const gsPath = path.resolve(__dirname, "../../workout-drive-sync/Code.gs");
+  if (fs.existsSync(gsPath)) {
+    const gsSrc = fs.readFileSync(gsPath, "utf8");
+    const sandbox = { console, Date, Object, Array, Math, JSON };
+    vm.runInNewContext(
+      `${gsSrc.slice(gsSrc.indexOf("function stripHistoryItems"), gsSrc.indexOf("function cleanupUnusedDriveFiles"))}; globalThis.__merge = mergeHistoryByDate;`,
+      sandbox
+    );
+    const merged = sandbox.__merge(
+      [{ date: "2026-12-11", savedAt: "2026-12-11T10:00:00Z", items: [{ id: "home_smr" }], exercises: [{ id: "home_smr" }] }],
+      [{ date: "2026-12-12", savedAt: "2026-12-12T10:00:00Z", items: [{ id: "home_deadbug" }] }],
+      null
+    );
+    assert.equal(merged.length, 2);
+    assert.equal("items" in merged[0], false);
+    assert.equal("items" in merged[1], false);
+    assert.equal(merged[1].exercises[0].id, "home_deadbug");
+  }
 });
